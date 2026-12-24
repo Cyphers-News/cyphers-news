@@ -1,0 +1,329 @@
+/* The design system's tokens and its own utilities, shared by globals.css
+   (every page but the calculator) and calc-topbar.css (the site's top bar,
+   which drops down over the calculator). On the calculator's page the
+   calculator's stylesheets define some of the same names (--font-white-1,
+   --btn-active-accent and the rest of the first build's dials) for the
+   calculator itself, so there the tokens are declared on the bar alone,
+   and the calculator keeps its own. */
+
+/* ============================================================
+   CYPHERS DESIGN SYSTEM — "Obsidian Signal".
+   A near-black green ground, the code rain pushed back into weather,
+   and everything that matters lifted onto layered glass: a soft white
+   gradient, a hairline of lime at 12%, a deep shadow, 18px corners.
+   Three voices: Bebas Neue for headlines, page titles and featured
+   phrases (condensed capitals, never below 24px, never for numerals);
+   Montserrat 500/600 for the interface and body; Roboto Mono for the
+   eyebrows, technical labels and every cipher value. One accent, the
+   Cyphers lime #A2FF57, used sparingly so it glows. The cipher colours
+   are the calculator's and do not change.
+   The six dials of the first build stay for the rain fill and the
+   selection colour; surfaces, lines and inks are literal tokens now,
+   and the first build's names point at them, so every page follows.
+   ============================================================ */
+:root:not(:has(#calcRoot)),
+#siteTopBar,
+#calcShareSheet {
+  --global-hue: 148;
+  --global-sat: 2;
+  --global-lit: 0.6;
+  --font-hue: 88;
+  --font-sat: 0.2;
+  --font-lit: 0.97;
+
+  /* brand */
+  --cyphers-primary: #a2ff57;
+  --cyphers-primary-bright: #b4ff78;
+  --cyphers-primary-dim: #7acc3e;
+  --cyphers-on-primary: #06120a;
+
+  /* ground and atmosphere: the code rain paints to --rain-tint; the page reads right with it off */
+  --page-base: #060a07;
+  --rain-backdrop: hsl(var(--global-hue) 35% 8%);
+
+  /* inks */
+  --ink-1: #f1f6ee;
+  --ink-2: #d7e3d3;
+  --ink-3: #9fb29a;
+  --ink-4: #8fa58a;
+  --ink-5: #5f7a5c;
+
+  /* lines */
+  --line-lime: rgba(162, 255, 87, 0.12);
+  --line-lime-strong: rgba(162, 255, 87, 0.24);
+  --line-soft: rgba(255, 255, 255, 0.07);
+  --line-ctrl: rgba(255, 255, 255, 0.1);
+  --line-ctrl-strong: rgba(255, 255, 255, 0.16);
+
+  /* surfaces: glass over the ground */
+  --surface-glass: rgba(6, 10, 7, 0.72);
+  --surface-sheet: rgba(6, 10, 7, 0.86);
+  --surface-card-gradient: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  --surface-card-flat: rgba(255, 255, 255, 0.045);
+  --surface-panel-flat: rgba(255, 255, 255, 0.035);
+  --surface-raised: rgba(255, 255, 255, 0.06);
+  --surface-raised-hover: rgba(255, 255, 255, 0.1);
+  --surface-pressed: rgba(255, 255, 255, 0.14);
+  --surface-well: rgba(6, 10, 7, 0.55);
+  --surface-inset: rgba(0, 0, 0, 0.25);
+  --surface-lime-soft: rgba(162, 255, 87, 0.08);
+  --surface-lime-mid: rgba(162, 255, 87, 0.14);
+
+  /* depth */
+  --elev-card: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 60px rgba(0, 0, 0, 0.45);
+  --elev-float: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 40px rgba(0, 0, 0, 0.45);
+  --elev-glow: 0 0 22px rgba(162, 255, 87, 0.28);
+  --elev-glow-button: 0 0 0 1px rgba(162, 255, 87, 0.6) inset, 0 10px 30px rgba(162, 255, 87, 0.22);
+  --elev-focus: 0 0 0 3px rgba(162, 255, 87, 0.22);
+  --glow-text: 0 0 28px rgba(162, 255, 87, 0.16);
+
+  /* corners */
+  --corner-card: 18px;
+  --corner-tile: 14px;
+  --corner-ctrl: 10px;
+
+  /* ---- the first build's names, kept so every page follows the tokens above ---- */
+  --menu-bg-accent: var(--surface-sheet);
+  --menu-bg-accent2: rgba(6, 10, 7, 0.92);
+  --breakdown-bg-accent: var(--surface-inset);
+  --btn-bg-accent: var(--surface-raised);
+  --btn-hover-accent: var(--surface-raised-hover);
+  --btn-active-accent: var(--surface-pressed);
+  --body-bg-accent: var(--surface-panel-flat);
+  --input-bg-accent: var(--surface-well);
+  --table-row-odd: transparent;
+  --table-row-even: rgba(255, 255, 255, 0.025);
+  --placeholder-color: #6f8a6b;
+  --checkmark-accent: var(--cyphers-primary);
+
+  --font-white-1: var(--ink-1);
+  --font-white-2: var(--ink-2);
+  --font-white-3: var(--ink-3);
+  --font-white-4: var(--ink-4);
+  --border-accent: var(--line-ctrl);
+  --border-dark-accent: var(--line-lime);
+  --separator-accent: var(--line-ctrl-strong);
+  --separator-accent2: var(--line-soft);
+  --focus-outline: var(--cyphers-primary);
+
+  --surface-nav: var(--surface-glass);
+  --surface-panel: var(--surface-panel-flat);
+  --surface-card: var(--surface-card-flat);
+  --surface-perks: var(--surface-lime-soft);
+  --surface-footer: var(--surface-glass);
+  --surface-sidebar: var(--surface-sheet);
+  --surface-match: color-mix(in srgb, var(--cyphers-primary) 24%, transparent);
+  --surface-match-2: color-mix(in srgb, var(--cyphers-primary) 10%, transparent);
+
+  /* semantic states: literal hues, they do not follow the dials */
+  --ok-1: hsl(140 85% 55%);
+  --ok-2: hsl(140 60% 60%);
+  --ok-4: hsl(140 45% 32%);
+  --ok-4-hover: hsl(140 45% 38%);
+  --ok-text: hsl(140 60% 72%);
+  --ok-bg: hsla(140 60% 35% / 0.15);
+  --ok-border: hsl(140 40% 35%);
+  --danger-text: hsl(5 80% 74%);
+  --danger-2: hsl(5 70% 68%);
+  --danger-3: hsl(5 60% 45%);
+  --danger-bg: hsla(5 70% 40% / 0.15);
+  --danger-border: hsl(5 50% 40%);
+  --warn-1: hsl(35 78% 66%);
+  --info-bg: hsla(0 0% 50% / 0.12);
+  --discord: #5865f2;
+  --discord-hover: #4752c4;
+
+  /* cypher accents used on this site (the full 42 live in the calculator) */
+  --cypher-ordinal: #89dd5f;
+  --cypher-reduction: #79adfc;
+  --cypher-reverse: #7bc183;
+  --cypher-standard: #ead257;
+  --cypher-jewish: #9966ff;
+  --cypher-satanic: #d26577;
+}
+
+@theme inline {
+  --color-page: var(--rain-backdrop);
+  --color-page-base: var(--page-base);
+  --color-ground: var(--page-base);
+  --color-menu: var(--menu-bg-accent);
+  --color-menu-2: var(--menu-bg-accent2);
+  --color-inset: var(--breakdown-bg-accent);
+  --color-btn: var(--btn-bg-accent);
+  --color-btn-hover: var(--btn-hover-accent);
+  --color-btn-active: var(--btn-active-accent);
+  --color-well: var(--input-bg-accent);
+  --color-row-odd: var(--table-row-odd);
+  --color-row-even: var(--table-row-even);
+  --color-check: var(--checkmark-accent);
+
+  --color-ink-1: var(--ink-1);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-ink-5: var(--ink-5);
+  --color-line: var(--border-dark-accent);
+  --color-line-ctrl: var(--border-accent);
+  --color-line-ctrl-strong: var(--line-ctrl-strong);
+  --color-line-soft: var(--line-soft);
+  --color-line-lime: var(--line-lime);
+  --color-line-lime-strong: var(--line-lime-strong);
+  --color-rule: var(--separator-accent2);
+  --color-rule-heavy: var(--separator-accent);
+  --color-focus: var(--focus-outline);
+
+  --color-nav: var(--surface-nav);
+  --color-glass: var(--surface-glass);
+  --color-sheet: var(--surface-sheet);
+  --color-panel: var(--surface-panel);
+  --color-card: var(--surface-card);
+  --color-raised: var(--surface-raised);
+  --color-raised-hover: var(--surface-raised-hover);
+  --color-pressed: var(--surface-pressed);
+  --color-lime-soft: var(--surface-lime-soft);
+  --color-lime-mid: var(--surface-lime-mid);
+  --color-perks: var(--surface-perks);
+  --color-footer: var(--surface-footer);
+  --color-sidebar: var(--surface-sidebar);
+  --color-match: var(--surface-match);
+  --color-match-2: var(--surface-match-2);
+
+  --color-primary: var(--cyphers-primary);
+  --color-primary-bright: var(--cyphers-primary-bright);
+  --color-primary-dim: var(--cyphers-primary-dim);
+  --color-on-primary: var(--cyphers-on-primary);
+  --color-ok-1: var(--ok-1);
+  --color-ok-2: var(--ok-2);
+  --color-ok-4: var(--ok-4);
+  --color-ok-4-hover: var(--ok-4-hover);
+  --color-ok-text: var(--ok-text);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-border: var(--ok-border);
+  --color-danger-text: var(--danger-text);
+  --color-danger-2: var(--danger-2);
+  --color-danger-3: var(--danger-3);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-border: var(--danger-border);
+  --color-warn-1: var(--warn-1);
+  --color-info-bg: var(--info-bg);
+  --color-discord: var(--discord);
+  --color-discord-hover: var(--discord-hover);
+
+  --color-cypher-ordinal: var(--cypher-ordinal);
+  --color-cypher-reduction: var(--cypher-reduction);
+  --color-cypher-reverse: var(--cypher-reverse);
+  --color-cypher-standard: var(--cypher-standard);
+  --color-cypher-jewish: var(--cypher-jewish);
+  --color-cypher-satanic: var(--cypher-satanic);
+
+  /* the three voices */
+  --font-display: var(--font-bebas), Impact, "Arial Narrow", sans-serif;
+  --font-sans: var(--font-montserrat), "Arial", sans-serif;
+  --font-mono: var(--font-roboto-mono), monospace;
+  --tracking-display: 0.025em;
+  --tracking-eyebrow: 0.18em;
+
+  /* depth and corners, as utilities: shadow-card, rounded-tile, and so on */
+  --shadow-card: var(--elev-card);
+  --shadow-float: var(--elev-float);
+  --shadow-glow: var(--elev-glow);
+  --shadow-glow-button: var(--elev-glow-button);
+  --shadow-focus: var(--elev-focus);
+  --radius-card: var(--corner-card);
+  --radius-tile: var(--corner-tile);
+  --radius-ctrl: var(--corner-ctrl);
+
+  /* the percentage scale, as the calculator authors it against a 95% root */
+  --text-micro: 74%;
+  --text-tiny: 80%;
+  --text-small: 85%;
+  --text-note: 88%;
+  --text-value: 125%;
+  --text-title: 150%;
+  --text-display: 175%;
+  --text-hero: 280%;
+}
+
+@theme {
+  /* the app's single breakpoint */
+  --breakpoint-desk: 911px;
+}
+
+/* ---- the voices ---- */
+
+/* Bebas Neue: headlines, page titles, featured phrases. Caps by nature; never under 24px, never a numeral. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: var(--tracking-display);
+  line-height: 0.92;
+  text-transform: uppercase;
+  color: var(--ink-1);
+}
+
+/* the eyebrow over a title: Roboto Mono, tracked wide, with a ◆ in lime before it */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: var(--tracking-eyebrow);
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+
+/* the technical label: field names, column heads, panel titles */
+@utility microcap {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* the text inside a chip or badge */
+@utility chip-text {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* a number: Roboto Mono at 500, digits lined up */
+@utility num {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the surfaces ---- */
+
+/* a card: the gradient, the lime hairline, the deep shadow, 18px corners */
+@utility surface-card {
+  background: var(--surface-card-gradient);
+  border: 1px solid var(--line-lime);
+  box-shadow: var(--elev-card);
+  border-radius: var(--corner-card);
+}
+
+/* a tile: the same materials, lighter, for rows, loaders and small blocks */
+@utility surface-tile {
+  background: var(--surface-card-gradient);
+  border: 1px solid var(--line-lime);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  border-radius: var(--corner-tile);
+}
+
+/* glass: the blur behind the top bar, tab rails and the auth card (the prefixed line first: the other
+   way round, the build kept only the prefixed one, which Chrome ignores) */
+@utility glass {
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* a 1.2 line height for controls */
+@utility leading-control {
+  line-height: 1.2;
+}

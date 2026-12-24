@@ -1,0 +1,817 @@
+/*
+ * Tarot card effects: a pointer-tracked 3D tilt with a glare where the
+ * pointer is and a lime/teal foil sheen (Holo), the face-down card back,
+ * the flip from back to face, and the fanned deck you scroll to pick from.
+ * Holo's custom properties are set from the pointer in Holo.tsx.
+ */
+
+.holo {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  --sx: 0px;
+  --sy: 12px;
+  --glow: #a2ff57;
+  display: inline-block;
+  vertical-align: top;
+  perspective: 900px;
+}
+
+.body {
+  position: relative;
+  display: block;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition:
+    transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 400ms ease,
+    filter 400ms ease;
+  box-shadow: var(--sx) var(--sy) 26px rgba(0, 0, 0, 0.45);
+  will-change: transform;
+}
+
+.holo[data-on] .body {
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) scale(1.045);
+  transition:
+    transform 90ms linear,
+    box-shadow 250ms ease,
+    filter 250ms ease;
+  box-shadow:
+    var(--sx) var(--sy) 34px rgba(0, 0, 0, 0.6),
+    0 0 34px color-mix(in srgb, var(--glow) 40%, transparent);
+  filter: brightness(1.07) saturate(1.08);
+}
+
+.glare,
+.foil,
+.rim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 350ms ease;
+}
+
+.glare {
+  background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.16) 24%, transparent 58%);
+  mix-blend-mode: overlay;
+}
+
+.foil {
+  background: linear-gradient(
+    115deg,
+    transparent 18%,
+    rgba(162, 255, 87, 0.75) 33%,
+    rgba(58, 225, 218, 0.65) 43%,
+    rgba(121, 173, 252, 0.6) 52%,
+    rgba(255, 255, 255, 0.8) 60%,
+    transparent 76%
+  );
+  background-size: 300% 300%;
+  background-position: var(--mx) var(--my);
+  mix-blend-mode: color-dodge;
+  -webkit-mask-image: radial-gradient(circle at var(--mx) var(--my), #000, rgba(0, 0, 0, 0.35) 50%, transparent 85%);
+  mask-image: radial-gradient(circle at var(--mx) var(--my), #000, rgba(0, 0, 0, 0.35) 50%, transparent 85%);
+}
+
+/* the edge nearest the pointer catches the light */
+.rim {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glow) 55%, transparent);
+  -webkit-mask-image: radial-gradient(circle at var(--mx) var(--my), #000, transparent 70%);
+  mask-image: radial-gradient(circle at var(--mx) var(--my), #000, transparent 70%);
+}
+
+.holo[data-on] .glare,
+.holo[data-on] .rim {
+  opacity: 1;
+}
+
+.holo[data-on] .foil {
+  opacity: 0.32;
+}
+
+/* ---- the card back: holographic foil ---- */
+
+.back {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 5px;
+  border: 1px solid rgba(143, 200, 255, 0.35);
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 48%, rgba(58, 225, 218, 0.2), transparent 70%),
+    linear-gradient(160deg, #06120d 0%, #020405 52%, #04101a 100%);
+}
+
+/* the iridescent sheet, seen through a fine grating; moves with the light */
+.backFoil {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      115deg,
+      #a2ff57 0%,
+      #5dffb4 6%,
+      #3ae1da 12%,
+      #8fc8ff 18%,
+      #f2f6f4 22%,
+      #8fc8ff 26%,
+      #3ae1da 32%,
+      #5dffb4 38%,
+      #a2ff57 44%
+    ),
+    repeating-linear-gradient(
+      25deg,
+      rgba(58, 225, 218, 0.9) 0%,
+      rgba(143, 200, 255, 0.9) 9%,
+      rgba(162, 255, 87, 0.9) 18%,
+      rgba(58, 225, 218, 0.9) 27%
+    );
+  background-size:
+    240% 240%,
+    300% 300%;
+  background-position:
+    calc(var(--mx, 50%) + var(--hx, 0%)) calc(var(--my, 50%) + var(--hx, 0%)),
+    calc(100% - var(--mx, 50%) - var(--hx, 0%)) var(--my, 50%);
+  background-blend-mode: screen;
+  mix-blend-mode: screen;
+  opacity: 0.5;
+  -webkit-mask-image:
+    repeating-linear-gradient(62deg, #000 0 1px, rgba(0, 0, 0, 0.18) 1px 2.6px),
+    radial-gradient(ellipse 95% 80% at var(--mx, 50%) var(--my, 45%), #000 20%, rgba(0, 0, 0, 0.55) 70%);
+  mask-image:
+    repeating-linear-gradient(62deg, #000 0 1px, rgba(0, 0, 0, 0.18) 1px 2.6px),
+    radial-gradient(ellipse 95% 80% at var(--mx, 50%) var(--my, 45%), #000 20%, rgba(0, 0, 0, 0.55) 70%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  transition: opacity 350ms ease;
+}
+
+/* a prism halo round the emblem; turns with the tilt and as the fan scrolls */
+.backPrism {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    from calc(var(--ha, 0deg) + var(--ry, 0deg) * 9) at 50% 48%,
+    #a2ff57,
+    #5dffb4,
+    #3ae1da,
+    #8fc8ff,
+    #f2f6f4,
+    #8fc8ff,
+    #3ae1da,
+    #5dffb4,
+    #a2ff57
+  );
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  -webkit-mask-image: radial-gradient(circle at 50% 48%, transparent 16%, #000 24%, rgba(0, 0, 0, 0.5) 33%, transparent 46%);
+  mask-image: radial-gradient(circle at 50% 48%, transparent 16%, #000 24%, rgba(0, 0, 0, 0.5) 33%, transparent 46%);
+  transition: opacity 350ms ease;
+}
+
+.holo[data-on] .backPrism {
+  opacity: 0.85;
+}
+
+/*
+ * Over a picture back (plain polished silver): plain holographic. One even
+ * tint covers the whole card and changes colour as the light moves (the
+ * pointer, the tilt, the fan scrolling), the way plain holo foil does; the
+ * gradient is stretched so wide that only a near-even slice of it shows at a
+ * time, so there are no stripes, bands or shapes. "color" keeps the silver's
+ * light and shade and takes only the hue.
+ */
+.back[data-pic] {
+  isolation: isolate;
+}
+
+.backTint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #a2ff57, #5dffb4, #3ae1da, #8fc8ff, #e6faf4, #8fc8ff, #3ae1da, #5dffb4, #a2ff57);
+  background-size: 3200% 100%;
+  background-position: calc(var(--mx, 50%) * 0.8 + var(--hx, 0%) + 10%) 50%;
+  mix-blend-mode: color;
+  opacity: 0.55;
+  transition:
+    opacity 350ms ease,
+    background-position 160ms linear;
+}
+
+.holo[data-on] .backTint {
+  opacity: 0.75;
+}
+
+/* glitter, brightest where the light falls */
+.backGlitter {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 0.6px, transparent 1.1px),
+    radial-gradient(circle, rgba(162, 255, 87, 0.9) 0 0.55px, transparent 1px),
+    radial-gradient(circle, rgba(143, 200, 255, 0.9) 0 0.55px, transparent 1px);
+  background-size:
+    17px 19px,
+    23px 29px,
+    31px 37px;
+  background-position:
+    3px 5px,
+    11px 2px,
+    7px 13px;
+  -webkit-mask-image: radial-gradient(circle at var(--mx, 50%) var(--my, 45%), #000, rgba(0, 0, 0, 0.25) 45%, transparent 75%);
+  mask-image: radial-gradient(circle at var(--mx, 50%) var(--my, 45%), #000, rgba(0, 0, 0, 0.25) 45%, transparent 75%);
+  opacity: 0.55;
+  transition: opacity 350ms ease;
+}
+
+.holo[data-on] .backFoil {
+  opacity: 0.85;
+}
+
+.holo[data-on] .backGlitter {
+  opacity: 1;
+}
+
+.backArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 1.5px rgba(58, 225, 218, 0.55));
+}
+
+/* ---- the flip from back to face ---- */
+
+.flip {
+  position: relative;
+  display: block;
+  perspective: 1000px;
+}
+
+.flipInner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 850ms cubic-bezier(0.3, 0.75, 0.25, 1);
+}
+
+.flip[data-up] .flipInner {
+  transform: rotateY(180deg);
+}
+
+.side {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.front {
+  transform: rotateY(180deg);
+}
+
+.fadeIn {
+  animation: fadeIn 500ms ease both;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* an empty place in the spread, waiting for a card */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--color-line-ctrl);
+  background: rgba(162, 255, 87, 0.02);
+  color: var(--color-ink-4);
+  text-align: center;
+}
+
+.empty[data-next] {
+  border-color: var(--color-primary);
+  color: var(--color-ink-2);
+  animation: waiting 1.8s ease-in-out infinite;
+}
+
+@keyframes waiting {
+  50% {
+    box-shadow: 0 0 22px rgba(162, 255, 87, 0.28);
+  }
+}
+
+/* ---- the fanned deck ---- */
+
+.railWrap {
+  position: relative;
+}
+
+.rail {
+  --w: 84px;
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 30px calc(50% - var(--w) / 2) 64px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(162, 255, 87, 0.35) transparent;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+.slot {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--w);
+  margin: 0 0 0 calc(var(--w) * -0.6);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-origin: 50% 150%;
+  outline: none;
+}
+
+.slot:first-child {
+  margin-left: 0;
+}
+
+.lift {
+  display: block;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.slot:hover,
+.slot:focus-visible {
+  z-index: 100;
+}
+
+.slot:hover .lift,
+.slot:focus-visible .lift {
+  transform: translateY(-26px);
+}
+
+.slot:focus-visible .lift {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.railBtn {
+  position: absolute;
+  top: 50%;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-top: -19px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line-ctrl);
+  background: rgba(6, 12, 9, 0.72);
+  color: var(--color-ink-1);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.railBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .holo[data-on] .body {
+    transform: none;
+    transition: box-shadow 250ms ease;
+  }
+  .flipInner,
+  .lift {
+    transition: none;
+  }
+  .empty[data-next] {
+    animation: none;
+  }
+}
+
+/* ---- the stage (TarotView.tsx) ----
+   One table for the whole reading: a dark baize lit from above in the brand's
+   lime and from the foot in teal, the choices floating on it as glass chips,
+   and the cards landing in the middle. */
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  border: 1px solid rgba(162, 255, 87, 0.22);
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(162, 255, 87, 0.13), transparent 60%),
+    radial-gradient(90% 60% at 50% 115%, rgba(58, 225, 218, 0.1), transparent 60%),
+    linear-gradient(180deg, #08100c, #040706);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 30px 80px -40px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+}
+.stage::before {
+  /* a faint ring on the table, where the cards land */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: min(760px, 120%);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(162, 255, 87, 0.06);
+  box-shadow: inset 0 0 120px rgba(162, 255, 87, 0.04);
+  pointer-events: none;
+}
+.stage > * {
+  position: relative;
+}
+
+.stageInput {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
+}
+
+/* the intention chips: one row, sliding sideways where the screen is narrow */
+.chipRow {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -4px;
+  padding: 2px 4px;
+}
+.chipRow::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  --c: #a2ff57;
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(8px);
+  color: var(--color-ink-2);
+  font: 600 13px/1 var(--font-sans);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.15s;
+}
+.chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+  transform: translateX(-130%);
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.chip:hover::after {
+  transform: translateX(130%);
+}
+.chip:hover {
+  color: var(--color-ink-1);
+  border-color: color-mix(in srgb, var(--c) 70%, transparent);
+  background: color-mix(in srgb, var(--c) 10%, rgba(255, 255, 255, 0.04));
+  box-shadow: 0 0 18px -6px var(--c);
+  transform: translateY(-1px);
+}
+.chipGlyph {
+  font-size: 15px;
+  color: var(--c);
+  text-shadow: 0 0 8px var(--c);
+}
+.chipOn,
+.chipOn:hover {
+  color: #06100a;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 55%, white), var(--c));
+  border-color: var(--c);
+  box-shadow: 0 0 24px -4px var(--c);
+}
+.chipOn .chipGlyph {
+  color: #06100a;
+  text-shadow: none;
+}
+.chipOn .chipGlyph {
+  opacity: 1;
+}
+
+/* the spreads (a row of their own) and, under them, how to draw */
+.optRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+/*
+ * The spreads: three small tiles in a row. Each shows how many cards, drawn as
+ * little cards in its colour, and its name; the one chosen is lit in its
+ * colour, like the intention chips above it.
+ */
+.spreads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 0 100%;
+}
+.tile {
+  --c: #a2ff57;
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 16px 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  backdrop-filter: blur(8px);
+  color: var(--color-ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.2s,
+    transform 0.15s;
+}
+/* the same shine across as the chips, on hover */
+.tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.2) 50%, transparent 65%);
+  transform: translateX(-130%);
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.tile:hover::after {
+  transform: translateX(130%);
+}
+.tile:hover {
+  border-color: color-mix(in srgb, var(--c) 60%, transparent);
+  color: var(--color-ink-1);
+  box-shadow: 0 0 20px -10px var(--c);
+}
+.tile:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+.tileOn,
+.tileOn:hover {
+  border-color: var(--c);
+  color: var(--color-ink-1);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 20%, transparent), color-mix(in srgb, var(--c) 6%, transparent));
+  box-shadow:
+    0 0 24px -10px var(--c),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.tilePips {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.tilePips i {
+  width: 6px;
+  height: 10px;
+  border-radius: 1.5px;
+  border: 1px solid var(--c);
+  opacity: 0.5;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+.tile:hover .tilePips i {
+  opacity: 0.8;
+}
+.tileOn .tilePips i {
+  opacity: 1;
+  background: color-mix(in srgb, var(--c) 35%, transparent);
+  box-shadow: 0 0 6px -1px var(--c);
+}
+.tileName {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  padding-top: 2px;
+  color: var(--color-ink-1);
+}
+/* on a phone: still three across, so none hides off the edge; the little cards go */
+@media (max-width: 560px) {
+  .spreads {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tile {
+    justify-content: center;
+    padding: 0 8px;
+  }
+  .tilePips {
+    display: none;
+  }
+  .tileName {
+    font-size: 16px;
+  }
+}
+
+/* pick or deal */
+.toggle {
+  --c: #3ae1da;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+  flex: none;
+  white-space: nowrap;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: var(--color-ink-3);
+  font: 500 12px/1 var(--font-sans);
+  cursor: pointer;
+}
+.toggle:hover {
+  color: var(--color-ink-1);
+  border-color: color-mix(in srgb, var(--c) 45%, transparent);
+}
+.toggleOn,
+.toggleOn:hover {
+  color: var(--color-ink-1);
+  border-color: color-mix(in srgb, var(--c) 80%, transparent);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  box-shadow: 0 0 18px -6px var(--c);
+}
+
+/* the big buttons: lift, glow and a shine across on hover */
+.fxBtn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+.fxBtn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  transform: translateX(-130%);
+  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.fxBtn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px -12px rgba(162, 255, 87, 0.75);
+  border-color: rgba(162, 255, 87, 0.6);
+}
+.fxBtn:hover:not(:disabled)::after {
+  transform: translateX(130%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip::after,
+  .tile::after,
+  .fxBtn::after {
+    display: none;
+  }
+  .tile:hover {
+    transform: none;
+  }
+}
+
+/* ---- the Celtic Cross ---- */
+
+.cross {
+  --w: 92px;
+  --h: calc(var(--w) * 1.66);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--w) * 0.5);
+}
+.crossGrid {
+  display: grid;
+  grid-template-columns: calc(var(--w) + 12px) calc(var(--h) + 12px) calc(var(--w) + 12px);
+  grid-template-areas:
+    ". crown ."
+    "past heart future"
+    ". root .";
+  align-items: center;
+  justify-items: center;
+  row-gap: 4px;
+}
+.cCrown {
+  grid-area: crown;
+}
+.cPast {
+  grid-area: past;
+}
+.cFuture {
+  grid-area: future;
+}
+.cRoot {
+  grid-area: root;
+}
+.cHeart {
+  grid-area: heart;
+  position: relative;
+}
+/* what crosses it: laid sideways over the heart, a little lifted */
+.cCrossing {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 10px);
+  transform: translate(-50%, -50%) rotate(90deg);
+  z-index: 2;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.7));
+}
+.staff {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.slotNum {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(162, 255, 87, 0.45);
+  color: #c6ff9a;
+  font: 600 11px/1 var(--font-mono), monospace;
+}
+@media (max-width: 767px) {
+  .cross {
+    gap: 10px;
+  }
+  .crossGrid {
+    grid-template-columns: calc(var(--w) + 6px) calc(var(--h) + 4px) calc(var(--w) + 6px);
+  }
+}
+
+/* ---- the reading rises onto the table ---- */
+
+.glassBar {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(14, 22, 18, 0.7);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 50px -30px rgba(0, 0, 0, 0.9);
+}
+.rise {
+  animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+  .chip:hover {
+    transform: none;
+  }
+}

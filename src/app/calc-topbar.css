@@ -1,0 +1,207 @@
+/* The site's top bar on the calculator's page (CalcTopBar.tsx), which drops
+   down over the calculator from the top edge. Only the calculator's page
+   loads this sheet. The calculator's own stylesheets stay in charge of the
+   calculator, so there is no page-wide reset here: the design system's
+   tokens are declared on the bar alone (tokens.css), its utilities come
+   only from the files that draw the bar, and the calculator's page-wide
+   rules (its underlined links, above all) are undone inside the bar. */
+
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./tokens.css";
+
+@source "../components/CalcTopBar.tsx";
+@source "../components/CalcAccount.tsx";
+@source "../components/TopBar.tsx";
+@source "../components/RainControls.tsx";
+@source "../components/form-styles.ts";
+@source "../components/ui.tsx";
+@source "../components/AccountMenu.tsx";
+@source "../components/AdminBubble.tsx";
+@source "../components/share/ShareSheet.tsx";
+@source "../components/share/ShareCardView.tsx";
+@source "../components/community/ui.tsx";
+
+/* Inside the bar the calculator's own page-wide rules (a:link and the rest,
+   unlayered) give way to the layers below, so the bar looks as it does on
+   every other page. Declarations a layer does not make fall back to the
+   browser's own. */
+#siteTopBar,
+#siteTopBar * {
+  all: revert-layer;
+}
+
+@layer base {
+  /* what the site's preflight and its .site wrapper give the bar elsewhere; the same for the
+     share sheet a match is sent from (components/share/CalcShareBridge.tsx) */
+  :is(#siteTopBar, #calcShareSheet),
+  :is(#siteTopBar, #calcShareSheet) *,
+  :is(#siteTopBar, #calcShareSheet) ::before,
+  :is(#siteTopBar, #calcShareSheet) ::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  :is(#siteTopBar, #calcShareSheet) {
+    --font-display: var(--font-bebas, Impact), "Arial Narrow", sans-serif;
+    --font-sans: var(--font-montserrat), "Arial", sans-serif;
+    --font-mono: var(--font-roboto-mono), monospace;
+    font-family: var(--font-sans);
+    font-size: 15.2px; /* the site's 95% of 16px; the calculator's own root size differs */
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--ink-2);
+    -webkit-font-smoothing: antialiased;
+    text-align: left;
+  }
+  :is(#siteTopBar, #calcShareSheet) a {
+    color: var(--ink-1);
+    text-decoration: none;
+  }
+  :is(#siteTopBar, #calcShareSheet) a:hover {
+    color: var(--cyphers-primary);
+  }
+  :is(#siteTopBar, #calcShareSheet) :where(button, input) {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background-color: transparent;
+    border-radius: 0;
+  }
+  :is(#siteTopBar, #calcShareSheet) :where(img, svg) {
+    display: block;
+    vertical-align: middle;
+  }
+  :is(#siteTopBar, #calcShareSheet) img {
+    max-width: 100%;
+    height: auto;
+  }
+  :is(#siteTopBar, #calcShareSheet) :where(a, button, input) {
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      box-shadow 0.15s ease,
+      opacity 0.15s ease;
+  }
+  :is(#siteTopBar, #calcShareSheet) :where(a, button, input, [tabindex]):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--cyphers-primary) 70%, transparent);
+    outline-offset: 2px;
+  }
+  /* the mode's words wait for the mode kept in localStorage, as on every other page (globals.css) */
+  html[data-mode]:not([data-mode="decoder"]):not([data-nav]) #siteTopBar .modeSwap {
+    visibility: hidden;
+  }
+}
+
+@layer components {
+  /* above the top edge until called down; it moves aside with the page when the Spine is out */
+  #siteTopBar {
+    position: fixed;
+    top: 0;
+    left: var(--sidebar-inset, 0px);
+    right: 0;
+    z-index: 900;
+    transform: translateY(-100%);
+    transition:
+      transform 0.2s ease,
+      left 0.18s ease;
+  }
+  #siteTopBar[data-open] {
+    transform: none;
+  }
+  /* put away, its contents leave the page (and the keyboard's path) once the slide is done */
+  #siteTopBar .calcTopBarDrawer {
+    visibility: hidden;
+    transition: visibility 0s linear 0.2s;
+  }
+  #siteTopBar[data-open] .calcTopBarDrawer {
+    visibility: visible;
+    transition: none;
+  }
+  /* the top edge of the page, where resting the pointer brings the bar down (just above the calculator's corner icons) */
+  #siteTopBar .calcTopBarEdge {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 7px;
+  }
+  #siteTopBar[data-open] .calcTopBarEdge {
+    display: none;
+  }
+  /* the tab: a small pull on the page's right edge on a touch screen, just under the share icon (which ends
+     37px down), where nothing of the calculator's row reaches; with a mouse it shows only to the keyboard */
+  #siteTopBar .calcTopBarTab {
+    position: absolute;
+    top: calc(100% + 42px);
+    right: 0;
+    width: 18px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line-lime);
+    border-right: 0;
+    border-radius: 10px 0 0 10px;
+    background: var(--surface-glass);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    color: var(--ink-2);
+    font-size: 10px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    #siteTopBar .calcTopBarTab:not(:focus-visible) {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #siteTopBar {
+      transition: none;
+    }
+  }
+  /* a page of the site dropped down over the calculator, under the bar, to the bottom of the window */
+  #siteTopBar .calcPagePanel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: calc(100dvh - 100%);
+    display: block;
+    border-top: 1px solid var(--line-lime);
+    background: var(--page-base, #050806);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+    animation: calcPageDown 0.22s ease;
+  }
+  #siteTopBar .calcPageFrame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+  }
+  /* the pull tab would sit on the page: the page's own word in the bar puts it away */
+  #siteTopBar[data-page] .calcTopBarTab {
+    display: none;
+  }
+  @keyframes calcPageDown {
+    from {
+      transform: translateY(-14px);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #siteTopBar .calcPagePanel {
+      animation: none;
+    }
+  }
+  /* focus mode hides every bit of chrome, this too */
+  body.focusMode #siteTopBar {
+    display: none;
+  }
+}

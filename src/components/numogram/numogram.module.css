@@ -1,0 +1,1513 @@
+/* Numogram: the drawing on an open grid you drag about and zoom (no card,
+   no tilt); the bar over it (energy to planets, the neon flow); the rail
+   beside it (reading, the 45 demons, the apparatus); the moving parts
+   (flow, stars, the energy turning); and, for print, the flat poster. */
+
+.gridWrap {
+  position: relative;
+  min-width: 0;
+  border-radius: 22px 22px 22px 7px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  box-shadow: 0 24px 60px -34px rgba(0, 0, 0, 0.95);
+}
+
+.grid {
+  position: relative;
+  /* as big as the window allows under the page's head: the drawing is the page */
+  height: max(620px, calc(100dvh - 190px));
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  background-color: var(--field);
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--ink) calc(var(--minor, 1) * 4.5%), transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ink) calc(var(--minor, 1) * 4.5%), transparent) 1px, transparent 1px);
+  background-size:
+    var(--gm, 200px) var(--gm, 200px),
+    var(--gm, 200px) var(--gm, 200px),
+    var(--gs, 40px) var(--gs, 40px),
+    var(--gs, 40px) var(--gs, 40px);
+  background-position:
+    var(--gx, 0) var(--gy, 0),
+    var(--gx, 0) var(--gy, 0),
+    var(--gx, 0) var(--gy, 0),
+    var(--gx, 0) var(--gy, 0);
+}
+
+.grid:active {
+  cursor: grabbing;
+}
+
+.grid:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.gridSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@media (max-width: 719px) {
+  .grid {
+    height: max(560px, calc(100dvh - 130px));
+  }
+}
+
+/* the zoom, bottom right (left of an open panel) */
+.zoomBar {
+  position: absolute;
+  right: calc(12px + var(--ins, 0px));
+  bottom: 12px;
+  /* under the overlays, so a phone's sheet covers it */
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(4, 7, 6, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.zoomBtn,
+.zoomPct,
+.zoomFit {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.zoomBtn {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.zoomBtn:hover:not(:disabled),
+.zoomPct:hover,
+.zoomFit:hover:not(:disabled) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.zoomBtn:disabled,
+.zoomFit:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.zoomFit {
+  font-family: inherit;
+  letter-spacing: 0.04em;
+}
+
+/* the hovered zone's note, following the pointer */
+.tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 260px;
+  padding: 8px 11px;
+  border-radius: 12px 12px 12px 4px;
+  border: 1px solid color-mix(in srgb, var(--c, #a2ff57) 45%, transparent);
+  background: rgba(4, 7, 6, 0.9);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.9), 0 0 18px -8px var(--c, #a2ff57);
+  pointer-events: none;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.tip[hidden] {
+  display: none;
+}
+
+.tipHead {
+  color: #fff;
+  font-size: 13px;
+}
+
+.tipHead b {
+  color: var(--c, #a2ff57);
+  font-weight: 600;
+}
+
+.tipLine {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+/* a plain scroll over the grid scrolls the page; this says how to zoom */
+.wheelHint {
+  position: absolute;
+  left: calc(50% - var(--ins, 0px) / 2);
+  bottom: 54px;
+  z-index: 4;
+  transform: translateX(-50%) translateY(6px);
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(4, 7, 6, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+  color: var(--ink-1);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+
+.wheelHint[data-on] {
+  opacity: 1;
+  transform: translateX(-50%);
+}
+
+/* ---- the moving parts (the stage only; the poster stands still) ---- */
+
+/* neon pulses running along the currents and channels (pathLength 100) */
+.flow {
+  animation-name: flow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes flow {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* the energy: two layers of plasma turning against each other, orbits running round it, a halo breathing */
+.swirl,
+.swirlBack,
+.breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.swirl {
+  animation: spin 26s linear infinite;
+}
+
+.swirlBack {
+  animation: spin 17s linear infinite reverse;
+}
+
+.breathe {
+  animation: breathe 3.6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.orbit {
+  animation: orbit 5s linear infinite;
+}
+
+.orbitBack {
+  animation: orbit 7s linear infinite reverse;
+}
+
+@keyframes orbit {
+  to {
+    stroke-dashoffset: -92;
+  }
+}
+
+/* the outside's stars, and the inside's status lights */
+.twinkle {
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.blink {
+  animation: blink 1.8s steps(2, jump-none) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* ---- the reading in the rail: a decoded name as a lit orb ---- */
+
+.orb {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  font: 400 44px/1 var(--font-display);
+  color: #04100a;
+  background: radial-gradient(circle at 35% 30%, #ffffff, var(--c) 45%, #000 120%);
+  box-shadow:
+    0 0 28px color-mix(in oklab, var(--c) 55%, transparent),
+    inset -6px -8px 14px rgba(0, 0, 0, 0.35);
+  animation: orbIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.orbWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 96px;
+}
+
+.orbName {
+  max-width: 11em;
+  font: 500 10.5px/1.2 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orbSum {
+  font: 500 11.5px/1 var(--font-mono);
+  color: var(--color-ink-2);
+}
+
+@keyframes orbIn {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+    filter: blur(6px);
+  }
+  to {
+    transform: none;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+.routes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px auto 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  max-width: 34em;
+}
+
+.route {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  font-size: var(--text-small, 0.9rem);
+  color: var(--color-ink-2);
+}
+
+.routePath {
+  font: 500 12px/1.4 var(--font-mono);
+  letter-spacing: 0.22em;
+  color: var(--color-ink-1);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb {
+    animation: none;
+  }
+}
+
+/* ---- the head: title, then the slider, then Copy link and Download;
+   when there is no room for one row, the slider takes a row of its own under them ---- */
+
+.head {
+  container-type: inline-size;
+}
+
+.headStrip {
+  flex: 1 1 520px;
+  max-width: 700px;
+  min-width: 0;
+}
+
+.headStrip .strip {
+  padding: 8px 16px;
+  gap: 8px 20px;
+}
+
+.headActs {
+  align-self: center;
+}
+
+@container (max-width: 1000px) {
+  .headStrip {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+/* ---- the slider strip ---- */
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  padding: 10px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--color-line-soft);
+  background: color-mix(in oklab, var(--color-well) 78%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.morph {
+  flex: 1 1 300px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stripEnd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 10.5px/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+}
+
+.dotEnergy {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0 18%, var(--c) 46%, transparent 74%);
+  box-shadow:
+    0 0 8px var(--c),
+    0 0 16px var(--c);
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+.dotPlanet {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #d9ecff, #2f69cf 52%, #0b2254 100%);
+  box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.5);
+}
+
+.morphRange,
+.flowRange {
+  appearance: none;
+  height: 26px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* the slider, with its middle stop (Energy) marked under the thumb's path */
+.morphTrack {
+  position: relative;
+  flex: 1;
+  min-width: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding-bottom: 14px;
+}
+.morphRange {
+  flex: 1;
+  width: 100%;
+  min-width: 110px;
+}
+.morphMid {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: 600 9px/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+  cursor: pointer;
+}
+.morphMid .dotEnergy {
+  width: 8px;
+  height: 8px;
+}
+.morphMid[data-on],
+.morphMid:hover {
+  color: var(--color-ink-1);
+}
+.dotSolid {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff, var(--c) 48%, color-mix(in srgb, var(--c) 30%, #000) 100%);
+  box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.45);
+}
+
+.flowRange {
+  width: 110px;
+}
+
+.flowRange:disabled {
+  cursor: not-allowed;
+}
+
+.morphRange::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--a) 0%, color-mix(in oklab, var(--a) 35%, #ece6c8) 50%, #3a6fd8 100%);
+  box-shadow: 0 0 14px -3px var(--a);
+}
+
+.morphRange::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--a) 0%, color-mix(in oklab, var(--a) 35%, #ece6c8) 50%, #3a6fd8 100%);
+  box-shadow: 0 0 14px -3px var(--a);
+}
+
+.flowRange::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--a) var(--fill), rgba(255, 255, 255, 0.12) var(--fill));
+}
+
+.flowRange::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--a) var(--fill), rgba(255, 255, 255, 0.12) var(--fill));
+}
+
+.morphRange::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: radial-gradient(circle at 35% 30%, #ffffff, #dfe8ef 42%, #8a9cab 100%);
+  box-shadow:
+    0 0 0 4px rgba(255, 255, 255, 0.08),
+    0 0 16px var(--a);
+}
+
+.morphRange::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: radial-gradient(circle at 35% 30%, #ffffff, #dfe8ef 42%, #8a9cab 100%);
+  box-shadow:
+    0 0 0 4px rgba(255, 255, 255, 0.08),
+    0 0 16px var(--a);
+}
+
+.flowRange::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 10px var(--a);
+}
+
+.flowRange::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 10px var(--a);
+}
+
+.morphRange:focus-visible,
+.flowRange:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.flowCtl {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.flowToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line-ctrl);
+  background: transparent;
+  color: var(--color-ink-2);
+  font: 600 10.5px/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.flowKnob {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: background 0.2s;
+}
+
+.flowKnob::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-ink-3);
+  transition:
+    transform 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+
+.flowToggle[aria-pressed="true"] {
+  color: var(--color-ink-1);
+  border-color: color-mix(in oklab, var(--c) 55%, transparent);
+}
+
+.flowToggle[aria-pressed="true"] .flowKnob {
+  background: color-mix(in oklab, var(--c) 30%, transparent);
+}
+
+.flowToggle[aria-pressed="true"] .flowKnob::after {
+  transform: translateX(12px);
+  background: var(--c);
+  box-shadow:
+    0 0 8px var(--c),
+    0 0 14px var(--c);
+}
+
+.flowToggle:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.zone {
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+}
+
+.zone:focus-visible {
+  filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.95));
+}
+
+.dimmable {
+  transition: opacity 0.35s ease;
+}
+
+.spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 18s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.range {
+  width: 100%;
+  accent-color: var(--color-primary);
+}
+
+.offscreen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.print {
+  display: none;
+}
+
+@media print {
+  :global(html.num-printing body) > *:not(.print) {
+    display: none !important;
+  }
+
+  :global(html.num-printing) .print {
+    display: flex !important;
+    position: fixed;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+  }
+
+  .print svg {
+    width: 100%;
+    height: 100%;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheelHint {
+    transition: none;
+  }
+
+  .spin,
+  .flow,
+  .swirl,
+  .swirlBack,
+  .breathe,
+  .orbit,
+  .orbitBack,
+  .twinkle,
+  .blink,
+  .dotEnergy {
+    animation: none;
+  }
+}
+
+/* ---- over the grid: the decode bar top left, the panel buttons top right,
+   the energy slider bottom left, and the panels that pop in on the right ---- */
+
+.gridOver {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  container-type: size;
+}
+
+.gridOver > * {
+  pointer-events: auto;
+}
+
+.launch {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(4, 7, 6, 0.8);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.9);
+}
+
+.launchBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.launchBtn:hover {
+  color: var(--color-ink-1);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.launchBtn[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: #04100a;
+  box-shadow: 0 0 16px -4px var(--color-primary);
+}
+
+.launchBtn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.launchIcon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* the panel: glass down the right side, over the open grid */
+.side {
+  position: absolute;
+  top: 60px;
+  right: 12px;
+  bottom: 12px;
+  width: min(372px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px 22px 7px 22px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, rgba(255, 255, 255, 0.08));
+  background:
+    radial-gradient(120% 50% at 100% 0%, rgba(162, 255, 87, 0.07), transparent 60%),
+    linear-gradient(165deg, rgba(13, 21, 17, 0.94), rgba(4, 6, 5, 0.94));
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 30px 70px -30px rgba(0, 0, 0, 0.95),
+    0 0 40px -22px var(--color-primary);
+  overflow: hidden;
+  animation: sideIn 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes sideIn {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
+
+.sideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 12px 4px 16px;
+}
+
+.sideTitle {
+  margin: 0;
+  font: 400 26px/1 var(--font-display);
+  letter-spacing: 0.05em;
+  color: var(--color-ink-1);
+}
+
+.sideX {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+
+.sideX:hover {
+  color: var(--color-ink-1);
+  border-color: var(--color-primary);
+}
+
+.panel {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* a narrow grid (a phone): the panel comes up from the bottom as a sheet,
+   the slider goes to the top under the decode bar */
+@container (max-width: 719px) {
+  .side {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 55%;
+    border-radius: 22px 22px 16px 16px;
+    animation-name: sheetUp;
+  }
+
+  .launch {
+    top: auto;
+    right: auto;
+    left: 50%;
+    bottom: 54px;
+    transform: translateX(-50%);
+  }
+
+  .launchBtn {
+    padding: 0 10px;
+  }
+
+  /* a sheet is up: the panel buttons step aside so the drawing shows above it */
+  .gridOver[data-panel] .launch {
+    display: none;
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+}
+
+.railLabel {
+  margin: 0;
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+
+.inlineLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+  text-underline-offset: 2px;
+}
+
+.inlineLink:hover {
+  text-decoration: underline;
+}
+
+.inlineLink:disabled {
+  color: var(--color-ink-4);
+  cursor: default;
+  text-decoration: none;
+}
+
+/* two zones picked: the Lemur they make, a click away */
+.pairLemur {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+  color: var(--color-ink-2);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pairLemur b {
+  font-weight: 600;
+  color: var(--color-ink-1);
+}
+
+.pairLemur > :last-child {
+  margin-left: auto;
+  color: var(--c);
+}
+
+.pairLemur:hover {
+  border-color: var(--c);
+}
+
+/* the ten zones as chips */
+.chips {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.chip {
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+  color: var(--color-ink-1);
+  font: 400 17px/1 var(--font-display);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+
+.chip:hover {
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+  transform: translateY(-1px);
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--c);
+  color: #04100a;
+  box-shadow: 0 0 14px -2px var(--c);
+}
+
+/* a zone or a Lemur, read in a panel */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px 18px 18px 6px;
+  border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
+  background: radial-gradient(130% 80% at 0% 0%, color-mix(in srgb, var(--c) 10%, transparent), transparent 60%), rgba(0, 0, 0, 0.22);
+  animation: cardIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.cardOrb {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font: 400 28px/1 var(--font-display);
+  background: radial-gradient(circle at 35% 30%, #fff, var(--c) 45%, #000 120%);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--c) 45%, transparent);
+}
+
+.cardTitle {
+  margin: 0;
+  font: 400 28px/1 var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-ink-1);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.facts dt {
+  color: var(--color-ink-4);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+
+.lemurChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lemurChip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+
+.lemurChip[data-twin] {
+  border-color: color-mix(in srgb, var(--c) 70%, transparent);
+  color: var(--color-ink-1);
+}
+
+.lemurChip:hover {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  color: var(--color-ink-1);
+}
+
+.decodeOne {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.decodeTwo2 {
+  display: flex;
+  justify-content: space-around;
+  gap: 10px;
+}
+
+/* ---- Decode: two names side by side from the start ---- */
+
+.decodePair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* a name's field, with the zone it lands on inside it, on the right */
+.decodeWell {
+  position: relative;
+  display: block;
+}
+
+.decodeWell .decodeInput2 {
+  width: 100%;
+  padding-right: 38px;
+  border-color: color-mix(in srgb, var(--c) 55%, rgba(255, 255, 255, 0.14));
+}
+
+.decodeWell .decodeOrb {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  margin-top: -13px;
+}
+
+.decodeOrb {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font: 400 16px/1 var(--font-display);
+  color: #04100a;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--c) 50%, #000 130%);
+  box-shadow: 0 0 12px -2px var(--c);
+  animation: orbIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.decodeField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+
+.decodeInput2 {
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--color-ink-1);
+  font: 400 13px/1.3 var(--font-sans, inherit);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.decodeInput2:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.decodeNote {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--color-ink-4);
+}
+
+.decodeErr {
+  align-self: flex-start;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  color: var(--color-danger-text);
+}
+
+/* ---- the 45 Lemurs ---- */
+
+.find {
+  flex: 1;
+  min-width: 8em;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--color-ink-1);
+  font-size: 12.5px;
+}
+
+.find:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.deckSeg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.deckHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+
+.deckCount {
+  color: var(--color-ink-4);
+}
+
+.deckTag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line-lime);
+  color: var(--color-primary);
+  letter-spacing: 0.1em;
+}
+
+.deck {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demon {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "mesh name span"
+    ". title title";
+  gap: 1px 8px;
+  width: 100%;
+  padding: 7px 10px 7px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--color-ink-2);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
+}
+
+.demon::before {
+  content: "";
+  position: absolute;
+  inset: 6px auto 6px 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--c);
+  opacity: 0.45;
+}
+
+.demon[data-twin]::before {
+  opacity: 1;
+  box-shadow: 0 0 8px var(--c);
+}
+
+.demon:hover,
+.demon:focus-visible {
+  border-color: color-mix(in srgb, var(--c) 45%, transparent);
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+  outline: none;
+}
+
+.demon[aria-pressed="true"] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  box-shadow: 0 0 18px -8px var(--c);
+}
+
+.demonMesh {
+  grid-area: mesh;
+  font: 500 11px/1.6 var(--font-mono);
+  color: var(--color-ink-4);
+}
+
+.demonName {
+  grid-area: name;
+  font: 400 18px/1.1 var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--color-ink-1);
+}
+
+.demonSpan {
+  grid-area: span;
+  font: 500 11px/1.6 var(--font-mono);
+  color: var(--c);
+}
+
+.demonTitle {
+  grid-area: title;
+  font-size: 11.5px;
+  color: var(--color-ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.demonMore {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 4px 0 6px 30px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-ink-2);
+}
+
+/* ---- the apparatus: rows that switch as you press them ---- */
+
+.rows,
+.rows2 {
+  display: grid;
+  gap: 4px;
+}
+
+.rows2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.rows3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rows4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* a tight row: the bar and the name, its state shown by its light (the apparatus fits without scrolling) */
+.row.rowTight {
+  grid-template-columns: 3px minmax(0, 1fr);
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 5px 4px 5px;
+  border-radius: 9px;
+  font-size: 11px;
+  letter-spacing: -0.01em;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 4px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--color-ink-3);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+
+.rowBar {
+  align-self: stretch;
+  border-radius: 3px;
+  background: var(--c);
+  opacity: 0.25;
+  transition: opacity 0.15s;
+}
+
+.rowName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowSub {
+  font-size: 11px;
+  color: var(--color-ink-4);
+}
+
+.rowState {
+  font: 500 9.5px/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  color: var(--color-ink-4);
+}
+
+.row:hover {
+  border-color: color-mix(in srgb, var(--c) 40%, transparent);
+  color: var(--color-ink-1);
+}
+
+.row[aria-pressed="true"],
+.row[aria-checked="true"] {
+  border-color: color-mix(in srgb, var(--c) 35%, transparent);
+  background: color-mix(in srgb, var(--c) 7%, transparent);
+  color: var(--color-ink-1);
+}
+
+.row[aria-pressed="true"] .rowBar,
+.row[aria-checked="true"] .rowBar {
+  opacity: 1;
+  box-shadow: 0 0 8px var(--c);
+}
+
+.row[aria-pressed="true"] .rowState,
+.row[aria-checked="true"] .rowState {
+  color: var(--c);
+}
+
+.row:focus-visible,
+.chip:focus-visible,
+.lemurChip:focus-visible,
+.theme:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.theme {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line-ctrl);
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.theme:hover {
+  border-color: var(--color-line-lime);
+}
+
+.theme[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-raised);
+  color: var(--color-ink-1);
+}
+
+/* the one colour glider: the wheel itself as its track */
+.hue {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, hsl(0 85% 62%), hsl(60 85% 62%), hsl(120 85% 62%), hsl(180 85% 62%), hsl(240 85% 66%), hsl(300 85% 66%), hsl(360 85% 62%));
+  cursor: pointer;
+}
+
+.hue::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #04100a;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5), 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.hue::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #04100a;
+  background: #fff;
+}
+
+.hue:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side,
+  .card,
+  .decodeOrb {
+    animation: none;
+  }
+}

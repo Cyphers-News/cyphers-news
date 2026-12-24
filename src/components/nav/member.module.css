@@ -1,0 +1,327 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 22px;
+}
+.title {
+  flex: 1 1 260px;
+  min-width: 0;
+  font: 400 clamp(46px, 5vw, 72px)/0.92 var(--font-display);
+  letter-spacing: 0.005em;
+  color: #fafbf8;
+  margin: 0;
+}
+.dock {
+  background: linear-gradient(110deg, #181b19ed, #090b0bf5);
+  border-color: #ffffff20;
+  box-shadow:
+    inset 0 1px #ffffff0d,
+    0 5px 20px #0003;
+}
+.dock a {
+  gap: 6px;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.dock a[aria-current="page"] {
+  background: #baff8019;
+  color: #c4ff9d;
+  box-shadow:
+    inset 0 0 0 1px #baff8030,
+    0 0 16px #baff8010;
+}
+.dock a:hover {
+  background: #ffffff10;
+}
+.switch {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  border-radius: 16px;
+  padding: 4px;
+  background: #08090bea;
+  box-shadow: inset 0 1px 4px #000;
+  border: 1px solid #ffffff21;
+}
+.switch :is(a, button) {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font: 600 13px var(--font-sans);
+  padding: 0 clamp(12px, 1.5vw, 24px);
+  min-height: 42px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  text-decoration: none;
+  border-radius: 12px;
+  color: #c1c3c2;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.switch :is(a, button):hover {
+  color: white;
+  background: #ffffff0b;
+}
+.switch [aria-pressed="true"],
+.switch [aria-current="page"] {
+  background: color-mix(in srgb, var(--tone) 14%, #0a0d0a);
+  color: var(--tone);
+  border-color: color-mix(in srgb, var(--tone) 25%, transparent);
+  box-shadow: inset 0 1px #fff1;
+}
+.workspace {
+  max-width: 1440px;
+  width: 100%;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.workspace :global(.surface-card) {
+  background: linear-gradient(135deg, #141719f7, #090b0bef);
+  border: 1px solid #ffffff1c;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px #ffffff07,
+    0 12px 30px -22px #000;
+}
+.workspace :global(.surface-card) h2:global(.eyebrow) {
+  color: #dfe5ed;
+  letter-spacing: 0.12em;
+}
+.workspace :global(.surface-card) li {
+  transition: background 0.15s;
+}
+.workspace :global(.surface-card) li:hover {
+  background: #ffffff04;
+}
+.find {
+  width: 100%;
+  background: #06080a90;
+  border: 1px solid #ffffff20;
+  border-radius: 12px;
+  padding: 11px 14px;
+  color: #fff;
+  font-size: 13px;
+}
+.idle {
+  background:
+    radial-gradient(ellipse at 50% 28%, #69dfff14, transparent 63%),
+    radial-gradient(#ffffff0c 0.8px, transparent 1px) 0 0/16px 16px;
+}
+.idle > span:first-child {
+  color: #86e9ff;
+  background: #142125;
+  box-shadow:
+    0 0 0 8px #86e9ff06,
+    0 0 0 22px #86e9ff04,
+    0 0 46px #86e9ff1c;
+  border-color: #86e9ff35;
+  margin-bottom: 20px;
+}
+.jump {
+  font-size: 13px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #ecf1ee;
+  padding: 10px 16px;
+  border-radius: 24px;
+  border: 1px solid #ffffff24;
+  background: #ffffff08;
+  cursor: pointer;
+}
+.jump:hover {
+  border-color: #ffffff66;
+  background: #ffffff12;
+}
+@media (max-width: 680px) {
+  .title {
+    flex-basis: 100%;
+    font-size: 44px;
+  }
+  .switch {
+    width: 100%;
+  }
+  .switch :is(a, button) {
+    font-size: 12px;
+    padding: 0 5px;
+    gap: 5px;
+    min-height: 39px;
+  }
+  .workspace {
+    gap: 14px;
+  }
+}
+.workspace :global(#notifications) [aria-label="Show"] button {
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: 12px;
+}
+.workspace :global(#notifications) [aria-label="Show"] button[aria-pressed="true"] {
+  background: #ffdbab;
+  color: #20170a;
+  box-shadow: none;
+}
+.workspace :global(#messages) ul button[aria-current="true"] {
+  background: #86e9ff11;
+  box-shadow: inset 2px 0 #86e9ff;
+}
+.workspace :global(#messages) li {
+  border-radius: 12px;
+}
+@media (max-width: 570px) {
+  .workspace :global(#notifications) [aria-label="Show"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .workspace :global(#notifications) [aria-label="Show"] button {
+    padding: 6px 3px;
+    justify-content: center;
+  }
+  .head[data-page="saved"] .title {
+    flex: 1 1 190px;
+  }
+  .head[data-page="saved"] .jump {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+  .head[data-page="saved"] h1 {
+    font-size: clamp(33px, 9vw, 44px);
+  }
+}
+
+/* Give Stories the entire space after the Sync title. */
+@media (min-width: 681px) {
+  .head[data-page="sync"] .title {
+    flex: 0 0 auto;
+  }
+}
+
+.dock.mobileDock {
+  height: 38px;
+  margin-inline: 4px;
+  padding: 0 2px;
+  gap: 0;
+}
+.mobileDock a,
+.rainSwitch {
+  justify-content: center;
+  min-width: 35px;
+  height: 34px;
+  padding-inline: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.topBar .rainSwitch {
+  border: 0;
+  background: transparent;
+  color: #f3f4f3;
+}
+.topBar .rainSwitch[aria-checked="false"] {
+  color: #acafad;
+}
+.topBar .rainSwitch:active {
+  background: #ffffff20;
+}
+@media (width < 540px) {
+  .topBar > a[href="/"] {
+    padding-inline: 4px;
+  }
+  .topBar > a[href="/"] img {
+    height: 21px;
+    width: auto;
+  }
+  .topBar [data-account] > a {
+    padding-inline: 5px;
+  }
+  .topBar [data-account] > button {
+    min-width: 32px;
+    padding: 0;
+  }
+  .topBar > a[href="/moderation"] {
+    position: relative;
+    padding-inline: 6px;
+  }
+  .topBar > a[href="/moderation"] > span[aria-hidden] {
+    position: absolute;
+    top: -6px;
+    right: -3px;
+  }
+}
+@media (width < 420px) {
+  .dock.mobileDock {
+    margin-inline: 2px;
+  }
+  .mobileDock a,
+  .rainSwitch {
+    min-width: 31px;
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+}
+@media (width < 370px) {
+  .topBar[data-calc="false"]:has(> a[href="/moderation"]) > a[href="/"] {
+    display: none;
+  }
+}
+
+/* Thanks earned just now (TopBar.tsx, BellIcon): one swing, and one soft gold ring going out from the bell */
+.bellRings svg {
+  transform-origin: 50% 12%;
+  animation: bell-swing 0.9s ease-in-out both;
+}
+.bellRings::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid #ffd76a;
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgb(255 215 106 / 0.8);
+  opacity: 0;
+  pointer-events: none;
+  animation: bell-ring 1.5s ease-out;
+}
+@keyframes bell-swing {
+  0% {
+    color: #ffe6a3;
+  }
+  20% {
+    transform: rotate(16deg);
+  }
+  45% {
+    transform: rotate(-13deg);
+  }
+  70% {
+    color: #ffe6a3;
+    transform: rotate(7deg);
+  }
+}
+@keyframes bell-ring {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+/* the calculator's page has the bar too, outside the wrapper where globals.css stills every movement */
+@media (prefers-reduced-motion: reduce) {
+  .bellRings svg,
+  .bellRings::after {
+    animation: none;
+  }
+}

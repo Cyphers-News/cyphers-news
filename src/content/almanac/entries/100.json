@@ -1,0 +1,248 @@
+{
+  "n": 100,
+  "kind": "key",
+  "words": "One hundred",
+  "tagline": "sample entry, ten times ten",
+  "factors": "2² × 5²",
+  "divisorCount": "9",
+  "digitRoot": "100 → 1",
+  "roman": "C",
+  "binary": "1100100",
+  "coprimes": "40",
+  "divisors": [
+    1,
+    2,
+    4,
+    5,
+    10,
+    20,
+    25,
+    50,
+    100
+  ],
+  "facts": [
+    {
+      "label": "SQUARE",
+      "head": "10 × 10",
+      "text": "Ten rows of ten."
+    },
+    {
+      "label": "BINARY",
+      "head": "1100100",
+      "text": ""
+    }
+  ],
+  "callouts": [
+    {
+      "title": "RIVER BANK = 100",
+      "text": "In Ordinal, where A is 1 and Z is 26."
+    }
+  ],
+  "breakdowns": [
+    {
+      "phrase": "River bank",
+      "cipher": "EO"
+    },
+    {
+      "phrase": "Cloud",
+      "cipher": "AQ"
+    },
+    {
+      "phrase": "Rabbit",
+      "cipher": "EQ"
+    }
+  ],
+  "seeAlso": [
+    {
+      "n": 33,
+      "text": "a third of 99"
+    },
+    {
+      "n": 67,
+      "text": "100 − 33"
+    }
+  ],
+  "topMatches": [
+    {
+      "phrase": "River bank",
+      "ciphers": [
+        "EO"
+      ]
+    },
+    {
+      "phrase": "Cloud",
+      "ciphers": [
+        "AQ"
+      ]
+    },
+    {
+      "phrase": "Rabbit",
+      "ciphers": [
+        "EQ"
+      ]
+    },
+    {
+      "phrase": "Tulip",
+      "ciphers": [
+        "CX"
+      ]
+    },
+    {
+      "phrase": "Moon",
+      "ciphers": [
+        "PQ"
+      ]
+    },
+    {
+      "phrase": "Bread",
+      "ciphers": [
+        "NQ"
+      ]
+    }
+  ],
+  "keyDecodes": [
+    {
+      "topic": "NATURE",
+      "phrase": "River bank",
+      "cipher": "EO"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Cloud",
+      "cipher": "AQ"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Rabbit",
+      "cipher": "EQ"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Tulip",
+      "cipher": "CX"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Moon",
+      "cipher": "PQ"
+    },
+    {
+      "topic": "AT HOME",
+      "phrase": "Bread",
+      "cipher": "NQ"
+    },
+    {
+      "topic": "AT HOME",
+      "phrase": "Piano",
+      "cipher": "AQ"
+    },
+    {
+      "topic": "AT HOME",
+      "phrase": "Coffee",
+      "cipher": "PR"
+    },
+    {
+      "topic": "EVERYDAY",
+      "phrase": "Bakery",
+      "cipher": "RO"
+    },
+    {
+      "topic": "EVERYDAY",
+      "phrase": "A year of days",
+      "cipher": "QW"
+    },
+    {
+      "topic": "EVERYDAY",
+      "phrase": "First day of spring",
+      "cipher": "EP"
+    }
+  ],
+  "bands": [
+    {
+      "band": "Base",
+      "ciphers": [
+        {
+          "cipher": "EO",
+          "phrases": [
+            "River bank"
+          ]
+        },
+        {
+          "cipher": "RO",
+          "phrases": [
+            "Bakery"
+          ]
+        }
+      ]
+    },
+    {
+      "band": "CCRU",
+      "ciphers": [
+        {
+          "cipher": "AQ",
+          "phrases": [
+            "Cloud",
+            "Piano"
+          ]
+        },
+        {
+          "cipher": "NQ",
+          "phrases": [
+            "Bread"
+          ]
+        },
+        {
+          "cipher": "QW",
+          "phrases": [
+            "A year of days"
+          ]
+        }
+      ]
+    },
+    {
+      "band": "Mathematical",
+      "ciphers": [
+        {
+          "cipher": "PR",
+          "phrases": [
+            "Coffee"
+          ]
+        }
+      ]
+    },
+    {
+      "band": "Modern",
+      "ciphers": [
+        {
+          "cipher": "EP",
+          "phrases": [
+            "First day of spring"
+          ]
+        }
+      ]
+    },
+    {
+      "band": "Thelemic",
+      "ciphers": [
+        {
+          "cipher": "EQ",
+          "phrases": [
+            "Rabbit"
+          ]
+        },
+        {
+          "cipher": "CX",
+          "phrases": [
+            "Tulip"
+          ]
+        },
+        {
+          "cipher": "PQ",
+          "phrases": [
+            "Moon"
+          ]
+        }
+      ]
+    }
+  ]
+}

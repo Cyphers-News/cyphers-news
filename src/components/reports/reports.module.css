@@ -1,0 +1,63 @@
+/* the picture dialog: the same glass as the match's share dialog, tinted by the reading */
+.dialog {
+  width: min(calc(100vw - 24px), 920px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: inherit;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--c) 14%, transparent), transparent 60%),
+    linear-gradient(165deg, #0c1410, #040605);
+  box-shadow:
+    0 30px 80px -30px rgba(0, 0, 0, 0.9),
+    0 0 40px -20px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.dialog::backdrop {
+  background: rgba(2, 4, 3, 0.72);
+  backdrop-filter: blur(6px);
+}
+.dialog[open] {
+  animation: dialogIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.preview {
+  display: block;
+  max-width: 100%;
+  max-height: min(64dvh, 720px);
+  width: auto;
+  height: auto;
+  border-radius: 14px;
+}
+.go {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 45%, white), var(--c));
+  box-shadow: 0 0 18px -4px var(--c);
+  transition: transform 0.2s ease;
+}
+.go:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation: none;
+  }
+}
+
+@media print {
+  .dialog {
+    display: none !important;
+  }
+}

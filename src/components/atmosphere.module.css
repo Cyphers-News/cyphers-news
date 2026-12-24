@@ -1,0 +1,84 @@
+/*
+ * Atmosphere (Phosphor Séance): the ground's light. Fixed under the rain
+ * canvas (-z-10, at 16%), so the lights glow through it. Only transforms
+ * move, so the drift stays on the compositor.
+ */
+.atmos {
+  position: fixed;
+  inset: 0;
+  z-index: -20;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.light {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+/* the phosphor: high on the left, where the masthead is */
+.lime {
+  width: 78vmax;
+  height: 62vmax;
+  left: -22vmax;
+  top: -34vmax;
+  background: radial-gradient(closest-side, rgba(162, 255, 87, 0.17), rgba(162, 255, 87, 0.05) 55%, transparent);
+  animation: driftA 52s ease-in-out infinite alternate;
+}
+/* emerald-teal: mid right, behind the side rail */
+.teal {
+  width: 70vmax;
+  height: 70vmax;
+  right: -30vmax;
+  top: 18vh;
+  background: radial-gradient(closest-side, rgba(28, 196, 150, 0.13), rgba(24, 184, 163, 0.04) 60%, transparent);
+  animation: driftB 68s ease-in-out infinite alternate;
+}
+/* the counter-light: a deep sea-teal, low and far, barely there (no purple in the palette) */
+.hex {
+  width: 60vmax;
+  height: 46vmax;
+  left: 24vw;
+  bottom: -34vmax;
+  background: radial-gradient(closest-side, rgba(34, 170, 196, 0.075), transparent 70%);
+  animation: driftC 80s ease-in-out infinite alternate;
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  background-size: 180px 180px;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(130% 100% at 50% 30%, transparent 55%, rgba(0, 0, 0, 0.55));
+}
+
+@keyframes driftA {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(9vmax, 6vmax, 0) scale(1.12);
+  }
+}
+@keyframes driftB {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  to {
+    transform: translate3d(-10vmax, -8vmax, 0) scale(0.92);
+  }
+}
+@keyframes driftC {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-14vmax, -6vmax, 0) scale(1.15);
+  }
+}

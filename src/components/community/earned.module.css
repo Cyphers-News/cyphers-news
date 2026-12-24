@@ -1,0 +1,227 @@
+/*
+ * Thanks earned, said at once (EarnedPop.tsx), and the chip that says before
+ * what something earns (EarnsChip.tsx). Dark glass with the Leaderboard's
+ * pale gold; the pop-up has a bright star and one gleam across it.
+ */
+
+/* ---- the pop-up ------------------------------------------------------- */
+/* it can be drawn outside the site's own wrapper (over a story), so it brings its type along */
+.pop {
+  --font-display: var(--font-bebas), Impact, "Arial Narrow", sans-serif;
+  --font-mono: var(--font-roboto-mono), monospace;
+  /* a popover is given a place and a look by the browser: both are undone here */
+  position: fixed;
+  inset: calc(56px + var(--seen-top, 0px)) 14px auto auto;
+  z-index: 7000;
+  display: block;
+  width: 330px;
+  max-width: calc(100vw - 24px);
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgb(255 215 106 / 0.5);
+  border-radius: 18px;
+  /* solid: words underneath would show through it */
+  background:
+    radial-gradient(150px 110px at 44px 42px, rgb(255 215 106 / 0.2), transparent 72%),
+    linear-gradient(160deg, #171b16, #070a08 62%);
+  box-shadow:
+    inset 0 1px rgb(255 244 205 / 0.22),
+    0 0 34px -8px rgb(255 215 106 / 0.42),
+    0 20px 50px rgb(0 0 0 / 0.65);
+  color: #f1f6ee;
+  font: 500 15px/1.4 var(--font-montserrat), Arial, sans-serif;
+  text-align: left;
+  animation: drop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.15) var(--since, 0s) both;
+}
+/* over the calculator the page has no bar of its own for it to stand under */
+:global(html.inPanel) .pop {
+  top: calc(12px + var(--seen-top, 0px));
+}
+.inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 14px 0 16px;
+}
+.star {
+  flex: none;
+  font-size: 40px;
+  line-height: 1;
+  filter: drop-shadow(0 0 10px rgb(255 215 106 / 0.75));
+  animation: shine 0.75s cubic-bezier(0.25, 1.2, 0.4, 1) calc(var(--since, 0s) + 0.12s) both;
+}
+.words {
+  min-width: 0;
+}
+.words p {
+  margin: 0;
+}
+.got {
+  display: flex;
+  align-items: baseline;
+  gap: 0.28em;
+  /* only this line has the way out beside it */
+  padding-right: 30px;
+  font: 400 31px/1 var(--font-display);
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: #ffe6a3;
+  text-shadow: 0 0 22px rgb(255 215 106 / 0.4);
+}
+.got b {
+  font: 600 27px/1 var(--font-mono);
+  letter-spacing: -0.02em;
+}
+.by {
+  padding-top: 5px;
+  color: #f1f6ee;
+}
+.where {
+  font-size: 12.5px;
+  color: #b9c8b4;
+}
+.today {
+  white-space: nowrap;
+  color: #ffe6a3;
+}
+.go {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 14px 14px;
+}
+.go a {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.go .see {
+  border-color: rgb(162 255 87 / 0.5);
+  background: rgb(162 255 87 / 0.13);
+  color: #c4ff9d;
+}
+.go .see:hover {
+  background: rgb(162 255 87 / 0.22);
+}
+.go .board {
+  border-color: rgb(255 215 106 / 0.55);
+  background: rgb(255 215 106 / 0.07);
+  color: #ffe6a3;
+}
+.go .board:hover {
+  background: rgb(255 215 106 / 0.16);
+}
+.close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #b9c8b4;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.close:hover {
+  color: #fff;
+}
+.pop :is(a, button):focus-visible {
+  outline: 2px solid rgb(162 255 87 / 0.75);
+  outline-offset: -3px;
+}
+.gleam {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 240 190 / 0.2) 47%, rgb(255 255 255 / 0.3) 50%, rgb(255 240 190 / 0.2) 53%, transparent 62%);
+  transform: translateX(-100%);
+  animation: gleam 1s ease-in-out calc(var(--since, 0s) + 0.38s) both;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(var(--come, -22px)) scale(0.97);
+  }
+}
+@keyframes shine {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-50deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.22) rotate(8deg);
+    filter: drop-shadow(0 0 22px rgb(255 226 140 / 1));
+  }
+}
+@keyframes gleam {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* a phone: at the top as well, since the keyboard, the tabs and the box somebody is typing in are all at the foot */
+@media (max-width: 767px) {
+  .pop {
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+  }
+  /* unless what was just put up is at the top itself: then over the tabs, which the panel over the calculator has none of */
+  .pop[data-foot],
+  :global(html.inPanel) .pop[data-foot] {
+    --come: 22px;
+    top: auto;
+    bottom: calc(var(--tabs, 58px) + 12px + env(safe-area-inset-bottom, 0px));
+  }
+  :global(html.inPanel) .pop[data-foot] {
+    --tabs: 0px;
+  }
+}
+/* said here as well as in globals.css, which does not reach outside the site's wrapper */
+@media (prefers-reduced-motion: reduce) {
+  .pop,
+  .star {
+    animation: none;
+  }
+  .gleam {
+    display: none;
+  }
+}
+
+/* ---- the chip --------------------------------------------------------- */
+/* a label, not a button: smaller than what it stands beside, and nothing happens under the pointer */
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px 0 7px;
+  border: 1px solid rgb(255 215 106 / 0.42);
+  border-radius: 8px;
+  background: rgb(255 215 106 / 0.08);
+  color: #ffe6a3;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: default;
+}
+.chip b {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}

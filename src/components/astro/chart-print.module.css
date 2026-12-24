@@ -1,0 +1,216 @@
+/*
+ * The printed chart and the printed reading (ChartPrint.tsx): black on white,
+ * nothing of the site. The sheet is kept under <body>, outside the site
+ * wrapper where next/font names the faces, so the three stacks are declared
+ * again here from the names the sheet is handed (with plain fallbacks).
+ */
+.paper {
+  --font-display: var(--font-bebas, Impact), Impact, "Arial Narrow", sans-serif;
+  --font-sans: var(--font-montserrat, Arial), Arial, sans-serif;
+  --font-mono: var(--font-roboto-mono, Menlo), Menlo, monospace;
+  color: #161a17;
+  background: #fff;
+  font-family: var(--font-sans);
+  font-size: 10pt;
+  font-weight: 500;
+  line-height: 1.45;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.paper p,
+.paper h1,
+.paper h2,
+.paper h3,
+.paper ul,
+.paper ol {
+  margin: 0;
+  padding: 0;
+}
+
+.kicker {
+  font-size: 7.5pt;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #555;
+}
+.title {
+  margin-top: 1.5mm !important;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 34pt;
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+}
+.sub {
+  margin-top: 1.5mm !important;
+  color: #333;
+}
+.big {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 6mm;
+  margin-top: 3mm !important;
+  font-size: 10.5pt;
+}
+.big b {
+  font-weight: 600;
+}
+
+.figure {
+  width: 150mm;
+  max-width: 100%;
+  margin: 5mm auto 2mm;
+}
+.figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none !important;
+}
+.legend {
+  text-align: center;
+  font-size: 8.5pt;
+  color: #444;
+}
+.soft {
+  color: #1f6fd1;
+}
+.hard {
+  color: #d11f3d;
+}
+.sky {
+  color: #0b6f7a;
+}
+
+.section {
+  margin-top: 6mm;
+}
+.h2 {
+  margin-bottom: 2mm !important;
+  padding-bottom: 1mm;
+  border-bottom: 1px solid #bbb;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 18pt;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  break-after: avoid;
+}
+.newPage {
+  break-before: page;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+}
+.table th {
+  padding: 1.2mm 2mm;
+  border-bottom: 1px solid #888;
+  text-align: left;
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #555;
+}
+.table td {
+  padding: 1mm 2mm;
+  border-bottom: 1px solid #e3e3e3;
+  vertical-align: top;
+}
+.table tr {
+  break-inside: avoid;
+}
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.glyph {
+  width: 7mm;
+  text-align: center;
+  font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", var(--font-sans);
+}
+.small {
+  font-size: 7.5pt;
+  letter-spacing: 0.06em;
+}
+.retro {
+  margin-left: 1mm;
+  font-size: 7.5pt;
+  font-weight: 700;
+  color: #c8102e;
+}
+
+/* two columns of short pieces: planets, houses, pairings */
+.cols {
+  columns: 2;
+  column-gap: 8mm;
+}
+.item {
+  break-inside: avoid;
+  margin-bottom: 3.5mm;
+}
+.itemTitle {
+  font-weight: 600;
+  font-size: 10.5pt;
+}
+.meta {
+  margin-top: 0.5mm !important;
+  font-size: 8pt;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #555;
+}
+.line {
+  margin-top: 1mm !important;
+}
+.tip {
+  margin-top: 1mm !important;
+  font-weight: 600;
+  color: #2f6b00;
+}
+.tea {
+  margin-top: 4mm !important;
+  padding: 3mm 4mm;
+  border-left: 2px solid #2f6b00;
+  background: #f6f8f4;
+  font-size: 10.5pt;
+  line-height: 1.55;
+}
+
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4mm;
+}
+.three > div {
+  break-inside: avoid;
+  padding: 2.5mm 3mm;
+  border: 1px solid #ccc;
+  border-radius: 2mm;
+}
+.threeSign {
+  margin-top: 1mm !important;
+  font-family: var(--font-display);
+  font-size: 20pt;
+  line-height: 1;
+}
+
+.foot {
+  margin-top: 8mm !important;
+  padding-top: 2mm;
+  border-top: 1px solid #ccc;
+  font-size: 8pt;
+  color: #666;
+}
+
+/* a long list of aspects goes in two tables side by side */
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 6mm;
+  align-items: start;
+}

@@ -1,0 +1,906 @@
+/* Cyphers platform. Loaded after the calculator's own stylesheets: the menu
+   row as the original draws it (one centred row of tabs that wraps as a line
+   fills). The site's top bar drops down over the page from the top edge and
+   carries the site's pages, the rain and the account (CalcTopBar.tsx, styled
+   by src/app/calc-topbar.css), so the row keeps the calculator's own tabs and
+   Clear; without the bar it draws the site's pages and the account itself,
+   as links drawn like the buttons around them. Nothing inside a dropdown
+   changes. */
+
+/* The calculator's own rule is #calcMain { overflow: overlay; height: 100% }:
+   it scrolls inside itself. On the original page #calcMain is a child of
+   <body>, which is 100% tall, so that height is the window. Here it sits in
+   the #calcRoot wrapper, which was only as tall as its content, so the
+   percentage collapsed to the content height and anything hanging below it,
+   such as the open Cyphers menu, was cut off. Same height as the original. */
+#calcRoot { height: 100%; }
+
+/* The site's menu (the Spine), when out, is a drawer the page makes room
+   for: under html.sidebarOut (the site keeps it, and sets it before the
+   first paint) the page's left padding grows by the menu's width, and the
+   chrome fixed at the left edge moves right by the same. On a phone there is
+   no room, so the inset is nought and the menu lies over the page. */
+html.sidebarOut { --sidebar-inset: 240px; }
+@media (max-width: 911px) {
+	html.sidebarOut { --sidebar-inset: 0px; }
+}
+#calcRoot {
+	padding-left: var(--sidebar-inset, 0px);
+	transition: padding-left 0.18s ease;
+}
+
+/* The site's top bar (CalcTopBar.tsx) is a band the page makes room for in
+   the same way: while it is down (#siteTopBar[data-open], so from the first
+   paint) the page's top padding grows by the bar's 3rem and the chrome fixed
+   at the top moves down by the same, so the calculator's row shows under the
+   bar rather than behind it. #calcRoot keeps the window's height, padding
+   included, so the page does not grow a scroll. Focus mode hides the bar, so
+   there nothing moves.
+   The Spine's arrow (SpineArrow in CalcTopBar.tsx) leads the top-left corner
+   icons, so they sit one icon further in: 2.2em at the icons' pinned
+   13.3333px, and 2px between. In focus mode the arrow goes with the rest of
+   the site, and the icons are back where the original has them. */
+html:has(#siteTopBar[data-open]) { --calcbar-inset: 3rem; }
+html { --spine-arrow-room: 31.33px; }
+body.focusMode {
+	--calcbar-inset: 0px;
+	--spine-arrow-room: 0px;
+}
+#calcRoot {
+	box-sizing: border-box;
+	padding-top: var(--calcbar-inset, 0px);
+	transition: padding-left 0.18s ease, padding-top 0.2s ease;
+}
+
+/* the arrow that brings the site's top bar down on a touch screen
+   (createBarDropButton() in calc.js): a corner icon of its own, just before
+   the focus-mode square, 6px from it as the square is from the share icon,
+   and drawn like the Spine arrow. It sits in the row's markup (so a press on
+   it counts as the row's) but is fixed in the corner as the icons there are.
+   With a mouse the top edge brings the bar down, so it is not shown. */
+.barDropBtn,
+.rowBreak { display: none; }
+@media (hover: none) {
+	.barDropBtn {
+		position: fixed;
+		font-size: 13.3333px;
+		top: calc(0.6em + 1.1em - 22px + var(--calcbar-inset, 0px));
+		right: calc(0.6em + 100px);
+		z-index: 600;
+		display: flex;
+		box-sizing: border-box;
+		width: 44px;
+		height: 44px;
+		margin: 0;
+		padding: 0;
+		align-items: center;
+		justify-content: center;
+		background: transparent;
+		border: none;
+		color: var(--font-white-2);
+		cursor: pointer;
+		opacity: 0.85;
+		filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+		transition: opacity 0.2s ease, color 0.2s ease, top 0.2s ease;
+	}
+	.barDropBtn svg {
+		width: 20px;
+		height: 20px;
+		transition: transform 0.18s ease;
+	}
+	.barDropUp { color: var(--focus-outline); }
+	.barDropUp svg { transform: rotate(180deg); }
+	.barDropBtn:focus-visible {
+		opacity: 1;
+		outline: 2px solid var(--focus-outline);
+		outline-offset: 2px;
+	}
+	/* the top-right cluster is three icons now: 8 + 44 + 6 + 44 + 6 + 44 = 152px, plus a little air */
+	#calcOptionsPanel .cornerHoldRight { width: 156px; }
+}
+/* on a phone the row wraps anyway: its first line ends at Features, and the
+   tabs after it (Options, Export, About) start the second. Both corner holds
+   reach down past the top of the second line, so that line keeps clear of
+   both corners as the first does and the two are centred on one another. */
+@media (hover: none) and (max-width: 640px) {
+	.rowBreak {
+		display: block;
+		height: 0;
+	}
+	#calcOptionsPanel .cornerHoldLeft,
+	#calcOptionsPanel .cornerHoldRight { height: 48px; }
+}
+
+/* the arrow: drawn as the corner icons beside it are (.focusOptionsBtn) */
+.spineArrowBtn {
+	display: flex;
+	position: fixed;
+	font-size: 13.3333px;
+	top: calc(0.6em + var(--calcbar-inset, 0px));
+	left: calc(0.6em + var(--sidebar-inset, 0px));
+	z-index: 600;
+	box-sizing: border-box;
+	width: 2.2em;
+	height: 2.2em;
+	margin: 0;
+	padding: 0;
+	align-items: center;
+	justify-content: center;
+	background: transparent;
+	border: none;
+	color: var(--font-white-2);
+	cursor: pointer;
+	opacity: 0.85;
+	filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+	transition: opacity 0.2s ease, color 0.2s ease, left 0.18s ease, top 0.2s ease;
+}
+.spineArrowBtn svg {
+	width: 72%;
+	height: 72%;
+	transition: transform 0.18s ease;
+}
+.spineArrowBtn:hover { opacity: 1; }
+.spineArrowOut { color: var(--focus-outline); }
+.spineArrowOut svg { transform: rotate(180deg); }
+.spineArrowBtn:focus-visible {
+	opacity: 1;
+	outline: 2px solid var(--focus-outline);
+	outline-offset: 2px;
+}
+body.focusMode .spineArrowBtn { display: none; }
+@media (prefers-reduced-motion: reduce) {
+	#calcRoot,
+	.spineArrowBtn,
+	.spineArrowBtn svg { transition: none; }
+}
+
+/* The original kept the row clear of the fixed corner icons with side
+   padding on the whole row. Once the row also held News, Community, Me and
+   the account that stopped working: the padding cut every line short while
+   the icons only ever sit over the first one, and the room left was not
+   enough, so tabs ran under the icons or dropped to a second line on their
+   own. arrangeCalcMenus() now puts two empty floats first in the row, each
+   the size of a corner cluster. A float only shortens the lines it overlaps,
+   so they hold that space on the first line only; lines that wrap below the
+   icons get the full width. */
+#calcOptionsPanel {
+	padding-left: 0;
+	padding-right: 0;
+}
+.cornerHold { height: 1px; }
+/* top-left: the sliders icon and the history select icon, 2.2em each with
+   2px between, all at the icons' pinned 13.3333px font: 8 + 29.3 + 2 + 29.3
+   = 69px, plus a little air */
+.cornerHoldLeft { float: left; width: calc(72px + var(--spine-arrow-room, 0px)); }
+/* top-right: share at right 0.6em (8px), 44px wide, focus mode 6px before
+   it, 44px wide: 8 + 44 + 6 + 44 = 102px, plus a little air. Those two are
+   44px tall from the top of the page, taller than the first line, so the
+   float is as tall as they are: a second line that starts within their
+   height, as it does on a phone, also keeps clear of them. */
+.cornerHoldRight { float: right; width: 106px; height: 36px; }
+
+/* arrangeCalcMenus() still wraps the tabs in three spans (the calculator's
+   menus, the site's pages, the rain toggle and the account); they take no
+   part in the layout, so the tabs wrap one by one as the original's do */
+.navGroup { display: contents; }
+
+/* the line mixes heights (tabs 31px, rain toggle 25px, account links 27px):
+   centre them on one another rather than on the baseline */
+#calcOptionsPanel .dropdown,
+#calcOptionsPanel .siteNavLink,
+#calcOptionsPanel .histSyncStatus,
+#calcOptionsPanel #authNavArea { vertical-align: middle; }
+
+/* The site's pages as links that look like the tabs beside them (drawn only when the site's top bar is not on the page) */
+.siteNavLink {
+	display: inline-block;
+	text-decoration: none;
+	line-height: normal;
+	cursor: pointer;
+}
+.siteNavLink:hover {
+	background-color: var(--btn-active-accent);
+	color: var(--font-white-1);
+}
+/* The corner icons fixed at the top left move aside with the page when the
+   site's feature list is out (their own rules put them at left 0.6em and
+   0.6em + 2.2em + 2px). */
+.focusOptionsBtn {
+	top: calc(0.6em + var(--calcbar-inset, 0px));
+	left: calc(0.6em + var(--spine-arrow-room, 0px) + var(--sidebar-inset, 0px));
+	transition: opacity 0.2s ease, color 0.2s ease, left 0.18s ease, top 0.2s ease;
+}
+.histSelectCorner .histSelectModeBtn {
+	top: calc(0.6em + var(--calcbar-inset, 0px));
+	left: calc(0.6em + 2.2em + 2px + var(--spine-arrow-room, 0px) + var(--sidebar-inset, 0px));
+	transition: left 0.18s ease, top 0.2s ease;
+}
+/* the focus-mode options panel hangs off its icon (the original puts it at left 0.6em, 3em down) */
+.focusOptionsPanel {
+	top: calc(3em + var(--calcbar-inset, 0px));
+	left: calc(0.6em + var(--spine-arrow-room, 0px) + var(--sidebar-inset, 0px));
+}
+/* the two top-right icons come down with the bar too (their own top is 0.6em + 1.1em - 22px) */
+.focusModeBtn,
+.shareResultBtn {
+	top: calc(0.6em + 1.1em - 22px + var(--calcbar-inset, 0px));
+	transition: opacity 0.2s ease, color 0.2s ease, top 0.2s ease;
+}
+
+/* Two of the corner icons are menus: the history-select icon is the
+   calculator's Options, and the share icon is Save as GIF, Save as Video and
+   Share a Card. Each opens on a click, not a hover (the pointer passes these
+   corners on its way elsewhere), a panel fixed under its icon.
+   The panel holds the menu the Options tab used to drop, moved there as it
+   was drawn (platformCornerMenus() in calc.js), so the contents look exactly
+   as they did; only the box around them is fixed under the icon instead of
+   hanging off a tab. Measurements are at the icons' pinned
+   13.3333px font: the icons end 0.6em + 2.2em = 37px down the page. */
+.cornerPanel {
+	display: none;
+	position: fixed;
+	top: calc(43px + var(--calcbar-inset, 0px));
+	z-index: 650;
+	max-height: calc(100vh - 50px - var(--calcbar-inset, 0px));
+	overflow-y: auto;
+}
+/* 10px left of its icon (at 0.6em + 2.2em + 2px = 39px), as every tab's
+   menu hangs 10px left of its tab */
+#optionsCornerPanel { left: calc(29px + var(--spine-arrow-room, 0px) + var(--sidebar-inset, 0px)); }
+/* the share icon's menu (Save as GIF, Save as Video, Share a Card): flush
+   with the icon's right edge, 0.6em = 8px from the page's */
+#shareCornerPanel { right: 8px; }
+.cornerPanelOpen { display: block; }
+/* the moved menu: shown, and sitting in the panel rather than placed by
+   itself (the phone rule also centres menus with a transform) */
+.cornerPanel .dropdown-content,
+.cornerPanel .dropdown-content-opt {
+	display: block;
+	position: static;
+	left: auto !important;
+	transform: none !important;
+}
+body.focusMode .cornerPanel { display: none; }
+@media (max-width: 911px) {
+	.cornerPanel { max-width: calc(100vw - 1em); }
+}
+
+/* Signed in, the name is a hover menu as well as a link: Logout drops down
+   under it like any other tab's menu (auth.js draws the .dropdown wrapper) */
+.authNavMenu {
+	left: 0;
+	padding: 0.5em;
+	white-space: nowrap;
+}
+.authNavMenu .authNavLink { display: block; }
+
+/* signed in, the first line also carries avatar, name and Clear: with the
+   site's seven links beside the calculator's four tabs, below 1400px that no
+   longer fits at the tabs' 1.1em side padding, so the tabs (not the rain
+   toggle) tighten to 0.6em (one line again from about 1220px up). Signed
+   out, and on wider windows, nothing changes. Below 912px the original's own
+   0.4em phone padding applies instead. */
+@media (min-width: 912px) and (max-width: 1399px) {
+	#calcOptionsPanel:has(.authNavUser) .dropbtn:not(.bgToggleBtn) {
+		padding-left: 0.6em;
+		padding-right: 0.6em;
+	}
+}
+
+@media (max-width: 911px) {
+	/* the original pads the whole row past the corner icons here; the floats
+	   above do that for the first line, and the lines below get the width */
+	#calcOptionsPanel {
+		padding-left: 0.3em;
+		padding-right: 0.3em;
+	}
+}
+
+/* ===== Calmer menus: Match, Export, About, Options and the corner icon =====
+   The calculator's own buttons, ticks and colours, packed tighter: skinny panels, thin lines instead of section
+   titles, two short buttons per row where a heading already says what they
+   are, a choice of one drawn as one joined bar, and anything switched on a
+   lighter green than the Find Matches button. Every control is still the
+   calculator's own (its id and handler unchanged); only its look is new. */
+.dropdown-content.calmMenu { box-sizing: border-box; padding: 10px 10px 9px; }
+.dropdown-content.matchSlim { width: 240px; }
+.dropdown-content.exportSlim { width: 206px; }
+.dropdown-content.aboutSlim { width: 188px; }
+.dropdown-content.memberOptSlim { width: 128px; }
+.cornerPanel .dropdown-content.cornerSlim { width: 188px; box-sizing: border-box; padding: 10px; }
+.calmMenu .intBtn, .cornerSlim .intBtn {
+	box-sizing: border-box;
+	font-size: 13px;
+	line-height: 1.25;
+	padding: 0.36em 0.45em;
+}
+.cornerSlim .intBtn { text-align: left; padding: 0.4em 0.6em; }
+.calmList { display: flex; flex-direction: column; gap: 4px; }
+.calmList .intBtn { text-align: left; padding: 0.34em 0.6em; }
+.calmDiv { height: 1px; margin: 8px 0 6px; background: var(--separator-accent2); }
+
+/* Match: Find Matches in green with Reset beside it */
+.calmRow { display: flex; gap: 6px; align-items: center; }
+.calmRow .intBtn { width: auto; min-width: 0; }
+.calmRow .calmGo { flex: 1.6 1 0; }
+.calmRow .calmReset { flex: 1 1 0; white-space: nowrap; }
+.calmMenu .intBtn.calmGo {
+	background-color: hsl(140 45% 26%);
+	border-color: hsl(140 60% 48%);
+	color: hsl(140 100% 94%);
+	font-weight: 600;
+}
+.calmMenu .intBtn.calmGo:hover { background-color: hsl(140 45% 32%); }
+
+/* a choice of one: the calculator's checkboxes drawn as one joined bar */
+.calmSeg,
+.calmMenu .matchOptRowChoices {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	gap: 0;
+	border: 1px solid var(--border-accent);
+}
+.calmSegTop { margin-top: 8px; }
+.calmSegOpt,
+.calmMenu .matchOptChoice {
+	position: relative;
+	display: block;
+	padding: 0.3em 0.1em;
+	text-align: center;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--font-white-3);
+	background-color: var(--btn-bg-accent);
+	cursor: pointer;
+}
+.calmSegOpt + .calmSegOpt,
+.calmMenu .matchOptChoice + .matchOptChoice { border-left: 1px solid var(--border-accent); }
+.calmSegOpt:hover,
+.calmMenu .matchOptChoice:hover { background-color: var(--btn-hover-accent); }
+.calmSegOpt input,
+.calmMenu .matchOptChoice input { position: absolute; width: 0; height: 0; margin: 0; }
+.calmMenu .matchOptChoice .custChkBox { display: none; }
+.calmSegOpt:has(input:checked),
+.calmMenu .matchOptChoice:has(input:checked) {
+	background-color: hsl(140 30% 40%);
+	color: hsl(140 100% 96%);
+	font-weight: 600;
+}
+.calmMenu .matchOptRow { margin: 0 0 6px; font-size: inherit; color: var(--font-white-2); }
+.calmMenu .matchOptRow:last-child { margin-bottom: 0; }
+.calmMenu .matchOptRowLabel { font-size: 12px; color: var(--font-white-3); margin-bottom: 3px; }
+
+/* ticks: the calculator's square, a lighter green once switched on */
+.calmMenu .optionElement.calmChk { margin: 0; padding: 2px 0; font-size: 13px; }
+.calmMenu .calmChkGap { margin-top: 7px; }
+.calmMenu .calmChk .chkLabel { padding-left: 26px; }
+.calmMenu .chkLabel input:checked ~ .custChkBox { border-color: hsl(140 45% 55%); }
+.calmMenu .chkLabel .custChkBox:after { border-color: hsl(140 70% 72%); }
+.calmMenu .enterAsWordsRow { margin-top: 4px; }
+.calmMenu .enterAsWordsRow .optionTableLabel { font-size: 12px; color: var(--font-white-3); }
+.calmMenu .enterAsWordsRow #phrLimitBox { width: 2.2em; font-size: 12px; color: var(--font-white-1); }
+
+/* Export: picture size on top, then groups of two short buttons */
+.calmSize {
+	display: flex; align-items: center; justify-content: space-between; gap: 6px;
+	margin-bottom: 2px;
+	font-size: 12px; color: var(--font-white-3);
+	white-space: nowrap;
+}
+.calmMenu #iScaleBox, .calmMenu #dbPageItemsBox, .calmMenu #dbScrollItemsBox {
+	width: 40px;
+	box-sizing: border-box;
+	padding: 0.15em 0.3em;
+	background-color: var(--btn-bg-accent);
+	border: 1px solid var(--border-accent);
+	color: var(--font-white-1);
+	font: 500 12px var(--font-family-mono), monospace;
+	text-align: center;
+}
+.calmLbl {
+	margin: 7px 0 4px; padding-top: 6px;
+	border-top: 1px solid var(--separator-accent2);
+	font-size: 12px; font-weight: 600; color: var(--font-white-3);
+	white-space: nowrap;
+}
+.calmPair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.calmPair .intBtn {
+	display: block;
+	width: 100%;
+	text-align: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 12px;
+	padding: 0.34em 0.25em;
+	cursor: pointer;
+}
+.calmPair .calmWide { grid-column: 1 / -1; }
+.calmChev { display: inline-block; color: var(--font-white-3); transition: transform 0.2s ease; }
+.calmMenu .intBtn.calmDbBtnOn { background-color: var(--btn-hover-accent); }
+.calmDbBtnOn .calmChev, .calmSecOpen > .calmFold .calmChev { transform: rotate(90deg); }
+.calmDb {
+	display: none;
+	margin: 6px 0 0 4px; padding: 2px 0 0 7px;
+	border-left: 1px solid var(--separator-accent2);
+}
+.calmDb.calmDbOpen { display: block; }
+.calmDb .calmSize { margin: 4px 0; }
+.calmDb .calmList { margin-top: 4px; }
+.calmDb .calmList:empty { display: none; }
+
+/* About: the help buttons, then sections that open one at a time */
+.calmSec + .calmSec { margin-top: 4px; }
+.calmFold {
+	display: flex; align-items: center; gap: 6px;
+	width: 100%; box-sizing: border-box;
+	padding: 0.42em 0.5em;
+	white-space: nowrap;
+	background-color: var(--btn-bg-accent);
+	border: 1px solid var(--border-accent);
+	font: 600 13px var(--font-family), "Arial", sans-serif;
+	color: var(--font-white-1);
+	text-align: left;
+	cursor: pointer;
+}
+.calmFold:hover, .calmSecOpen > .calmFold { background-color: var(--btn-hover-accent); }
+.calmFold .calmChev { margin-left: auto; }
+.calmBody {
+	display: none;
+	margin: 5px 0 2px 6px; padding-left: 7px;
+	border-left: 1px solid var(--separator-accent2);
+}
+.calmSecOpen > .calmBody { display: block; }
+.calmChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.calmChip {
+	padding: 0.25em 0.5em;
+	border: 1px solid var(--border-accent);
+	background-color: var(--btn-bg-accent);
+	font: 500 11.5px var(--font-family), "Arial", sans-serif;
+	color: var(--font-white-2);
+	cursor: pointer;
+}
+.calmChip:hover { background-color: var(--btn-hover-accent); }
+.calmFollow { gap: 4px; }
+.calmMenu .calmFollow .intBtn { text-align: left; font-size: 11px; padding: 0.38em 0.3em; text-overflow: clip; }
+
+/* The sliders icon's panel, in the calmer menus' look (16 Dec 2026): a skinny
+   square box like the other menus, one heading per group, the green ticks. It
+   holds the normal view's display ticks, or in Focus Mode only that mode's
+   picks (calc.js focusOptionsPanelInner). */
+.focusOptionsPanel.calmPanel {
+	width: 196px;
+	min-width: 0;
+	box-sizing: border-box;
+	padding: 10px 10px 9px;
+	border-radius: 0;
+	background-color: var(--menu-bg-accent2);
+	border: 1px solid var(--border-dark-accent);
+}
+.calmHead {
+	margin: 0 0 4px;
+	font-size: 12px; font-weight: 600; color: var(--font-white-3);
+	white-space: nowrap;
+}
+.calmPanel .calmLbl { margin-top: 7px; }
+.calmMenu .calmChkOff { opacity: 0.5; }
+/* the real checkbox is hidden but still takes room after the name, which
+   pushed it onto an empty second line under the longer names; the square
+   (.custChkBox) is what shows, so the hidden box leaves the line */
+.calmPanel .chkLabel input { position: absolute; width: 0; height: 0; margin: 0; }
+/* Each tick is a whole row you click, drawn as the calculator's own buttons
+   (.intBtn: its box, border and hover light), with the calculator's own tick
+   box at its left in its original colours (not the calmer menus' green).
+   Switched-on rows also have brighter words. The real checkbox stays inside
+   the row (id and handler unchanged), unseen. */
+.calmPanel .optionElement.calmChk { margin: 0 0 4px; padding: 0; }
+.calmPanel .optionElement.calmChk:last-child { margin-bottom: 0; }
+.calmPanel .calmChk .chkLabel {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	padding: 0.34em 0.6em 0.34em calc(0.6em + 16px + 8px);
+	background-color: var(--btn-bg-accent);
+	border: 1px solid var(--border-accent);
+	color: var(--font-white-3);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.25;
+	white-space: nowrap;
+	user-select: none;
+}
+.calmPanel .calmChk .chkLabel:hover { background-color: var(--btn-hover-accent); color: var(--font-white-1); }
+.calmPanel .calmChk .chkLabel:active { background-color: var(--btn-active-accent); }
+.calmPanel .calmChk .chkLabel:has(input:checked) { color: var(--font-white-1); }
+.calmPanel .calmChk .custChkBox { left: 0.6em; top: 50%; transform: translate(0, -50%); }
+.calmPanel .chkLabel input:checked ~ .custChkBox { border-color: var(--border-accent); }
+.calmPanel .chkLabel .custChkBox:after { border-color: var(--checkmark-accent); }
+.calmPanel .calmHead + .calmChk, .calmPanel .calmLbl + .calmChk { margin-top: 0; }
+
+/* ===== Cyphers menu, calm =====
+   The calm menus' look on the cypher picker: a Base-4 / CCRU switch on top
+   (the lit side is the set that is on; pressing it again switches), the four
+   sets as one joined bar that lights whichever matches what is on, the
+   categories as quiet rows with how many of theirs are on, and the tools as
+   one row of three. The cypher ticks are the calculator's own. */
+/* The original box on desktop: 380px of room inside a 1em pad, as the
+   calculator always had it. The calm menus' tighter border-box pad took
+   about 30px off and pushed the cypher ticks under the categories. Phones
+   keep the original full-width mobile rule in styles.css. */
+@media (min-width: 912px) {
+	.dropdown-content.ciphersContent.ciphCalm { box-sizing: content-box; width: 380px; padding: 1em; }
+}
+.ciphSw, .ciphSets {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	border: 1px solid var(--border-accent);
+}
+.ciphSets { margin-top: 6px; }
+.ciphSwOpt, .ciphSetBtn {
+	appearance: none;
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	padding: 0.34em 0.2em;
+	font: 500 12px var(--font-family), "Arial", sans-serif;
+	color: var(--font-white-3);
+	background-color: var(--btn-bg-accent);
+	white-space: nowrap;
+	cursor: pointer;
+}
+.ciphSwOpt { padding: 0.42em 0.2em; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; }
+.ciphSwOpt + .ciphSwOpt, .ciphSetBtn + .ciphSetBtn { border-left: 1px solid var(--border-accent); }
+.ciphSwOpt:hover, .ciphSetBtn:hover { background-color: var(--btn-hover-accent); color: var(--font-white-1); }
+.ciphSwOpt[aria-pressed="true"], .ciphSetBtn[aria-pressed="true"] {
+	background-color: hsl(140 30% 40%);
+	color: hsl(140 100% 96%);
+	font-weight: 600;
+}
+.ciphSwOpt:focus-visible, .ciphSetBtn:focus-visible, .ciphCalm .ciphCatButton:focus-visible {
+	outline: 1px solid var(--focus-outline);
+	outline-offset: -1px;
+}
+.ciphCalm .ciphSearchRow { padding: 6px 0 0; }
+.ciphCalm .ciphSearchBox { font-size: 12px; padding: 0.38em 1.6em 0.38em 0.55em; }
+.ciphCalm .ciphSearchClear { right: 0.45em; }
+/* The category list keeps the original calculator's buttons: boxed on all four sides, the name
+   centred at the calculator's own size, the original 30/70 columns, and
+   no per-category count. The open category is lit with the box kept whole. */
+.ciphCalm .intBtn2.ciphCatButton {
+	box-sizing: border-box;
+	cursor: pointer;
+}
+.ciphCalm .intBtn2.ciphCatButton[aria-current="true"] {
+	background-color: var(--btn-hover-accent);
+	border-color: hsl(140 45% 50%);
+	color: var(--font-white-1);
+}
+.ciphCalm .ciphToolRow { margin-top: 8px; padding-top: 8px; }
+.ciphCalm .ciphToolRow center { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.ciphCalm .intBtn3.ciphToolBtn {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+	padding: 0.34em 0.25em;
+	font-size: 12px;
+	color: var(--font-white-2);
+	text-shadow: none;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+
+/* ===== Color Controls, Edit Ciphers and Encoding, redrawn (16 Dec 2026) =====
+   Sliders with colour
+   tracks, steppers, letter grids, switches and joined bars in place of rows of
+   bare boxes. The calculator's own colour variables throughout, so the
+   Interface colour still tints them, and every field keeps its id and handler. */
+.calcTool [hidden] { display: none !important; }
+.colorControlsBG.calcTool, .editCiphersContainer.calcTool {
+	box-sizing: border-box;
+	width: min(860px, calc(100vw - 1.5em));
+	max-width: none;
+	margin: 0.5em auto;
+	padding: 14px 16px 16px;
+	text-align: left;
+	font-size: 13px;
+	color: var(--font-white-2);
+	background: var(--menu-bg-accent);
+	border: 1px solid var(--border-dark-accent);
+}
+.calcTool .ctTitle { font-size: 15px; font-weight: 600; color: var(--font-white-1); margin: 0 30px 2px 0; }
+.calcTool .ctSub { font-size: 12px; color: var(--font-white-3); margin: 0 30px 12px 0; line-height: 1.45; }
+.calcTool .ctHead {
+	display: flex; align-items: baseline; gap: 8px;
+	margin: 14px 0 8px; padding-top: 11px;
+	border-top: 1px solid var(--separator-accent2);
+	font-size: 12.5px; font-weight: 600; color: var(--font-white-2);
+}
+.calcTool .ctHead.ctFirst { border-top: 0; padding-top: 0; margin-top: 2px; }
+.calcTool .ctN { font-family: var(--font-family-mono), monospace; font-size: 11px; color: hsl(140 70% 72%); }
+.calcTool .ctHint { font-weight: 500; color: var(--font-white-3); }
+.calcTool .ctHint::before { content: "· "; }
+.calcTool .ctHint2 { font-size: 11.5px; color: var(--font-white-3); line-height: 1.45; }
+.calcTool .ctLbl { display: block; font-size: 11.5px; color: var(--font-white-3); margin-bottom: 4px; }
+.calcTool .ctField {
+	box-sizing: border-box; width: 100%; max-width: none; margin: 0;
+	padding: 0.5em 0.65em;
+	font-family: var(--font-family), sans-serif; font-size: 13px; text-align: left;
+	color: var(--font-white-1); background: var(--body-bg-accent);
+	border: 1px solid var(--border-dark-accent); border-radius: 0; outline: none;
+}
+.calcTool textarea.ctField { min-height: 4.2em; resize: vertical; }
+.calcTool .ctField:focus { border-color: hsl(140 45% 50%); }
+.calcTool .ctLink {
+	appearance: none; border: 0; background: none; padding: 0; margin: 0; cursor: pointer;
+	font-family: var(--font-family), sans-serif; font-size: 12px; color: var(--font-white-3);
+	text-decoration: underline; text-underline-offset: 3px; white-space: nowrap;
+}
+.calcTool .ctLink:hover { color: var(--font-white-1); }
+.calcTool .intBtn.ctBtn { width: auto; min-width: 0; margin: 0; font-size: 12.5px; padding: 0.42em 0.95em; }
+.calcTool .intBtn.ctGo, .calcTool .ciphEditBtn.ecGo {
+	background-color: hsl(140 45% 26%); border-color: hsl(140 60% 48%);
+	color: hsl(140 100% 94%); font-weight: 600;
+}
+.calcTool .intBtn.ctGo:hover, .calcTool .ciphEditBtn.ecGo:hover { background-color: hsl(140 45% 32%); }
+
+/* joined bar: buttons and labels both, lit when pressed or ticked */
+.calcTool .calmSeg { border-color: var(--border-accent); }
+.calcTool button.calmSegOpt { border: 0; margin: 0; font-family: var(--font-family), sans-serif; }
+.calcTool .calmSeg .calmSegOpt + .calmSegOpt { border-left: 1px solid var(--border-accent); }
+.calcTool .calmSegOpt { padding: 0.45em 0.6em; font-size: 12.5px; }
+.calcTool .calmSegOpt[aria-pressed="true"] { background-color: hsl(140 30% 40%); color: hsl(140 100% 96%); font-weight: 600; }
+
+/* switch, in place of a tick box */
+.calcTool .ctSw { position: relative; display: inline-flex; align-items: center; gap: 9px; padding: 0; font-size: 12.5px; color: var(--font-white-2); cursor: pointer; user-select: none; }
+.calcTool .ctSw input { position: absolute; visibility: visible; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.calcTool .ctSw i { position: relative; flex: none; width: 32px; height: 18px; box-sizing: border-box; border-radius: 9px; background: var(--btn-hover-accent); border: 1px solid var(--border-accent); transition: background-color 0.15s; }
+.calcTool .ctSw i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--font-white-2); transition: left 0.15s; }
+.calcTool .ctSw input:checked + i { background: hsl(140 30% 40%); border-color: hsl(140 45% 50%); }
+.calcTool .ctSw input:checked + i::after { left: 16px; background: hsl(140 100% 96%); }
+.calcTool .ctSw input:focus-visible + i { outline: 1px solid var(--focus-outline); outline-offset: 2px; }
+.calcTool .ctSw input:disabled + i { opacity: 0.45; }
+
+/* stepper: − number + */
+.calcTool .ctStep { display: inline-grid; grid-template-columns: 26px minmax(40px, 1fr) 26px; border: 1px solid var(--border-dark-accent); background: var(--body-bg-accent); }
+.calcTool .ctStep button { appearance: none; border: 0; margin: 0; padding: 0; background: none; color: var(--font-white-3); font: 600 15px var(--font-family), sans-serif; cursor: pointer; }
+.calcTool .ctStep button:hover { background: var(--btn-hover-accent); color: var(--font-white-1); }
+.calcTool .ctStep input, .calcTool .ctStep input.colSlider {
+	box-sizing: border-box; width: 100%; min-width: 0; max-width: none; height: auto; margin: 0; padding: 0.32em 0;
+	border: 0; border-left: 1px solid var(--border-dark-accent); border-right: 1px solid var(--border-dark-accent); border-radius: 0;
+	background: transparent; color: var(--font-white-1); outline: none;
+	font-family: var(--font-family-mono), monospace; font-size: 14px; text-align: center;
+	-moz-appearance: textfield; appearance: textfield;
+}
+.calcTool .ctStep input::-webkit-inner-spin-button, .calcTool .ctStep input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.calcTool .ctStep input:focus { background: var(--btn-bg-accent); }
+
+/* ---- Color Controls: list + editor ---- */
+.ccTool .ccGrid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
+.ccTool .ccList { border: 1px solid var(--border-dark-accent); background: var(--btn-bg-accent); padding: 6px; max-height: 440px; overflow-y: auto; }
+.ccTool .ccGrp { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--font-white-3); margin: 5px 6px 4px; }
+.ccTool .ccGrpGap { margin-top: 12px; }
+.ccTool .ccRow {
+	display: flex; align-items: center; gap: 9px; width: 100%; box-sizing: border-box;
+	padding: 6px 7px; margin: 0; text-align: left; cursor: pointer;
+	font-family: var(--font-family), sans-serif; font-size: 12.5px; color: var(--font-white-2);
+	background: none; border: 1px solid transparent;
+}
+.ccTool .ccRow:hover { background: var(--btn-hover-accent); }
+.ccTool .ccRow.ccSel { background: var(--btn-hover-accent); border-color: hsl(140 45% 50%); color: var(--font-white-1); }
+.ccTool .ccDot { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); }
+.ccTool .ccName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ccTool .ccEdited { margin-left: auto; font-family: var(--font-family-mono), monospace; font-size: 10.5px; color: hsl(140 70% 72%); }
+.ccTool .ccEd { border: 1px solid var(--border-dark-accent); background: var(--btn-bg-accent); padding: 14px 16px; }
+.ccTool .ccTop { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.ccTool .ccBig { position: relative; flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.3); box-sizing: border-box; }
+.ccTool .ccBigPick { cursor: pointer; }
+.ccTool .ccBigPick::after {
+	content: "✎"; position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; border-radius: 50%;
+	display: grid; place-items: center; font-size: 10px; color: var(--font-white-1);
+	background: var(--btn-bg-accent); border: 1px solid var(--border-accent);
+}
+.ccTool .ccBig input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.ccTool .ccTopText { min-width: 0; }
+.ccTool .ccTopName { font-size: 14px; font-weight: 600; color: var(--font-white-1); }
+.ccTool .ccTopMeta { font-size: 11.5px; color: var(--font-white-3); }
+.ccTool .ccHex { margin-left: auto; font-family: var(--font-family-mono), monospace; font-size: 12px; color: var(--font-white-2); }
+.ccTool .ccHex:not(:empty) { border: 1px solid var(--border-dark-accent); background: var(--body-bg-accent); padding: 0.3em 0.6em; }
+.ccTool .ccSl { display: grid; grid-template-columns: 78px minmax(0, 1fr) 66px; gap: 10px; align-items: center; margin: 10px 0; }
+.ccTool .ccK { font-size: 12.5px; color: var(--font-white-2); }
+.ccTool .ccRange { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; margin: 0; background: transparent; cursor: pointer; }
+.ccTool .ccRange::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: var(--ccTrack, var(--btn-hover-accent)); border: 1px solid rgba(255, 255, 255, 0.14); }
+.ccTool .ccRange::-moz-range-track { height: 10px; border-radius: 5px; background: var(--ccTrack, var(--btn-hover-accent)); border: 1px solid rgba(255, 255, 255, 0.14); }
+.ccTool .ccRange::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -5px; border-radius: 50%; background: #fff; border: 2px solid #0b0d12; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.ccTool .ccRange::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #0b0d12; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.ccTool .ccRange:focus-visible { outline: 1px solid var(--focus-outline); outline-offset: 3px; }
+.ccTool .ccNum, .ccTool input.colSlider.ccNum {
+	box-sizing: border-box; width: 100%; max-width: none; margin: 0; padding: 0.25em 0.4em;
+	font-family: var(--font-family-mono), monospace; font-size: 12.5px; text-align: right;
+	color: var(--font-white-1); background: var(--body-bg-accent); border: 1px solid var(--border-dark-accent); border-radius: 0;
+}
+.ccTool .ccFoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--separator-accent2); }
+.ccTool .ccHint { font-size: 11.5px; color: var(--font-white-3); }
+.ccTool .ccTable { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+.ccTool .ctInline { display: flex; align-items: center; gap: 9px; }
+.ccTool .ctInline .ctLbl { margin: 0; }
+.ccTool .ctSeg { width: 150px; }
+.ccTool #resetColorsButton { margin-left: auto; }
+
+/* ---- Edit Ciphers: name, letter grid, try it ---- */
+/* the old field rules are by id (styles.css): match them here so the new look wins */
+.ecTool #custCipherNameInput, .ecTool #custCipherCatInput, .ecTool #custCipherAlphabet, .ecTool #custCipherGlobVals {
+	background: var(--body-bg-accent); font-size: 13px; font-weight: 400; text-align: left;
+	color: var(--font-white-1); font-family: var(--font-family), sans-serif; padding: 0.5em 0.65em;
+}
+.ecTool #custCipherNameInput { font-size: 14px; font-weight: 500; }
+.ecTool #custCipherGlobVals { height: auto; min-height: 4.2em; resize: vertical; font-family: var(--font-family-mono), monospace; }
+.ecTool #custCipherNameInput:focus, .ecTool #custCipherCatInput:focus, .ecTool #custCipherAlphabet:focus, .ecTool #custCipherGlobVals:focus { border-color: hsl(140 45% 50%); }
+.ecTool #diacrChkbox, .ecTool #caseSensChkbox { display: block; padding: 0; }
+.ecTool #custCipherCatInput { margin-top: 2px; }
+.ecTool .ecTwo { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; align-items: start; }
+.ecTool .ecCats { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.ecTool .ecChip {
+	appearance: none; margin: 0; padding: 0.3em 0.65em; cursor: pointer;
+	font-family: var(--font-family), sans-serif; font-size: 12px; color: var(--font-white-3);
+	background: var(--btn-bg-accent); border: 1px solid var(--border-dark-accent);
+}
+.ecTool .ecChip:hover { background: var(--btn-hover-accent); color: var(--font-white-1); }
+.ecTool .ecChip.ecChipOn { background: hsl(140 30% 40%); border-color: hsl(140 45% 50%); color: hsl(140 100% 96%); font-weight: 600; }
+.ecTool .ecChipAdd { border-style: dashed; background: none; }
+.ecTool .ecStart { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.ecTool .ecStart .ctLbl { margin: 0; white-space: nowrap; }
+.ecTool .ecStartBar { flex: 1; max-width: 520px; }
+.ecTool .ecCopy { padding: 0; }
+.ecTool .ecCopy select {
+	appearance: none; -webkit-appearance: none; width: 100%; height: 100%; margin: 0; padding: 0.45em 0.6em;
+	background: transparent; border: 0; color: inherit; font: inherit; text-align: center; text-align-last: center; cursor: pointer;
+}
+.ecTool .ecCopy select option { color: var(--font-white-1); background: var(--menu-bg-accent); }
+.ecTool .ecGrid { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; }
+.ecTool .ecTile { position: relative; border: 1px solid var(--border-dark-accent); background: var(--body-bg-accent); padding: 3px 0 4px; text-align: center; }
+.ecTool .ecTile:focus-within { border-color: hsl(140 45% 50%); }
+.calcTool.ecTool .custCharInd, .calcTool.ecTool .custCharIndValue {
+	display: block; box-sizing: border-box; width: 100%; min-width: 0; max-width: none; height: auto; margin: 0;
+	border: 0; border-radius: 0; outline: none; background: transparent; text-align: center;
+}
+.calcTool.ecTool .custCharInd { padding: 2px 0; font-family: var(--font-family), sans-serif; font-size: 14px; color: var(--font-white-2); }
+.calcTool.ecTool .custCharIndValue {
+	width: calc(100% - 8px); margin: 2px 4px 0; padding: 3px 0 0;
+	border-top: 1px solid var(--border-dark-accent);
+	font-family: var(--font-family-mono), monospace; font-size: 13px; color: hsl(140 70% 72%);
+}
+.ecTool .ecX {
+	position: absolute; top: -7px; right: -7px; z-index: 1; display: none; place-items: center;
+	width: 16px; height: 16px; padding: 0; margin: 0; border-radius: 50%; cursor: pointer;
+	font-size: 11px; line-height: 1; color: var(--font-white-1); background: var(--btn-hover-accent); border: 1px solid var(--border-accent);
+}
+.ecTool .ecTile:hover .ecX, .ecTool .ecTile:focus-within .ecX { display: grid; }
+.ecTool .ecPlus { border-style: dashed; background: none; display: flex; }
+.ecTool .ecPlus input {
+	width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; outline: none; background: transparent;
+	text-align: center; font-family: var(--font-family), sans-serif; font-size: 18px; color: var(--font-white-1);
+}
+.ecTool .ecPlus input::placeholder { color: var(--font-white-3); }
+.ecTool .ecUnder { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 7px; }
+.ecTool .ecPaste { margin-top: 8px; padding: 10px; border: 1px solid var(--border-dark-accent); background: var(--btn-bg-accent); }
+.ecTool .ecGap { margin-top: 8px; }
+.ecTool .ecTry { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border-dark-accent); background: var(--btn-bg-accent); }
+.ecTool .ecTry .ctLbl { margin: 0; white-space: nowrap; }
+.ecTool .ecTry .ctField { flex: 1; }
+.ecTool .ecTryOut { min-width: 60px; text-align: right; font-family: var(--font-family-mono), monospace; font-size: 18px; color: hsl(140 70% 72%); }
+.ecTool .ecOpts { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.ecTool .ecBtns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--separator-accent2); }
+.ecTool .ecBtns .ciphEditBtn { width: auto; margin: 0; padding: 0.45em 1em; font-size: 12.5px; }
+.ecTool .ecBtns .ecDel { margin-right: auto; color: hsl(350 70% 78%); }
+
+/* ---- Encoding: target tiles, sources, letter keyboard ---- */
+.enTool .enGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 6px; }
+.enTool .enTile { border: 1px solid var(--border-dark-accent); background: var(--btn-bg-accent); padding: 7px 8px 8px; }
+.enTool .enTile.enSet { border-color: hsl(140 35% 45%); }
+.enTool .enName { font-size: 11.5px; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--font-white-2); }
+.enTool .enTile .ctStep { display: grid; width: 100%; box-sizing: border-box; }
+.enTool .enFill { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.enTool .enFillEnd { margin-left: auto; display: flex; gap: 14px; }
+.enTool .enWords { margin-top: 8px; padding: 11px 12px; border: 1px solid var(--border-dark-accent); background: var(--btn-bg-accent); }
+.enTool .enWordRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-bottom: 10px; }
+.enTool .enPhr { margin-left: auto; display: flex; align-items: center; gap: 9px; }
+.enTool .enPhr .ctLbl { margin: 0; }
+.enTool .enPhr .ctStep { width: 120px; }
+.enTool .enTap { color: var(--font-white-2); }
+.enTool .enKeys { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; margin: 6px 0 7px; }
+.enTool .enKey {
+	appearance: none; margin: 0; padding: 0.42em 0; cursor: pointer;
+	font-family: var(--font-family), sans-serif; font-size: 13.5px; font-weight: 600;
+	color: var(--font-white-1); background: var(--btn-bg-accent); border: 1px solid var(--border-accent);
+}
+.enTool .enKey:hover { background: var(--btn-hover-accent); }
+.enTool .enKey_vow { color: hsl(190 70% 76%); border-color: hsl(190 60% 62%); background: hsl(195 30% 22%); }
+.enTool .enKey_out { color: hsl(0 0% 46%); border-color: var(--border-dark-accent); background: var(--body-bg-accent); text-decoration: line-through; }
+.enTool .enLegend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 11.5px; color: var(--font-white-3); }
+.enTool .enLegend i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--border-accent); background: var(--btn-bg-accent); }
+.enTool .enLegend i.enLgV { border-color: hsl(190 60% 62%); background: hsl(195 30% 22%); }
+.enTool .enLegend i.enLgX { border-color: var(--border-dark-accent); background: var(--body-bg-accent); }
+.enTool .enAdd { width: 150px; margin-left: auto; padding: 0.35em 0.6em; font-size: 12px; }
+.enTool .enLists { display: grid; gap: 6px; margin-top: 9px; }
+.enTool .enListRow { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; align-items: center; }
+.enTool .enListRow .ctLbl { margin: 0; }
+.enTool .enGen { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 10px; align-items: center; }
+.enTool .enGen .intBtn.ctBtn { width: 100%; padding: 0.55em 1em; font-size: 13.5px; }
+
+/* phones: one column, letter grids seven across */
+@media (max-width: 911px) {
+	.colorControlsBG.calcTool, .editCiphersContainer.calcTool { width: auto; margin: 0.5em 6px; padding: 12px; }
+	/* the three sources stacked, so "Made-up words" is never cut off */
+	.enTool .enSrc { grid-auto-flow: row; }
+	.enTool .enSrc .calmSegOpt + .calmSegOpt { border-left: 0; border-top: 1px solid var(--border-accent); }
+	.ccTool .ccGrid, .ecTool .ecTwo { grid-template-columns: minmax(0, 1fr); }
+	.ccTool .ccList { max-height: 210px; }
+	.ccTool .ccSl { grid-template-columns: 70px minmax(0, 1fr) 58px; gap: 8px; }
+	.ecTool .ecGrid, .enTool .enKeys { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+	.calcTool.ecTool .custCharInd { width: 100% !important; }
+	.calcTool.ecTool .custCharIndValue { width: calc(100% - 8px) !important; }
+	.ecTool .ecStart { flex-direction: column; align-items: stretch; gap: 5px; }
+	.ecTool .ecStartBar { max-width: none; }
+	.ecTool .ecStartBar { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.ecTool .ecStartBar .calmSegOpt { font-size: 12px; padding: 0.45em 0.2em; }
+	.ecTool .ecStartBar .ecCopy { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--border-accent); padding: 0; }
+	.ecTool .ecUnder { flex-direction: column; align-items: flex-start; }
+	.enTool .enGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.enTool .enGen { grid-template-columns: minmax(0, 1fr); }
+	.enTool .enPhr { margin-left: 0; }
+	.enTool .enAdd { margin-left: 0; }
+	.enTool .enFillEnd { margin-left: 0; }
+}
+
+/* ---- Master Decoder on its own ------------------------------
+   The Researcher pack's Master Decoder opens the game alone: while it is open
+   (master-decoder.js adds body.mdSolo), the calculator's row, phrase box,
+   tables and corner buttons step aside, and its close button brings them
+   back. Nothing is removed, only hidden while the game is up. */
+body.mdSolo #calcMain > center > :not(#masterDecoderMenuArea),
+body.mdSolo #calcMain > center + center,
+body.mdSolo #focusModeBtn,
+body.mdSolo #shareResultBtn,
+body.mdSolo #histSelectCorner,
+body.mdSolo #focusOptionsBtn {
+	display: none !important;
+}
+body.mdSolo #masterDecoderMenuArea {
+	padding-top: 24px;
+}
+
+/* Keep the draft shortcut beside Enter, even with Query and the filter visible. */
+#inputArea:has(#logDraftBtn:not([hidden])) {
+  max-width: min(100% - 16px, 920px);
+}
+#inputArea #phraseBox, #inputArea #highlightBox {
+  min-width: 0;
+}
+#logDraftBtn[hidden] { display: none !important; }
+#logDraftBtn {
+  flex: none;
+  margin-left: 5px;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--border-accent);
+  background: var(--input-bg-accent);
+  color: var(--font-white-1);
+  cursor: pointer;
+}
+#logDraftBtn svg { display: block; }
+#logDraftBtn:hover, #logDraftBtn:focus-visible {
+  border-color: currentColor;
+  background: var(--btn-hover-accent);
+}
+@media (max-width: 911px) {
+  #inputArea:has(#logDraftBtn:not([hidden])) { max-width: min(100% - 16px, 480px); }
+}

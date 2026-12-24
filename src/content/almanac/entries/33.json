@@ -1,0 +1,236 @@
+{
+  "n": 33,
+  "kind": "number",
+  "words": "Thirty-three",
+  "tagline": "sample entry, two primes multiplied",
+  "factors": "3 × 11",
+  "divisorCount": "4",
+  "digitRoot": "33 → 6",
+  "roman": "XXXIII",
+  "binary": "100001",
+  "coprimes": "20",
+  "divisors": [
+    1,
+    3,
+    11,
+    33
+  ],
+  "facts": [
+    {
+      "label": "SEMIPRIME",
+      "head": "3 × 11",
+      "text": "Two primes multiplied."
+    },
+    {
+      "label": "BINARY",
+      "head": "100001",
+      "text": "The same read backwards."
+    }
+  ],
+  "callouts": [
+    {
+      "title": "BIRD = 33",
+      "text": "In Ordinal, where A is 1 and Z is 26."
+    }
+  ],
+  "breakdowns": [
+    {
+      "phrase": "Bird",
+      "cipher": "EO"
+    },
+    {
+      "phrase": "Seed",
+      "cipher": "EO"
+    },
+    {
+      "phrase": "Mountain",
+      "cipher": "CH"
+    }
+  ],
+  "seeAlso": [
+    {
+      "n": 67,
+      "text": "33 + 34, the other sample number"
+    },
+    {
+      "n": 100,
+      "text": "about three times 33"
+    }
+  ],
+  "topMatches": [
+    {
+      "phrase": "Bird",
+      "ciphers": [
+        "EO"
+      ]
+    },
+    {
+      "phrase": "Seed",
+      "ciphers": [
+        "EO"
+      ]
+    },
+    {
+      "phrase": "Mountain",
+      "ciphers": [
+        "CH"
+      ]
+    },
+    {
+      "phrase": "Star",
+      "ciphers": [
+        "BAD"
+      ]
+    },
+    {
+      "phrase": "Cloud",
+      "ciphers": [
+        "BAD"
+      ]
+    },
+    {
+      "phrase": "Flower",
+      "ciphers": [
+        "KP"
+      ]
+    }
+  ],
+  "keyDecodes": [
+    {
+      "topic": "NATURE",
+      "phrase": "Bird",
+      "cipher": "EO"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Seed",
+      "cipher": "EO"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Mountain",
+      "cipher": "CH"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Star",
+      "cipher": "BAD"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Cloud",
+      "cipher": "BAD"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Flower",
+      "cipher": "KP"
+    },
+    {
+      "topic": "AT HOME",
+      "phrase": "Chair",
+      "cipher": "RR"
+    },
+    {
+      "topic": "AT HOME",
+      "phrase": "Candle",
+      "cipher": "RR"
+    },
+    {
+      "topic": "AT HOME",
+      "phrase": "Cup of tea",
+      "cipher": "RD"
+    },
+    {
+      "topic": "AT HOME",
+      "phrase": "Hot soup",
+      "cipher": "RD"
+    },
+    {
+      "topic": "EVERYDAY",
+      "phrase": "Postcard",
+      "cipher": "RD"
+    },
+    {
+      "topic": "EVERYDAY",
+      "phrase": "Stamp",
+      "cipher": "BAD"
+    },
+    {
+      "topic": "EVERYDAY",
+      "phrase": "Orange",
+      "cipher": "RD"
+    },
+    {
+      "topic": "EVERYDAY",
+      "phrase": "Sugar",
+      "cipher": "RR"
+    }
+  ],
+  "bands": [
+    {
+      "band": "Base",
+      "ciphers": [
+        {
+          "cipher": "EO",
+          "phrases": [
+            "Bird",
+            "Seed"
+          ]
+        },
+        {
+          "cipher": "RD",
+          "phrases": [
+            "Cup of tea",
+            "Hot soup",
+            "Postcard",
+            "Orange"
+          ]
+        },
+        {
+          "cipher": "RR",
+          "phrases": [
+            "Chair",
+            "Candle",
+            "Sugar"
+          ]
+        }
+      ]
+    },
+    {
+      "band": "Gematria",
+      "ciphers": [
+        {
+          "cipher": "CH",
+          "phrases": [
+            "Mountain"
+          ]
+        }
+      ]
+    },
+    {
+      "band": "CCRU",
+      "ciphers": [
+        {
+          "cipher": "BAD",
+          "phrases": [
+            "Star",
+            "Cloud",
+            "Stamp"
+          ]
+        }
+      ]
+    },
+    {
+      "band": "Modern",
+      "ciphers": [
+        {
+          "cipher": "KP",
+          "phrases": [
+            "Flower"
+          ]
+        }
+      ]
+    }
+  ]
+}

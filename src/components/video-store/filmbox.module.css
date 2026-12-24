@@ -1,0 +1,371 @@
+/* The film search at the head of the video store (FilmBox.tsx) and the list
+   that drops from it. The same dark glass, hairlines and corners as
+   store.module.css, which has the shop's own boxes. The list hangs over a
+   bright sky that never stands still, so its glass is solid: easy to read,
+   and no blur for a phone to work out again at every frame. */
+
+.box {
+  --lime: var(--cyphers-primary);
+  --edge: color-mix(in srgb, var(--lime) 24%, transparent);
+  /* its place in the store's heading */
+  grid-area: wrap;
+  position: relative;
+  z-index: 5;
+  min-width: 0;
+  scroll-margin-top: 0.5rem;
+  font-family: var(--font-sans);
+}
+
+.form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(18, 33, 22, 0.86), rgba(5, 10, 7, 0.82));
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    0 0 40px -18px color-mix(in srgb, var(--lime) 60%, transparent);
+}
+.form:focus-within {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--lime) 62%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--lime) 9%, transparent);
+}
+.glass {
+  flex: none;
+  margin-left: 0.7rem;
+  color: var(--ink-3);
+}
+.form:focus-within .glass {
+  color: var(--lime);
+}
+.form input {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0 0.2rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  /* never smaller: a phone zooms the page in on a box with smaller letters */
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink-1);
+  text-overflow: ellipsis;
+}
+/* the whole box lights up instead */
+.form input:focus-visible {
+  outline: none;
+}
+.form input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+.clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.75rem;
+  margin: 0 -0.2rem 0 -0.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.clear:hover {
+  color: var(--ink-1);
+}
+
+.go {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  padding: 0 1.1rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(105deg, #c9ff95, var(--lime) 34%, #7dffb4 62%, var(--lime));
+  background-size: 220% 100%;
+  box-shadow: 0 0 26px -8px color-mix(in srgb, var(--lime) 70%, transparent);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #071004;
+  cursor: pointer;
+}
+.go:hover:not(:disabled) {
+  animation: shine 1.1s ease-out;
+}
+@keyframes shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+/* the words keep their place under the reels, so the button keeps its size */
+.go > * {
+  grid-area: 1 / 1;
+}
+.go[data-busy] {
+  cursor: default;
+}
+.go[data-busy] > span {
+  visibility: hidden;
+}
+.short {
+  display: none;
+}
+.reels g {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: turn 1.5s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.clear:focus-visible,
+.go:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+/* ---- the list --------------------------------------------------------------- */
+
+.panel {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  /* eight films and two headings, where the window has the room */
+  max-height: min(40rem, var(--room, 60vh));
+  overflow: hidden;
+  border-radius: 14px;
+  background: linear-gradient(170deg, #0b150e, #040805);
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    0 30px 80px -30px #000;
+  animation: drop 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+/* nothing to show yet, and most often there soon is: no empty box for the blink of an eye */
+.panel[data-late] {
+  animation-delay: 0.35s;
+  animation-fill-mode: backwards;
+}
+.list {
+  min-height: 0;
+  padding: 0.4rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--lime) 34%, transparent) transparent;
+}
+.name {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0.45rem 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.name b {
+  font-weight: 700;
+  color: var(--lime);
+}
+.list > * + * {
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink-1) 11%, transparent);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.35rem 0.45rem;
+  border-radius: 10px;
+  /* walked to with the arrows, it comes into view with a little to spare, and the first with its heading */
+  scroll-margin: 0.4rem;
+  color: var(--ink-1);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.name + .row {
+  scroll-margin-top: 2.6rem;
+}
+.row[aria-selected="true"] {
+  background: color-mix(in srgb, var(--lime) 11%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lime) 30%, transparent);
+}
+.row:active {
+  background: color-mix(in srgb, var(--lime) 18%, transparent);
+}
+.words {
+  flex: 1;
+  min-width: 0;
+}
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.facts {
+  display: block;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.facts b {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+.enter {
+  flex: none;
+  margin-right: 0.35rem;
+  color: var(--lime);
+  opacity: 0;
+}
+.row[aria-selected="true"] .enter {
+  opacity: 0.85;
+}
+
+.cover {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 3.3rem;
+  padding: 0.2rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: linear-gradient(160deg, #13221a, #050906);
+  font-family: var(--font-display);
+  line-height: 1;
+  text-align: center;
+  color: var(--ink-3);
+}
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-1) 11%, transparent);
+}
+.cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.cover img[data-here] {
+  opacity: 1;
+}
+
+.note {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.list:not([hidden]) + .note {
+  padding: 0.55rem 0.9rem 0.65rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink-1) 11%, transparent);
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+.note[data-asking]::after {
+  content: "...";
+  animation: dots 1.4s steps(1) infinite;
+}
+@keyframes dots {
+  0% {
+    content: "";
+  }
+  25% {
+    content: ".";
+  }
+  50% {
+    content: "..";
+  }
+  75% {
+    content: "...";
+  }
+}
+/* read out, not shown */
+.heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (hover: none) {
+  .enter {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  .go {
+    padding: 0 0.9rem;
+  }
+}
+@media (max-width: 480px) {
+  .glass {
+    margin-left: 0.5rem;
+  }
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .go:hover:not(:disabled),
+  .reels g,
+  .note[data-asking]::after {
+    animation: none;
+  }
+  .cover img {
+    transition: none;
+  }
+}

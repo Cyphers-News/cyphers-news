@@ -1,0 +1,330 @@
+/*
+ * The astrology stage's effects: fusion cards lit in two
+ * colours (--a, the planet; --b, the sign), a shine that sweeps across on
+ * hover, a glow that follows the pointer (--mx, --my), rails of cards that
+ * slide in when they scroll into view, and the wheel drawing itself.
+ */
+
+/* ---- fusion card ---------------------------------------------------------- */
+
+.card {
+  --a: #a2ff57;
+  --b: #a2ff57;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 22px 22px 22px 6px;
+  border: 1px solid color-mix(in srgb, var(--b) 30%, transparent);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--a) 22%, transparent), transparent 55%),
+    radial-gradient(120% 100% at 100% 100%, color-mix(in srgb, var(--b) 20%, transparent), transparent 60%),
+    linear-gradient(165deg, #0d1511, #040605);
+  box-shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.95);
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.45s ease,
+    border-color 0.45s ease;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--b) 26%, transparent), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.16) 50%, transparent 65%);
+  transform: translateX(-130%);
+  transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.card:hover,
+.card:focus-within,
+.card[data-hot] {
+  transform: translateY(-6px);
+  border-color: color-mix(in srgb, var(--b) 72%, transparent);
+  box-shadow:
+    0 26px 50px -24px color-mix(in srgb, var(--a) 70%, transparent),
+    0 0 34px -10px color-mix(in srgb, var(--b) 50%, transparent);
+}
+.card:hover::before,
+.card[data-hot]::before {
+  opacity: 1;
+}
+.card:hover::after {
+  transform: translateX(130%);
+}
+
+/* the big glyph in the corner, faint until hovered */
+.mark {
+  position: absolute;
+  right: -0.08em;
+  bottom: -0.22em;
+  z-index: -1;
+  font-size: 7.5rem;
+  line-height: 1;
+  color: var(--b);
+  opacity: 0.14;
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.6s ease;
+  pointer-events: none;
+}
+.card:hover .mark,
+.card[data-hot] .mark {
+  opacity: 0.34;
+  transform: rotate(-8deg) scale(1.08);
+}
+
+/* words lit in the card's two colours */
+.grad {
+  background: linear-gradient(90deg, var(--a), var(--b));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  border-radius: 999px;
+  padding: 0.15em 0.65em;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--c, #f6ffee);
+  border: 1px solid color-mix(in srgb, var(--c, #f6ffee) 38%, transparent);
+  background: color-mix(in srgb, var(--c, #f6ffee) 12%, transparent);
+}
+
+/* ---- a placement row: planet colour fading into the sign's ---------------- */
+
+.row {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--a) 15%, transparent), transparent 36%, transparent 60%, color-mix(in srgb, var(--b) 13%, transparent));
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.12) 50%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.row:hover,
+.row[data-hot] {
+  transform: translateX(5px);
+  border-color: color-mix(in srgb, var(--b) 60%, transparent);
+  box-shadow:
+    -6px 0 22px -10px color-mix(in srgb, var(--a) 80%, transparent),
+    0 10px 30px -18px color-mix(in srgb, var(--b) 80%, transparent);
+}
+.row:hover::after,
+.row[data-hot]::after {
+  transform: translateX(130%);
+}
+.row[data-dim] {
+  opacity: 0.55;
+}
+
+/* ---- rails of cards that deal in ------------------------------------------ */
+
+.rail {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 8px 2px 22px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail > li {
+  flex: none;
+  scroll-snap-align: start;
+  display: flex;
+}
+.deal {
+  opacity: 0;
+}
+[data-in] > .deal,
+[data-in] .deal {
+  animation: deal 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(min(var(--i, 0), 9) * 70ms);
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateX(56px) translateY(12px) rotate(3deg) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* the spotlight's content slides in each time the focus changes */
+.swap {
+  animation: swap 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* ---- the wheel ------------------------------------------------------------ */
+
+.wheel :focus-visible {
+  outline: none;
+}
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1.3s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.hit {
+  cursor: pointer;
+}
+.glyph {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1),
+    opacity 0.3s ease;
+}
+.glyph[data-hot] {
+  transform: scale(1.35);
+}
+.fade {
+  transition:
+    opacity 0.3s ease,
+    stroke-width 0.3s ease,
+    fill 0.3s ease;
+}
+.spin {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: spin 240s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card::after,
+  .row,
+  .row::after,
+  .mark,
+  .glyph {
+    transition: none;
+  }
+  .deal,
+  [data-in] .deal,
+  .swap,
+  .draw,
+  .pop,
+  .spin {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* printing: the fusion cards print as plain text blocks */
+@media print {
+  .card {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    transform: none;
+    overflow: visible;
+  }
+  .card::before,
+  .card::after,
+  .mark {
+    display: none;
+  }
+  .deal,
+  [data-in] .deal {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/*
+ * A calmer fusion card for big blocks of reading: the same colours, but a
+ * small lift, a faint pointer glow and no shine sweep, so a page of them
+ * never pulses or lunges as the pointer crosses it.
+ */
+.calm::after {
+  display: none;
+}
+.calm::before {
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--b) 11%, transparent), transparent 70%);
+}
+.calm:hover,
+.calm:focus-within,
+.calm[data-hot] {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--b) 45%, transparent);
+  box-shadow:
+    0 18px 40px -26px rgba(0, 0, 0, 0.95),
+    0 0 26px -16px color-mix(in srgb, var(--b) 55%, transparent);
+}
+.calm:hover .mark,
+.calm[data-hot] .mark {
+  opacity: 0.2;
+  transform: none;
+}

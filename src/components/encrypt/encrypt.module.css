@@ -1,0 +1,247 @@
+/* Encrypt (Encoder pack): the drafts down the left, the writing in the
+   middle, its numbers under it. Panels and chips come from
+   cryptogram.module.css; these are the studio's own pieces. */
+
+.studio {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 1100px) {
+  .studio {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+}
+
+/* ---- drafts ------------------------------------------------------------------- */
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .rail {
+    position: sticky;
+    top: 84px;
+    max-height: calc(100vh - 110px);
+  }
+}
+.draftList {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+@media (min-width: 1100px) {
+  .draftList {
+    flex-direction: column;
+  }
+}
+.draftBtn {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 200px;
+  padding: 9px 12px;
+  border-radius: var(--corner-tile);
+  border: 1px solid var(--line-ctrl);
+  background: var(--surface-raised);
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+}
+@media (min-width: 1100px) {
+  .draftBtn {
+    width: auto;
+  }
+}
+.draftBtn:hover,
+.draftBtn:focus-visible {
+  border-color: color-mix(in srgb, #36d9ff 45%, transparent);
+  color: var(--ink-1);
+}
+.draftBtn[aria-current="true"] {
+  border-color: #36d9ff;
+  box-shadow: 0 0 0 1px #36d9ff inset;
+  color: var(--ink-1);
+}
+.draftTitle {
+  font-weight: 600;
+  color: var(--ink-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.draftMeta {
+  font-size: 0.6875rem;
+  color: var(--ink-3);
+}
+
+/* ---- the writing ---------------------------------------------------------------- */
+.area {
+  min-height: 16em;
+  resize: vertical;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.saved {
+  color: #7fe7ff;
+}
+.cyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cyChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 6px 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-ctrl);
+  background: var(--surface-raised);
+  font-size: 0.8125rem;
+  color: var(--ink-1);
+}
+.cyChip b {
+  font-family: var(--font-mono);
+  color: #7fe7ff;
+  font-weight: 600;
+}
+.cyChip button {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.cyChip button:hover {
+  color: var(--ink-1);
+  background: var(--surface-raised-hover);
+}
+
+/* ---- line by line ------------------------------------------------------------- */
+.tableWrap {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  font-size: 0.8125rem;
+}
+.table th {
+  padding: 0 8px 4px;
+  font-weight: 500;
+  font-size: 0.6875rem;
+  color: var(--ink-3);
+  text-align: right;
+  white-space: nowrap;
+}
+.table th:nth-child(2) {
+  text-align: left;
+}
+.table td {
+  padding: 6px 8px;
+  background: var(--surface-inset);
+  color: var(--ink-2);
+  vertical-align: top;
+}
+.table td:first-child {
+  border-radius: 8px 0 0 8px;
+  color: var(--ink-4);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  width: 1%;
+}
+.table td:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.lineText {
+  min-width: 14em;
+  color: var(--ink-1);
+}
+.num {
+  font-family: var(--font-mono);
+  text-align: right;
+  white-space: nowrap;
+}
+.table td.numHit {
+  color: #06141a;
+  background: linear-gradient(180deg, #a6f0ff, #36d9ff) !important;
+  font-weight: 700;
+  box-shadow: 0 0 16px -4px #36d9ff;
+}
+
+/* ---- hits and gaps -------------------------------------------------------------- */
+.hits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--surface-inset);
+  border: 1px solid var(--line-soft);
+  font-size: 0.8125rem;
+}
+.hitWhole {
+  border-color: #36d9ff;
+}
+.hitText {
+  color: var(--ink-1);
+  font-weight: 600;
+}
+.hitMeta {
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+.hitVal {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  color: #7fe7ff;
+}
+.gaps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.gap b {
+  font-family: var(--font-mono);
+  color: var(--ink-1);
+}
+.gapOn {
+  color: #7fe7ff;
+}
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

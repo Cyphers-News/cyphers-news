@@ -1,0 +1,464 @@
+/* What hangs on a message in a Lodge, a group or a private chat: its
+   reactions (ReactionBoxes, which Sync's posts and comments use as well), its
+   photo (ChatPhoto) and the photo being sent with one (Composer in ui.tsx). A
+   finger gets 40px to press everywhere: the small things stay small and
+   `::after` carries their edge outwards. */
+
+/* ---- reactions ------------------------------------------------------- */
+.reactions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 38px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 13%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 5%, transparent);
+  color: var(--font-white-2);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.box:hover {
+  border-color: color-mix(in srgb, var(--font-white-1) 30%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 10%, transparent);
+  color: var(--font-white-1);
+}
+.on,
+.on:hover {
+  border-color: rgba(162, 255, 87, 0.6);
+  background: rgba(162, 255, 87, 0.14);
+  color: #e4ffcc;
+}
+.glyph {
+  font-size: 15px;
+  line-height: 1;
+}
+.count {
+  font-family: var(--font-mono);
+}
+.jump {
+  animation: jump 0.36s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes jump {
+  40% {
+    transform: scale(1.5) rotate(-9deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jump {
+    animation: none;
+  }
+}
+.add {
+  color: var(--font-white-3);
+}
+.add svg {
+  width: 19px;
+  height: 19px;
+}
+.box:focus-visible,
+.quiet:focus-visible,
+.quick button:focus-visible {
+  outline: 2px solid var(--cyphers-primary);
+  outline-offset: 1px;
+}
+
+/* On Sync a line in the corner never moves: the comments and the repost of a
+   post, or Report on a comment. The boxes flow around it. */
+.bar {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 16px 4px;
+}
+.bar > * {
+  grid-column: 1 / -1;
+}
+.bar > .flow {
+  grid-row: 1;
+}
+.bar > .quiet {
+  grid-area: 1 / 2;
+}
+.bar > .corner {
+  grid-area: 1 / 3;
+  align-self: start;
+}
+.flow {
+  --tall: 28px;
+  --corner: 62px;
+  display: block;
+  margin-bottom: -6px;
+}
+.bar:not(:has(> .corner)) > .flow {
+  --corner: 0px;
+}
+.flow::before {
+  content: "";
+  float: right;
+  width: var(--corner);
+  height: var(--tall);
+}
+.flow .box {
+  height: var(--tall);
+  margin: 0 6px 6px 0;
+  vertical-align: top;
+}
+.flow .refused {
+  padding-bottom: 6px;
+  /* clear of the site's bar above and its menu below */
+  scroll-margin-block: 84px 72px;
+}
+
+/* Under a post they are a size larger; the corner holds a comment count of
+   four figures and the repost. */
+.under {
+  --tall: 34px;
+  --corner: 118px;
+}
+.under .box {
+  min-width: 42px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.under .glyph {
+  font-size: 17px;
+}
+.under .add svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* The comments and the repost: an icon and a number, and a ground only under
+   the pointer. */
+.quiet {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 40px;
+  height: 34px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--font-white-3);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.quiet:hover {
+  background: color-mix(in srgb, var(--font-white-1) 9%, transparent);
+  color: var(--font-white-1);
+}
+.quiet[aria-expanded="true"],
+.quiet[aria-pressed="true"] {
+  color: var(--cyphers-primary);
+}
+.box:disabled,
+.quiet:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* The handful of quick ones, floating over the messages; its corner is worked
+   out so the thread's edges never cut it off (ReactionBoxes). */
+.quick {
+  position: absolute;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(7, 42px);
+  gap: 2px;
+  padding: 5px;
+  border-radius: 14px;
+  border: 1px solid rgba(191, 255, 143, 0.27);
+  background: #0e1113;
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.7);
+}
+.quick button {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #c4ff88;
+  font: inherit;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+.quick button[aria-pressed="true"] {
+  background: rgba(188, 255, 130, 0.13);
+}
+/* a phone keeps the hover on what was touched last: one that was taken back would still look given */
+@media (hover: hover) {
+  .quick button:hover {
+    background: rgba(188, 255, 130, 0.13);
+  }
+}
+.quick button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px rgba(162, 255, 87, 0.5);
+}
+.refused {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* ---- Reply (`reach`), and the bare words Reply, Delete, Report (`act`) --- */
+.reach,
+.act {
+  position: relative;
+}
+
+/* ---- a photo in a message --------------------------------------------- */
+/* Its real shape is kept from the first moment (width and aspect-ratio are
+   set on it), so nothing below it moves when the picture arrives. */
+.photo {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 14%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 6%, transparent);
+  color: var(--font-white-3);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: zoom-in;
+}
+.photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo:hover {
+  border-color: color-mix(in srgb, var(--font-white-1) 34%, transparent);
+}
+.photo:focus-visible {
+  outline: 2px solid var(--cyphers-primary);
+  outline-offset: 2px;
+}
+.lost {
+  display: grid;
+  place-items: center;
+  min-width: 180px;
+  padding: 10px;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* ---- the photo, large -------------------------------------------------- */
+.large {
+  margin: auto;
+  padding: 0;
+  max-width: 100vw;
+  max-height: 100dvh;
+  border: 0;
+  background: transparent;
+  color: var(--font-white-1);
+  overflow: hidden;
+  touch-action: pinch-zoom;
+}
+.large::backdrop {
+  background: rgba(2, 4, 5, 0.9);
+}
+.large figure {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+}
+.large figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+}
+.large figcaption span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.large img {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - 84px);
+  border-radius: 12px;
+}
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.09);
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.close:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.close:focus-visible {
+  outline: 2px solid var(--cyphers-primary);
+  outline-offset: 1px;
+}
+
+/* ---- the photo being sent ---------------------------------------------- */
+.pick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 16%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 5%, transparent);
+  color: var(--font-white-2);
+  cursor: pointer;
+}
+.pick svg {
+  width: 21px;
+  height: 21px;
+}
+/* as tall as a Lodge's own Send */
+:global(.roomEditor) .pick {
+  width: 44px;
+  height: 44px;
+}
+.pick:hover:not(:disabled) {
+  border-color: rgba(162, 255, 87, 0.6);
+  color: #e4ffcc;
+}
+.pick:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pick:focus-visible,
+.drop:focus-visible {
+  outline: 2px solid var(--cyphers-primary);
+  outline-offset: 1px;
+}
+.chosen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 12%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 4%, transparent);
+}
+.chosen img {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.chosen > span {
+  flex: 1;
+  min-width: 0;
+  color: var(--font-white-3);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.drop {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--font-white-1) 8%, transparent);
+  color: var(--font-white-1);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.drop:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--font-white-1) 16%, transparent);
+}
+.drop:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- fingers ----------------------------------------------------------- */
+@media (pointer: coarse) {
+  .reactions {
+    gap: 8px;
+  }
+  .box {
+    min-width: 42px;
+    height: 32px;
+  }
+  .flow {
+    --tall: 32px;
+    margin-bottom: -8px;
+  }
+  .under {
+    --tall: 38px;
+  }
+  .flow .box {
+    margin: 0 8px 8px 0;
+  }
+  .quiet {
+    height: 38px;
+  }
+  .box::after,
+  .quiet::after,
+  .reach::after,
+  .act::after {
+    content: "";
+    position: absolute;
+    inset: -5px -4px;
+  }
+  .act {
+    min-height: 32px;
+    padding-inline: 4px;
+  }
+}
+/* a phone 360px wide and up holds the seven */
+@media (max-width: 370px) {
+  .quick {
+    grid-template-columns: repeat(7, 40px);
+    gap: 0;
+    padding: 3px;
+  }
+}

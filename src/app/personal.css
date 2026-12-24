@@ -1,0 +1,201 @@
+@media screen {
+  html[data-wallpaper] body {
+    background: transparent !important;
+  }
+  /* Keep the photo in the same stacking context as each rain canvas. The > matters: without it the browser searches the whole page,
+     thousands of rows in the Log, on every frame in which anything moves, wallpaper or not. */
+  html[data-wallpaper] body:not(:has(> .site))::before,
+  html[data-wallpaper] .site::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -11;
+    pointer-events: none;
+    background:
+      linear-gradient(#03050980, #04050ac9),
+      var(--personal-wallpaper) center/cover no-repeat;
+  }
+  /* Screen lets Matrix and Void's black sky disappear into the photo. */
+  html[data-wallpaper] :is(#canv, [data-code-rain]) {
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  html[data-wallpaper] #canv {
+    opacity: 0.78;
+  }
+  html[data-wallpaper] [data-atmosphere] {
+    display: none !important;
+  }
+}
+.yearTrack {
+  position: relative;
+  display: block;
+  width: min(90%, 390px);
+  height: 10px;
+  margin: 10px auto 4px;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, #c1ff89, #76eaff) left/var(--elapsed) 100% no-repeat,
+    #ffffff15;
+  mask: repeating-linear-gradient(to right, #000 0 calc(100% / 48 - 2px), transparent calc(100% / 48 - 2px) calc(100% / 48));
+  transition: background-size 0.4s ease-out;
+}
+.yearTrack[data-end] {
+  background-image: linear-gradient(90deg, #81dfff, #dcafff);
+}
+.datePanel,
+.dateCalcContainer {
+  background:
+    radial-gradient(ellipse at 90% 0%, #8163c51e, transparent 60%), linear-gradient(118deg, #161d18, #0b0c10 55%) !important;
+  border-radius: 22px;
+  border: 1px solid #bce8cf35 !important;
+}
+.dateCalcContainer {
+  height: auto !important;
+  min-height: 340px;
+  gap: 14px;
+}
+.dateCalcContainer .dateCalcBg {
+  border-radius: 16px;
+  background: #070b0b99;
+  border-color: #ffffff21;
+  margin-left: 0;
+  overflow: hidden;
+}
+.dateCalcContainer .dateCalcTable2 {
+  background: transparent;
+  width: 100%;
+}
+.dateCalcTable2 td:has(#dateDurValues) {
+  background: #ffffff06 !important;
+  border-radius: 12px;
+}
+#d1full_t2 .dateFullTable2 {
+  color: #c9ffa7;
+}
+#d2full_t2 .dateFullTable2 {
+  color: #d8c6ff;
+}
+.dateCalcContainer :is(button, input, select) {
+  border-radius: 7px;
+}
+.datePanel .durationResult {
+  background: linear-gradient(118deg, #9bf48512, #c393ff14);
+  border-color: #d5ffd529;
+}
+.durationResult li:last-child button,
+.dateCalcTable2 #dateDurValues > div:last-of-type {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yearTrack {
+    transition: none;
+  }
+}
+
+dialog.cyFrame {
+  position:fixed; inset:0; margin:auto; box-sizing:border-box; color-scheme:dark;
+  width:min(540px,calc(100vw - 24px)); max-height:94dvh; overflow:auto;
+  padding:clamp(14px,3vw,24px); border:1px solid #b4ff8238; border-radius:22px;
+  color:#f6f9f1;background:radial-gradient(ellipse at top left,#1c291a,transparent 55%),#0d100f;
+  box-shadow:0 30px 90px #000a; font:500 14px/1.4 system-ui,sans-serif;
+  overscroll-behavior:contain;
+}
+.cyFrame::backdrop {background:#020503db}
+.cyFrame :is(header,footer,label,.cyRatios) {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cyFrame header,.cyFrame label {justify-content:space-between}
+.cyFrame h2 {font:650 24px/1.2 system-ui;letter-spacing:-.04em;margin:0;color:#f6f9f1}
+.cyFrame :is(button,select) {appearance:auto;cursor:pointer;font:600 13px system-ui;color:#ebf4e5;background:#ffffff08;border:1px solid #ffffff26;border-radius:22px;padding:8px 12px;min-height:36px}
+.cyFrame :is(button:hover,button[aria-pressed=true]) {border-color:#b1fb74;color:#b1fb74;background:#b1fb7414}
+.cyFrame .cyStage {display:grid;place-items:center;background:#030504;margin-top:16px;overflow:hidden;border-radius:12px;height:clamp(140px,38dvh,360px)}
+.cyFrame canvas {display:block;max-width:100%;max-height:clamp(140px,38dvh,360px);width:auto;height:auto;cursor:grab;touch-action:none;outline-offset:-2px}
+.cyFrame canvas:active {cursor:grabbing}
+.cyFrame canvas:focus-visible {outline:1px solid #b1fb74}
+.cyFrame p {color:#bbc9ba;margin:10px 0;font-size:13px}
+.cyFrame label {margin-top:15px;color:#f4f7ef}
+.cyFrame input[type=range] {flex:1;min-width:80px;width:0;accent-color:#b1fb74;cursor:pointer}
+.cyFrame :is(output,[data-size]) {font:13px monospace;color:#c4efa5}
+.cyFrame select {margin-right:auto}
+.cyFrame footer {margin-top:18px;padding-top:15px;border-top:1px solid #ffffff17}
+.cyFrame [data-cancel] {margin-right:auto;background:transparent;border-color:transparent}
+.cyFrame button[data-apply] {background:#affb70;color:#0c1406;padding-inline:17px}
+.cyFrame button[data-apply]:disabled {opacity:.55}
+@media (max-width:420px){.cyFrame :is(button,select){padding-inline:8px}.cyFrame footer{gap:4px}}
+.personalLoop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: -11;
+  filter: brightness(.4);
+}
+
+.memberGlass {
+  background: linear-gradient(115deg, rgba(6,8,11,.96), rgba(8,10,13,.94));
+  box-shadow: 0 0 0 1px #b8ff9926;
+  border-radius: 18px;
+  padding: 0 clamp(10px, 1.5vw, 22px) 20px;
+  --color-ink-3: #c4d4c5;
+  --color-ink-4: #aebfae;
+}
+.memberGlass > section:first-child > div:first-child {
+  margin-inline: clamp(-22px, -1.5vw, -10px);
+  border-radius: 18px 18px 0 0;
+}
+.memberGlass :is(.microcap,.text-ink-3,.text-ink-4) { color: #c4d4c5; }
+/* A selected page is outlined. New activity gets a persistent beacon. */
+html[data-new-saved] [aria-label="In every pack"] a[href="/saved"] { --beacon:#e0baff }
+html[data-new-calendar] a[href="/calendar"] { --beacon:#cfbbff }
+html[data-new-dex] a[href="/almanac"] { --beacon:#e0ff88 }
+html[data-new-sync] a[href="/sync"] { --beacon:#80ffce }
+a.unreadShortcut[href="/chat"] { --beacon:#76ecff }
+a.unreadShortcut[href="/notifications"] { --beacon:#ffd18a }
+:is(#siteTopBar, body) :is(html[data-new-sync] a[href="/sync"],html[data-new-log] a[href="/log"],
+html[data-new-saved] a[href="/saved"],html[data-new-calendar] a[href="/calendar"],
+html[data-new-dex] a[href="/almanac"],a.unreadShortcut):is(
+  [aria-label="In every pack"] a, [aria-label="Log, Sync, Chat, Notifications and Rain"] a, nav[aria-label="Sections"] a
+) {
+  --light-up:var(--beacon,#baff80);
+  position:relative;
+  color:var(--light-up);
+  background:color-mix(in srgb,var(--light-up) 15%,#080b0d);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--light-up) 50%,transparent),0 0 13px color-mix(in srgb,var(--light-up) 22%,transparent);
+  text-shadow:0 0 10px color-mix(in srgb,var(--light-up) 48%,transparent);
+  &:not(.unreadShortcut)::after {
+    content:"" / "New activity";
+    position:absolute;
+    top:1px;
+    right:1px;
+    width:7px;
+    height:7px;
+    background:var(--light-up);
+    box-shadow:0 0 0 1px #081008,0 0 8px 2px var(--light-up);
+    border-radius:50%;
+  }
+  & .shortcutCount {
+    top:-6px;
+    right:-8px;
+    background:var(--light-up);
+    color:#050807;
+    font:bold 11px/1.1 var(--font-mono);
+    box-shadow:0 0 0 1.5px #080a0b,0 0 10px var(--light-up);
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    &:not(.unreadShortcut)::after, & .shortcutCount { animation:newActivity 1.6s ease-in-out 3 }
+  }
+}
+@keyframes newActivity { 50% { transform:scale(1.16) } }
+.wallPicker {display:grid; gap:14px}
+.wallActions {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.wallActions label {
+  display:flex; align-items:center; gap:14px; padding:18px; border-radius:14px;
+  cursor:pointer; color:#0a1608; background:linear-gradient(120deg,#cfff9e,#9ce557);
+  transition:filter .18s ease;
+}
+.wallActions label:last-child {background:linear-gradient(115deg,#a6ffe6,#72d5ed);color:#051818}
+.wallActions label:is(:hover,:focus-within) {filter:brightness(1.1);outline:2px solid white;outline-offset:3px}
+.wallActions small {display:block;font-size:12px;margin-top:3px}
+.wallActions svg {flex:none}

@@ -1,0 +1,2335 @@
+/*
+ * The News chart and the reactions: the one place the site goes glossy.
+ * Still the six dials (every colour is a mix of the chrome variables and
+ * the brand green, or the cypher's own colour in --c), but with radii,
+ * gradients and a little depth, after the music sites the feed is modelled
+ * on. Nothing here is used by the calculator.
+ */
+
+/* ---- section tabs --------------------------------------------------- */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.5em 1em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 10%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 4%, transparent);
+  color: var(--font-white-2);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s,
+    opacity 0.15s;
+}
+.tab:hover {
+  background: color-mix(in srgb, var(--font-white-1) 9%, transparent);
+  border-color: color-mix(in srgb, var(--font-white-1) 18%, transparent);
+  color: var(--font-white-1);
+}
+.tabOn,
+.tabOn:hover {
+  background: var(--cyphers-primary);
+  border-color: var(--cyphers-primary);
+  color: var(--page-base);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyphers-primary) 12%, transparent);
+}
+.tabSm {
+  padding: 0.3em 0.75em;
+  font-size: var(--text-tiny);
+}
+.tabsDim .tab:not(.tabOn) {
+  opacity: 0.5;
+}
+
+/* ---- search --------------------------------------------------------- */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.6em 1em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 12%, transparent);
+  background: color-mix(in srgb, var(--page-base) 70%, var(--menu-bg-accent2));
+  color: var(--font-white-3);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.search:focus-within {
+  border-color: color-mix(in srgb, var(--cyphers-primary) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyphers-primary) 16%, transparent);
+  color: var(--font-white-2);
+}
+.search svg {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--font-white-1);
+  font: inherit;
+  font-size: var(--text-note);
+}
+.search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.clear {
+  background: transparent;
+  border: 0;
+  padding: 0 0.2em;
+  color: var(--font-white-3);
+  font-size: 1.2em;
+  line-height: 1;
+  cursor: pointer;
+}
+.clear:hover {
+  color: var(--font-white-1);
+}
+/* in a page heading: it takes the empty space to the right of the title, and the whole row on a phone */
+.headSearch {
+  flex: 1 1 18rem;
+  max-width: 620px;
+  margin-left: auto;
+  /* a highlight of its own, quieter than the publish box: a hairline in the
+     brand colour, a soft wash from the left and a low glow under it */
+  border-color: color-mix(in srgb, var(--cyphers-primary) 32%, transparent);
+  background:
+    radial-gradient(90% 180% at 0% 50%, color-mix(in srgb, var(--cyphers-primary) 9%, transparent), transparent 60%),
+    color-mix(in srgb, var(--page-base) 70%, var(--menu-bg-accent2));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--font-white-1) 6%, transparent),
+    0 10px 28px -18px color-mix(in srgb, var(--cyphers-primary) 70%, transparent);
+}
+.headSearch svg {
+  color: color-mix(in srgb, var(--cyphers-primary) 75%, var(--font-white-3));
+}
+.headSearch:focus-within {
+  border-color: color-mix(in srgb, var(--cyphers-primary) 70%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--cyphers-primary) 16%, transparent),
+    0 12px 32px -16px color-mix(in srgb, var(--cyphers-primary) 80%, transparent);
+}
+@media (min-width: 912px) {
+  .headSearch {
+    margin-bottom: 0.4rem;
+  }
+}
+
+/* ---- kicker lines, blurbs, boxes ------------------------------------ */
+.kicker {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  font-size: 74%;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--font-white-3);
+}
+.kicker::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--font-white-1) 8%, transparent);
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em 1em;
+  font-size: var(--text-small);
+  color: var(--font-white-3);
+}
+.meta b {
+  color: var(--font-white-1);
+  font-weight: 600;
+}
+.box {
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 8%, transparent);
+  background: color-mix(in srgb, var(--menu-bg-accent2) 88%, transparent);
+}
+/* the publish box: the one place on Legion to add your own, so it is lit in the brand's lime */
+.publish {
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--cyphers-primary) 30%, transparent);
+  background:
+    radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--cyphers-primary) 7%, transparent), transparent 55%),
+    color-mix(in srgb, var(--menu-bg-accent2) 94%, transparent);
+}
+.publishTitle {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+  line-height: 0.95;
+  color: var(--cyphers-primary);
+}
+/* the publish box's rules: a chip that opens them in a pop-up (legion/shared.tsx Rules) */
+.rulesBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 16%, transparent);
+  background: transparent;
+  color: var(--font-white-2);
+  font: 600 var(--text-tiny) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.rulesBtn::before {
+  content: "ⓘ";
+  opacity: 0.7;
+}
+.rulesBtn:hover,
+.rulesBtn:focus-visible {
+  color: var(--font-white-1);
+  border-color: color-mix(in srgb, var(--font-white-1) 32%, transparent);
+}
+.rulesDialog {
+  width: min(600px, calc(100vw - 24px));
+  max-height: min(86dvh, 720px);
+  margin: auto;
+  padding: 0;
+  border-radius: 24px 24px 24px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(80% 60% at 100% 0%, rgba(127, 231, 255, 0.1), transparent 60%),
+    radial-gradient(70% 60% at 0% 100%, rgba(162, 255, 87, 0.07), transparent 60%),
+    linear-gradient(165deg, #151517, #0b0b0c);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.95);
+  color: #f4f4f2;
+  overflow: auto;
+}
+.rulesDialog::backdrop {
+  background: rgba(4, 4, 5, 0.72);
+  backdrop-filter: blur(4px);
+}
+.rulesDialog[open] {
+  animation: rulesIn 0.22s ease-out;
+}
+@keyframes rulesIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.rulesInner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 22px 20px;
+}
+.rulesHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rulesTitle {
+  margin: 4px 0 0;
+  font-size: clamp(2.2rem, 7vw, 3rem);
+  line-height: 0.9;
+  color: #f4f4f2;
+}
+.rulesX {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #dcdcd8;
+  font-size: 14px;
+  cursor: pointer;
+}
+.rulesX:hover,
+.rulesX:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.rulesList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* a rule: its emoji on a tile lit in its colour; on hover the row lifts and lights */
+.rule {
+  --a: #f4f4f2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.025);
+  transition:
+    transform 0.18s,
+    border-color 0.18s,
+    background-color 0.18s,
+    box-shadow 0.18s;
+}
+.rule:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--a) 45%, transparent);
+  background: color-mix(in srgb, var(--a) 7%, transparent);
+  box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--a) 55%, transparent);
+}
+.ruleEmoji {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  font-size: 22px;
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--a) 30%, transparent), color-mix(in srgb, var(--a) 6%, #0b0b0c) 70%);
+  border: 1px solid color-mix(in srgb, var(--a) 30%, transparent);
+  transition: transform 0.18s, box-shadow 0.18s;
+}
+.rule:hover .ruleEmoji {
+  transform: scale(1.08) rotate(-4deg);
+  box-shadow: 0 0 18px -2px color-mix(in srgb, var(--a) 60%, transparent);
+}
+/* bigger, and lines of even length, so no word is left alone on a line */
+.ruleText {
+  min-width: 0;
+  font-size: clamp(1rem, 0.94rem + 0.3vw, 1.125rem);
+  line-height: 1.45;
+  color: #d6d6d2;
+  text-wrap: balance;
+}
+.ruleText b {
+  color: var(--a);
+  font-weight: 700;
+}
+.rulesOk {
+  align-self: flex-end;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 0;
+  background: #f1f1ee;
+  color: #09090a;
+  font: 700 var(--text-small) / 1 var(--font-sans);
+  cursor: pointer;
+  transition: transform 0.15s, filter 0.15s;
+}
+.rulesOk:hover,
+.rulesOk:focus-visible {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rulesDialog[open] {
+    animation: none;
+  }
+  .rule,
+  .ruleEmoji,
+  .rulesOk {
+    transition: none;
+  }
+  .rule:hover,
+  .rule:hover .ruleEmoji,
+  .rulesOk:hover {
+    transform: none;
+  }
+}
+
+/* ---- badges --------------------------------------------------------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  border-radius: 999px;
+  padding: 0.22em 0.7em;
+  font-size: 70%;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: var(--cyphers-primary);
+  color: var(--page-base);
+}
+.badgeGhost {
+  background: color-mix(in srgb, var(--font-white-1) 8%, transparent);
+  color: var(--font-white-2);
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 10%, transparent);
+  box-shadow: none;
+}
+
+/* ---- the spotlight -------------------------------------------------- */
+.spot {
+  --c: var(--cyphers-primary);
+  position: relative;
+  z-index: 1; /* above the rows after it, so its reaction picker opens over them */
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+  padding: 1.25em 1.4em 1.2em;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--c) 28%, transparent);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--c) 16%, var(--menu-bg-accent2)) 0%,
+    color-mix(in srgb, var(--menu-bg-accent2) 94%, transparent) 48%,
+    color-mix(in srgb, var(--page-base) 70%, var(--menu-bg-accent2)) 100%
+  );
+  box-shadow:
+    0 30px 60px -30px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 color-mix(in srgb, #fff 7%, transparent);
+}
+/* the glow, drawn inside the box rather than clipped by it: the box shows
+   what overflows, so the reaction picker is never cut off */
+.spot {
+  touch-action: pan-y; /* a sideways swipe steps the spotlight; up and down still scroll */
+}
+.spot:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--c) 70%, transparent);
+  outline-offset: 3px;
+}
+.spotNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.spotArrow {
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  padding: 0 0 0.12em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 14%, transparent);
+  background: color-mix(in srgb, var(--page-base) 55%, transparent);
+  color: var(--font-white-1);
+  font: inherit;
+  font-size: 1.05em;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+}
+.spotArrow:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+.spotArrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.spotPage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fromNext {
+    animation: spotFromNext 0.26s ease-out;
+  }
+  .fromPrev {
+    animation: spotFromPrev 0.26s ease-out;
+  }
+}
+@keyframes spotFromNext {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes spotFromPrev {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+.spot::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 86% 78%, color-mix(in srgb, var(--c) 16%, transparent) 0, transparent 210px);
+  pointer-events: none;
+}
+.spot::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--font-white-1) 6%, transparent) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.9), transparent 55%);
+  mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.9), transparent 55%);
+  pointer-events: none;
+}
+.spotTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+.eyebrow {
+  margin: 0;
+  font-size: 74%;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cyphers-primary);
+}
+/* the value sits right beside its phrase (not out at the far edge), so one screenshot takes both */
+.spotBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75em 1.5em;
+}
+.spotPhrase {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--text-display);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--font-white-1);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.spotPhrase:hover {
+  color: var(--cyphers-primary);
+}
+.spotValue {
+  flex: none;
+  /* a phrase with several further cyphers: their chips wrap, they do not widen a phone's page */
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+  color: var(--c);
+}
+.spotValue b {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: var(--text-hero);
+  text-shadow: 0 0 28px color-mix(in srgb, var(--c) 55%, transparent);
+}
+.spotValue span {
+  margin-top: 0.5em;
+  font-size: var(--text-tiny);
+  letter-spacing: 0.04em;
+}
+/* the number, and right beside it the emblem of any society it belongs to (almanac/NumberEmblems.tsx) */
+.spotValue .spotNum {
+  margin-top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  font-size: inherit;
+}
+.spotValue .spotNum span {
+  margin-top: 0;
+}
+.spotMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.9em;
+}
+.grow {
+  margin-left: auto;
+}
+/* what you can do with it, kept together: to the right of the name, or a line of its own on a phone */
+.spotDo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.9em;
+}
+
+/* ---- the hot strip -------------------------------------------------- */
+.strip {
+  list-style: none;
+  margin: 0;
+  padding: 4px 4px 10px;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}
+.strip li {
+  flex: none;
+  width: 15.5em;
+  display: flex;
+  scroll-snap-align: start;
+}
+/* the strip as a moving picture (legion/HotStrip): each set dissolves into
+   the next, its cards developing in one after another */
+.cycle,
+.cycleTitle {
+  transition:
+    opacity 0.45s ease,
+    filter 0.45s ease,
+    transform 0.45s ease;
+}
+.cycleOut {
+  opacity: 0;
+  filter: blur(6px) sepia(0.6);
+  transform: scale(0.985);
+}
+.cycleTitle.cycleOut {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cycleIn {
+    animation: develop 0.7s ease-out both;
+  }
+}
+@keyframes develop {
+  from {
+    opacity: 0;
+    filter: blur(5px) sepia(0.8) brightness(1.3);
+    transform: translateY(6px);
+  }
+}
+.cycleDot {
+  position: relative;
+  overflow: hidden;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 999px;
+  border: 0;
+  background: color-mix(in srgb, var(--font-white-1) 22%, transparent);
+  cursor: pointer;
+  transition:
+    width 0.3s,
+    background 0.3s;
+}
+.cycleDot:hover {
+  background: color-mix(in srgb, var(--font-white-1) 45%, transparent);
+}
+.cycleDotOn {
+  width: 26px;
+  background: color-mix(in srgb, var(--cyphers-primary) 30%, transparent);
+}
+.cycleBar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: var(--cyphers-primary);
+  transform-origin: left;
+  animation: fill linear both;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.cycleDotOn:not(:has(.cycleBar)) {
+  background: var(--cyphers-primary);
+}
+.card {
+  --c: var(--cyphers-primary);
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  padding: 0.9em 1em 0.85em;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 8%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 12%, var(--menu-bg-accent2)), color-mix(in srgb, var(--menu-bg-accent2) 92%, transparent) 60%);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--c) 45%, transparent);
+  box-shadow:
+    0 20px 40px -24px rgba(0, 0, 0, 0.95),
+    0 0 0 1px color-mix(in srgb, var(--c) 20%, transparent);
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+/* its place and, on Just in, how long ago: one line high, so a time with no room beside the number drops out of sight whole */
+.cardLead {
+  flex: 1 1 0;
+  min-width: 0;
+  max-height: 1.6em;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 0.6em;
+}
+.cardNum {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.cardRank {
+  font-family: var(--font-mono);
+  font-size: var(--text-tiny);
+  color: var(--font-white-4);
+}
+.cardValue {
+  font-family: var(--font-mono);
+  font-size: var(--text-title);
+  line-height: 1;
+  color: var(--c);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--c) 25%, transparent);
+}
+.cardPhrase {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: var(--text-small);
+  line-height: 1.3;
+  color: var(--font-white-1);
+}
+.cardFoot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  font-size: var(--text-tiny);
+  color: var(--font-white-3);
+}
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+}
+.who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mono {
+  font-family: var(--font-mono);
+  flex: none;
+}
+/* a card whose parts do different things (legion/HotStrip): the words go to
+   the calculator, the number to the Index, the pill reacts; the card itself
+   does nothing, so it does not lift or point */
+.cardSplit {
+  cursor: default;
+}
+.cardSplit:hover {
+  transform: none;
+}
+.cardPhraseBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cardPhraseBtn:hover,
+.cardPhraseBtn:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--c) 60%, transparent);
+  text-underline-offset: 3px;
+}
+.cardValue a:hover {
+  text-decoration: none;
+  filter: brightness(1.2);
+}
+.cardReact {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.2em 0.6em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 12%, transparent);
+  background: color-mix(in srgb, var(--menu-bg-accent2) 70%, transparent);
+  color: var(--font-white-2);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
+}
+.cardReact:hover {
+  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+  transform: scale(1.06);
+}
+.cardReactOn {
+  border-color: color-mix(in srgb, var(--c) 70%, transparent);
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+  color: var(--font-white-1);
+}
+/* Save (SavePhrase.tsx): lit in the row's cypher colour, or the brand's lime where the row has none */
+.save:hover {
+  border-color: color-mix(in srgb, var(--c, var(--cyphers-primary)) 55%, transparent);
+}
+.save.cardReactOn {
+  border-color: color-mix(in srgb, var(--c, var(--cyphers-primary)) 70%, transparent);
+  background: color-mix(in srgb, var(--c, var(--cyphers-primary)) 22%, transparent);
+}
+
+/* Send to Sync (ShareFind.tsx): a box, beside the round Save and reactions, with the mark Sync's reposts wear */
+.sendFind {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.2em 0.6em;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 14%, transparent);
+  background: color-mix(in srgb, var(--menu-bg-accent2) 70%, transparent);
+  color: var(--font-white-2);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+.sendFind svg {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+}
+.sendFind:hover,
+.sendFind:focus-visible {
+  border-color: color-mix(in srgb, var(--c, var(--cyphers-primary)) 60%, transparent);
+  background: color-mix(in srgb, var(--c, var(--cyphers-primary)) 14%, transparent);
+  color: var(--font-white-1);
+}
+/* small to look at, 40px to a finger */
+@media (pointer: coarse) {
+  .sendFind::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    transform: translate(-50%, -50%);
+  }
+}
+/* the words only where the line has room for them */
+.sendWords {
+  display: none;
+}
+@media (min-width: 912px) {
+  .sendWords {
+    display: inline;
+  }
+}
+/* its dialog wears the Rules' look; the find sits in it as a card in its cypher's colour */
+.findCard {
+  --c: var(--cyphers-primary);
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6em 0.85em;
+  padding: 0.85em 1em;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
+  background:
+    radial-gradient(110% 120% at 0% 0%, color-mix(in srgb, var(--c) 14%, transparent), transparent 62%),
+    rgba(255, 255, 255, 0.025);
+}
+.findPhrase {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: var(--text-value);
+  line-height: 1.3;
+  color: var(--font-white-1);
+  overflow-wrap: anywhere;
+}
+/* on a phone two emblems or more go under the words, which need the width */
+@media (max-width: 911px) {
+  .findMarks:has(> :nth-child(2)) {
+    grid-column: 2 / 4;
+  }
+}
+/* the site-wide a rule would turn the link's words light on its light fill */
+.sendGo,
+.sendGo:hover {
+  color: var(--cyphers-on-primary);
+}
+
+/* ---- the chart ------------------------------------------------------ */
+.chart {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 8%, transparent);
+  background: color-mix(in srgb, var(--menu-bg-accent2) 90%, transparent);
+  box-shadow: 0 24px 48px -32px rgba(0, 0, 0, 0.9);
+}
+.row {
+  display: grid;
+  grid-template-columns: 1.6em 46px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.85em;
+  row-gap: 0.45em;
+  padding: 0.75em 1em;
+  border-top: 1px solid color-mix(in srgb, var(--font-white-1) 6%, transparent);
+  transition: background 0.12s;
+}
+/* the chart goes on for thousands of rows: the ones far from the screen are
+   not laid out or drawn, and their height is remembered. A row with its
+   reactions open is, for they hang out of it. */
+.chart > .row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 122px;
+}
+.chart > .row:has([aria-expanded="true"]) {
+  content-visibility: visible;
+}
+@media (min-width: 912px) {
+  .chart > .row {
+    contain-intrinsic-size: auto 70px;
+  }
+}
+.row:first-child {
+  border-top: 0;
+  border-radius: 16px 16px 0 0;
+}
+.row:last-child {
+  border-radius: 0 0 16px 16px;
+}
+.rowOn,
+.rowOn:hover {
+  background: color-mix(in srgb, var(--cyphers-primary) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--cyphers-primary);
+}
+.row:hover {
+  background: color-mix(in srgb, var(--font-white-1) 3.5%, transparent);
+}
+.rank {
+  font-family: var(--font-mono);
+  font-size: var(--text-tiny);
+  color: var(--font-white-4);
+  text-align: right;
+}
+.tile {
+  --c: var(--cyphers-primary);
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  font-family: var(--font-mono);
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  color: var(--c);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 22%, var(--menu-bg-accent2)), color-mix(in srgb, var(--c) 6%, var(--page-base)));
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
+    0 6px 14px -8px color-mix(in srgb, var(--c) 60%, transparent);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--c) 55%, transparent);
+}
+.tileSm {
+  font-size: 14px;
+}
+.tileXs {
+  font-size: 11px;
+}
+.body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+}
+.phrase {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--text-value);
+  line-height: 1.25;
+  color: var(--font-white-1);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.phrase:hover {
+  color: var(--cyphers-primary);
+}
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  font-size: var(--text-tiny);
+  color: var(--font-white-3);
+}
+.dot {
+  color: var(--font-white-4);
+}
+.side {
+  grid-column: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+}
+@media (min-width: 912px) {
+  .spot {
+    padding: 1.5em 1.8em 1.4em;
+  }
+  .spotPhrase {
+    font-size: 230%;
+  }
+  .row {
+    grid-template-columns: 1.6em 46px minmax(0, 1fr) auto;
+  }
+  .side {
+    grid-column: 4;
+    justify-content: flex-end;
+  }
+}
+/* The societies' marks on a row (almanac/NumberEmblems.tsx): under the
+   number on a phone, right after the words where the row is wide, the line
+   below the words keeping its whole width. They sit in room the row already
+   has, so a row with one is as tall as a row without. */
+.rowMarks {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  justify-self: end;
+  justify-content: center;
+  min-width: 46px;
+}
+/* three of them and a count still clear the row's edge */
+.rowMarks:has(> :nth-child(3)) {
+  --emblem: 20px;
+  gap: 4px;
+}
+@media (min-width: 912px) {
+  .row:has(> .rowMarks) {
+    grid-template-columns: 1.6em 46px minmax(0, max-content) minmax(auto, 1fr) auto;
+    row-gap: 0.15em;
+  }
+  .row:has(> .rowMarks) > .body {
+    display: contents;
+  }
+  .row:has(> .rowMarks) > .body > .phrase {
+    grid-area: 1 / 3;
+  }
+  .row:has(> .rowMarks) > .body > .sub {
+    grid-area: 2 / 3 / auto / 5;
+  }
+  .row > .rowMarks {
+    --emblem: 26px;
+    grid-area: 1 / 4;
+    justify-self: start;
+    min-width: auto;
+    margin-block: -3px;
+  }
+  .row:has(> .rowMarks) > .rank,
+  .row:has(> .rowMarks) > .tile {
+    grid-row: 1 / 3;
+  }
+  .row:has(> .rowMarks) > .side {
+    grid-area: 1 / 5 / 3;
+  }
+}
+.withdraw {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-tiny);
+  color: var(--font-white-4);
+  cursor: pointer;
+}
+.withdraw:hover {
+  color: var(--danger-text);
+}
+
+/* ---- reactions as pills --------------------------------------------- */
+.pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.2em 0.55em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 10%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 5%, transparent);
+  color: var(--font-white-2);
+  font: inherit;
+  font-size: var(--text-tiny);
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+.pill:hover {
+  border-color: color-mix(in srgb, var(--font-white-1) 22%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 9%, transparent);
+  transform: translateY(-1px);
+}
+.pill:disabled {
+  cursor: default;
+  opacity: 0.7;
+  transform: none;
+}
+.pillOn,
+.pillOn:hover {
+  background: color-mix(in srgb, var(--cyphers-primary) 16%, transparent);
+  border-color: color-mix(in srgb, var(--cyphers-primary) 55%, transparent);
+  color: var(--font-white-1);
+  box-shadow: 0 0 12px -4px color-mix(in srgb, var(--cyphers-primary) 70%, transparent);
+}
+.pillN {
+  font-family: var(--font-mono);
+}
+.pillAdd {
+  border-style: dashed;
+  color: var(--font-white-3);
+  padding: 0.2em 0.5em;
+}
+.pillAdd .plus {
+  font-weight: 700;
+  margin-left: -0.15em;
+}
+.pickWrap {
+  position: relative;
+  display: inline-flex;
+}
+.picker {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  top: calc(100% + 6px);
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 2px;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 12%, transparent);
+  background: color-mix(in srgb, var(--menu-bg-accent) 96%, var(--page-base));
+  box-shadow:
+    0 18px 40px -16px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent);
+  animation: pop 0.14s ease-out;
+}
+.picker[data-over] {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+@media (max-width: 911px) {
+  .picker {
+    right: auto;
+    left: 0;
+  }
+}
+@media (max-width: 767px) {
+  .picker {
+    scroll-margin-bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 4.2em;
+  padding: 0.4em 0.2em 0.35em;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--font-white-3);
+  font: inherit;
+  font-size: var(--text-micro);
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.pickGlyph {
+  font-size: 1.8em;
+  line-height: 1;
+  transition: transform 0.12s;
+}
+.pick:hover {
+  background: color-mix(in srgb, var(--font-white-1) 8%, transparent);
+  color: var(--font-white-1);
+}
+.pick:hover .pickGlyph {
+  transform: scale(1.2);
+}
+.pickOn {
+  background: color-mix(in srgb, var(--cyphers-primary) 18%, transparent);
+  color: var(--font-white-1);
+}
+.pickLabel {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- the wire: headlines decoded ------------------------------------ */
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.term {
+  --c: var(--cyphers-primary);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45em;
+  padding: 0.35em 0.8em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 10%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 4%, transparent);
+  color: var(--font-white-2);
+  font: inherit;
+  font-size: var(--text-tiny);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    color 0.12s,
+    box-shadow 0.12s,
+    transform 0.12s;
+}
+.term b {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--c);
+}
+.term small {
+  font-size: 85%;
+  font-weight: 400;
+  color: var(--font-white-4);
+}
+.term:hover {
+  border-color: color-mix(in srgb, var(--font-white-1) 22%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 9%, transparent);
+  color: var(--font-white-1);
+  transform: translateY(-1px);
+}
+.termHot {
+  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  color: var(--font-white-1);
+  box-shadow: 0 0 14px -4px color-mix(in srgb, var(--c) 70%, transparent);
+}
+.termOn,
+.termOn:hover {
+  background: var(--cyphers-primary);
+  border-color: var(--cyphers-primary);
+  color: var(--page-base);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyphers-primary) 18%, transparent);
+}
+.termOn b,
+.termOn small {
+  color: var(--page-base);
+}
+
+.story {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.9em;
+  row-gap: 0.4em;
+  padding: 0.85em 1em;
+  border-top: 1px solid color-mix(in srgb, var(--font-white-1) 6%, transparent);
+  transition: background 0.12s;
+}
+.story:first-child {
+  border-top: 0;
+  border-radius: 16px 16px 0 0;
+}
+.story:last-child {
+  border-radius: 0 0 16px 16px;
+}
+.story:hover {
+  background: color-mix(in srgb, var(--font-white-1) 3.5%, transparent);
+}
+.thumb {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 10%, transparent);
+  background: var(--page-base);
+}
+.thumbNone {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-tiny);
+  letter-spacing: 0.08em;
+  color: var(--font-white-4);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--cyphers-primary) 14%, var(--menu-bg-accent2)), var(--page-base));
+}
+.storyBody {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+.headline {
+  font-weight: 600;
+  font-size: var(--text-value);
+  line-height: 1.25;
+  color: var(--font-white-1);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.headline:hover {
+  color: var(--cyphers-primary);
+}
+.mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--cyphers-primary) 20%, transparent);
+  border-radius: 4px;
+  padding: 0 0.15em;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cyphers-primary) 35%, transparent);
+}
+.vals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.val {
+  --c: var(--cyphers-primary);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding: 0.1em 0.5em;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--c) 25%, transparent);
+  background: color-mix(in srgb, var(--c) 10%, transparent);
+  font-size: var(--text-tiny);
+  line-height: 1.4;
+}
+.val b {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--c);
+}
+.val small {
+  font-size: 80%;
+  letter-spacing: 0.04em;
+  color: var(--font-white-4);
+}
+.valRing {
+  border-color: var(--c);
+  box-shadow: 0 0 8px -2px color-mix(in srgb, var(--c) 45%, transparent);
+}
+.valRing b {
+  text-shadow: 0 0 8px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.coin {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25em 0.7em;
+  font-size: var(--text-tiny);
+  color: var(--font-white-3);
+}
+.coin b {
+  color: var(--font-white-1);
+  font-weight: 600;
+}
+.coin button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--font-white-2);
+  cursor: pointer;
+  text-align: left;
+}
+.coin button:hover {
+  color: var(--cyphers-primary);
+}
+.coin small {
+  color: var(--font-white-4);
+}
+.storySide {
+  grid-column: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.5em;
+}
+.storyBig {
+  grid-template-columns: 108px minmax(0, 1fr);
+  padding-top: 1.1em;
+  padding-bottom: 1.1em;
+}
+.storyBig .thumb {
+  width: 108px;
+  height: 108px;
+  border-radius: 16px;
+}
+.storyBig .headline {
+  font-size: var(--text-display);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+@media (min-width: 912px) {
+  .story {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+  }
+  .thumb {
+    width: 72px;
+    height: 72px;
+  }
+  .storySide {
+    grid-column: 3;
+  }
+  .storyBig {
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+  }
+  .storyBig .thumb {
+    width: 150px;
+    height: 150px;
+  }
+}
+.coinHot > span:first-child {
+  color: var(--cyphers-primary);
+  font-weight: 600;
+}
+.coinHot button {
+  color: var(--font-white-1);
+  font-weight: 600;
+}
+.thumbWrap {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+.thumbTag {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--cyphers-primary);
+  background: color-mix(in srgb, var(--page-base) 78%, transparent);
+}
+.pickPic {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--cyphers-primary) 35%, transparent);
+  vertical-align: middle;
+  margin-right: 0.6em;
+}
+
+/* ---- a phrase from the database among the members' (legion/DatabaseRows) ----
+   no rank, no name: set apart by a dashed rule, a hollow tile and quieter,
+   italic words, so it never reads as somebody's publication */
+.dbRow {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--font-white-1) 2.5%, transparent) 0 6px, transparent 6px 12px);
+  border-top: 1px dashed color-mix(in srgb, var(--font-white-1) 14%, transparent);
+  border-bottom: 1px dashed color-mix(in srgb, var(--font-white-1) 14%, transparent);
+}
+.dbRow .rank {
+  color: color-mix(in srgb, var(--c, var(--cyphers-primary)) 70%, transparent);
+}
+.dbTile {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c, var(--cyphers-primary)) 65%, transparent) !important;
+  color: var(--c, var(--cyphers-primary)) !important;
+}
+.dbPhrase {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--font-white-2);
+}
+.dbTag {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--font-white-4);
+}
+
+/* ---- more than one cypher on a phrase -------------------------------------
+   A tag is a small pill in its cypher's colour: its value, then its name.
+   One that lands on the same number as the phrase's first cypher (a
+   collision) is filled and glows. In the publish box the same pills come
+   off with a press, and the collisions not yet tagged are offered as dashed
+   "+ name" pills. */
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em;
+}
+.tagChip,
+.tagSuggest {
+  --c: var(--cyphers-primary);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  padding: 0.1em 0.6em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  color: var(--c);
+  background: transparent;
+  font-size: 0.8em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.tagChip b {
+  font-weight: 600;
+}
+button.tagChip {
+  cursor: pointer;
+}
+button.tagChip:hover {
+  border-color: var(--c);
+}
+.tagSame {
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  border-color: color-mix(in srgb, var(--c) 75%, transparent);
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--c) 55%, transparent);
+}
+.tagSuggest {
+  border-style: dashed;
+  cursor: pointer;
+  opacity: 0.85;
+}
+.tagSuggest:hover,
+.tagSuggest:focus-visible {
+  opacity: 1;
+  border-style: solid;
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+
+/* ---- My Entries and the Leaderboard ----------------------------------------
+   The two doors at the right end of Legion's row. My Entries, the member's
+   own phrases, sits in a neon ring (magenta to a white-hot middle to cyan,
+   so no purple anywhere); the
+   Leaderboard is a tab like the others, picked out with a gold edge. */
+.tabsEnd {
+  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.tabMine,
+.tabMine:hover {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(color-mix(in srgb, var(--page-base) 86%, #000), color-mix(in srgb, var(--page-base) 86%, #000)) padding-box,
+    linear-gradient(120deg, #ff2bd6, #f4fdff 50%, #00e5ff) border-box;
+  color: #fff;
+  text-shadow: 0 0 8px rgb(255 43 214 / 0.7);
+  box-shadow:
+    -4px 0 16px -6px rgb(255 43 214 / 0.75),
+    4px 0 16px -6px rgb(0 229 255 / 0.7);
+}
+.tabMine:hover {
+  box-shadow:
+    -4px 0 22px -4px rgb(255 43 214 / 0.9),
+    4px 0 22px -4px rgb(0 229 255 / 0.85);
+}
+.tabMine span {
+  color: #00e5ff;
+}
+.tabMineOn,
+.tabMineOn:hover {
+  background:
+    linear-gradient(120deg, #ff2bd6, #f4fdff 50%, #00e5ff) padding-box,
+    linear-gradient(120deg, #ff2bd6, #f4fdff 50%, #00e5ff) border-box;
+  color: #04100a;
+  text-shadow: 0 0 6px rgb(255 255 255 / 0.6);
+}
+.tabMineOn span {
+  color: #04100a;
+}
+.tabBoard {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.5em 1em;
+  border-radius: 999px;
+  border: 1px solid rgb(255 215 106 / 0.55);
+  background: rgb(255 215 106 / 0.07);
+  color: #ffe6a3;
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.tabBoard:hover,
+.tabBoard:focus-visible {
+  border-color: rgb(255 215 106 / 0.85);
+  background: rgb(255 215 106 / 0.13);
+}
+.tabBoardOn,
+.tabBoardOn:hover {
+  background: linear-gradient(180deg, #fff1c4, #f4bf4a 52%, #c98a17);
+  border-color: #f4bf4a;
+  color: #2a1a00;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabBoard {
+    transition: none;
+  }
+  .tabBoard:hover {
+    transform: none;
+  }
+}
+
+/* ---- the podium: gold, silver and bronze for the top three contributors ----
+   Each metal is three tones (highlight, body, shadow) and a glow; the row is
+   tinted in its metal with a sheen across it, the place is a struck medal
+   and the count is cut in the same metal. */
+.podium {
+  --m1: #fff4c2;
+  --m2: #f1c24a;
+  --m3: #9c6a0c;
+  --glow: rgb(241 194 74 / 0.5);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  margin: 0 0 8px;
+  padding: 0.7em 1em;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--m2) 60%, transparent);
+  background:
+    linear-gradient(105deg, color-mix(in srgb, var(--m2) 22%, transparent), transparent 60%),
+    color-mix(in srgb, var(--page-base) 90%, #000);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--m1) 25%, transparent),
+    0 12px 30px -16px var(--glow);
+}
+.podium::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, color-mix(in srgb, var(--m1) 14%, transparent) 50%, transparent 62%);
+}
+.medal1 {
+  border-width: 1.5px;
+}
+.medal2 {
+  --m1: #ffffff;
+  --m2: #c7cfda;
+  --m3: #6f7987;
+  --glow: rgb(199 207 218 / 0.4);
+}
+.medal3 {
+  --m1: #ffd6b0;
+  --m2: #cd7f32;
+  --m3: #6e3f15;
+  --glow: rgb(205 127 50 / 0.45);
+}
+.medal {
+  flex: none;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #1c1305;
+  font-weight: 700;
+  background: radial-gradient(circle at 32% 28%, var(--m1), var(--m2) 46%, var(--m3) 100%);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--m2) 45%, transparent),
+    0 0 16px -2px var(--glow),
+    inset 0 -2px 3px rgb(0 0 0 / 0.35),
+    inset 0 2px 2px rgb(255 255 255 / 0.55);
+}
+.podiumCount {
+  position: relative;
+  margin-left: auto;
+  font-size: 1.15rem;
+  font-weight: 700;
+  background: linear-gradient(180deg, var(--m1), var(--m2) 58%, var(--m3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---- Top this week (legion/TopThisWeek) ------------------------------------
+   A slim strip under Hot right now: the members whose phrases got the most
+   reactions since Monday, as pills in a row that scrolls, and your own
+   place pinned at the end of it. Opened out, the pills wrap. */
+.week {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--cyphers-primary) 32%, transparent);
+  background:
+    radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, var(--cyphers-primary) 9%, transparent), transparent 60%),
+    color-mix(in srgb, var(--menu-bg-accent2) 90%, transparent);
+}
+.weekHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+.weekTitle {
+  flex: 1 1 15em;
+  min-width: 0;
+  color: var(--cyphers-primary);
+}
+/* the dots and pause, as on the Hot strip: on a phone they drop under the title */
+.weekDots {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.weekRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.weekList {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 2px;
+  list-style: none;
+}
+.weekListAll {
+  flex-wrap: wrap;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.weekChip {
+  flex: none;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  max-width: 17em;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 10%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 3%, transparent);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+.weekRank {
+  font-size: var(--text-tiny);
+  color: var(--font-white-4);
+}
+.weekCount {
+  color: var(--cyphers-primary);
+  font-weight: 700;
+}
+.weekFirst {
+  border-color: color-mix(in srgb, var(--cyphers-primary) 40%, transparent);
+}
+.weekFirst .weekRank {
+  color: var(--cyphers-primary);
+}
+.weekMe {
+  border-color: color-mix(in srgb, var(--cyphers-primary) 62%, transparent);
+  background: color-mix(in srgb, var(--cyphers-primary) 11%, transparent);
+  color: var(--font-white-1);
+}
+.weekPinned {
+  font-weight: 600;
+}
+
+/* ---- from the calculator (Legion) -------------------------------------------
+   In the Publish card's head. (A row's own words open it in the calculator.) */
+.fromCalc {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--cyphers-primary) 55%, transparent);
+  background: color-mix(in srgb, var(--cyphers-primary) 10%, transparent);
+  color: color-mix(in srgb, var(--cyphers-primary) 70%, var(--font-white-1));
+  font: 600 var(--text-tiny) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.fromCalc:hover:not(:disabled),
+.fromCalc:focus-visible {
+  background: color-mix(in srgb, var(--cyphers-primary) 20%, transparent);
+  color: var(--font-white-1);
+}
+.fromCalc:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+
+/* ---- Log your finds, the calm pass ----------
+   Scoped to .log, the Log page's root, so the tabs and chips the other pages
+   share keep their look. Inside it the page is neutral: ink, lines and
+   surfaces lose the green tint, the brand lime becomes a soft white (so the
+   picked tab is a white pill), and the only colour left is each phrase's own
+   cypher, in --c: its card, its spotlight, its row, the Publish button for
+   the cypher picked. The Leaderboard keeps its gold and My Entries its neon. */
+.log {
+  --cyphers-primary: #f1f1ee;
+  --cyphers-primary-bright: #ffffff;
+  --cyphers-primary-dim: #c8c8c4;
+  --cyphers-on-primary: #0a0a0b;
+  --page-base: #09090a;
+  --menu-bg-accent2: rgba(13, 13, 14, 0.92);
+  --ink-1: #f4f4f2;
+  --ink-2: #dcdcd8;
+  --ink-3: #a6a6a2;
+  --ink-4: #8e8e8a;
+  --ink-5: #64645f;
+  --font-white-1: #f4f4f2;
+  --font-white-2: #dcdcd8;
+  --font-white-3: #a6a6a2;
+  --font-white-4: #8e8e8a;
+  --line-lime: rgba(255, 255, 255, 0.08);
+  --line-lime-strong: rgba(255, 255, 255, 0.16);
+  --elev-glow-button: 0 10px 28px -14px rgba(0, 0, 0, 0.9);
+  --elev-focus: 0 0 0 3px rgba(255, 255, 255, 0.18);
+  --glow-text: 0 0 28px rgba(255, 255, 255, 0.07);
+}
+/* a section's head: a big title, a small caption beside it */
+.sectTitle {
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  line-height: 0.95;
+  color: var(--font-white-1);
+  letter-spacing: 0.01em;
+}
+.log .publish {
+  border-color: rgba(255, 255, 255, 0.09);
+  background:
+    radial-gradient(90% 150% at 100% 0%, color-mix(in srgb, var(--c, #fff) 11%, transparent), transparent 60%),
+    linear-gradient(160deg, #121214, #0b0b0c 70%);
+}
+.log .publishTitle {
+  color: var(--font-white-1);
+}
+/* Publish wears the colour of the cypher picked */
+.log .publishGo,
+.log .publishGo:hover {
+  background: var(--c, #f1f1ee);
+  border-color: var(--c, #f1f1ee);
+  color: #09090a;
+  box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--c, #fff) 55%, transparent);
+}
+.log .publishGo:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.log .fromCalc {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--font-white-2);
+}
+.log .fromCalc:hover:not(:disabled),
+.log .fromCalc:focus-visible {
+  background: rgba(255, 255, 255, 0.09);
+}
+/* a card is dark, lit in one corner by its cypher, the number in that colour */
+.log .card {
+  border-color: rgba(255, 255, 255, 0.07);
+  background:
+    radial-gradient(120% 95% at 100% 0%, color-mix(in srgb, var(--c) 20%, transparent), transparent 62%),
+    linear-gradient(165deg, #131315, #0b0b0c);
+}
+.log .spot {
+  border-color: color-mix(in srgb, var(--c) 24%, rgba(255, 255, 255, 0.06));
+  background:
+    radial-gradient(70% 130% at 88% 72%, color-mix(in srgb, var(--c) 17%, transparent), transparent 66%),
+    linear-gradient(120deg, #141416, #0b0b0c 60%);
+}
+.log .eyebrow {
+  color: var(--font-white-3);
+}
+.log .rowOn,
+.log .rowOn:hover {
+  background: color-mix(in srgb, var(--c, #fff) 7%, transparent);
+  box-shadow: inset 3px 0 0 var(--c, #fff);
+}
+.log .chart {
+  background: linear-gradient(180deg, #111113, #0b0b0c);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+/* Top this week counts in the Leaderboard's gold */
+.log .week {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: linear-gradient(165deg, #121214, #0b0b0c);
+}
+.log .weekCount,
+.log .weekFirst .weekRank {
+  color: #ffd166;
+}
+.log .weekFirst {
+  border-color: rgba(255, 209, 102, 0.45);
+}
+.log .weekMe {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* the way back up from far down the chart (PhraseChart.tsx): it stands over the
+   foot of the window for as long as the chart is on it, and takes no room */
+.back {
+  position: sticky;
+  z-index: 20;
+  bottom: 22px;
+  height: 0;
+  /* at the very end of the list it stands under the last line, not on it */
+  margin-top: 44px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.back button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 15px;
+  border-radius: 12px;
+  border: 1px solid rgba(186, 255, 128, 0.45);
+  background: #0c120cf2;
+  box-shadow:
+    0 14px 30px -10px #000,
+    0 0 22px -10px rgba(162, 255, 87, 0.7);
+  color: #e4ffcc;
+  font: 600 13px/1 var(--font-sans);
+  cursor: pointer;
+}
+.back button:hover {
+  border-color: #baff80;
+  background: #16210f;
+}
+@media (max-width: 767px) {
+  /* over the five tabs, at the side the thumb is on */
+  .back {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    justify-content: flex-end;
+    padding-right: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .back button {
+    animation: backIn 0.25s ease-out;
+  }
+  @keyframes backIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+}
+
+/* ---- Save (SavePhrase.tsx): a drawn bookmark, not an emoji; saving says where it went */
+.saveIcon {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+}
+.saveToast {
+  position: fixed;
+  z-index: 80;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 16, 18, 0.96);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.95);
+  color: #f4f4f2;
+  font: 500 var(--text-small) / 1.3 var(--font-sans);
+  animation: saveToastIn 0.22s ease-out;
+}
+.saveToast a {
+  flex: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #f1f1ee;
+  color: #09090a;
+  font-weight: 600;
+  text-decoration: none;
+}
+/* the same for what did not go through: no link in it, and it may take two lines */
+.wrong {
+  width: max-content;
+  padding-right: 16px;
+  border-radius: 16px;
+  color: var(--danger-text);
+}
+@keyframes saveToastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saveToast {
+    animation: none;
+  }
+}
+/* the Saved tab's rows: take one out */
+.unsave {
+  flex: none;
+  padding: 0.2em 0.7em;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: var(--font-white-3);
+  font: inherit;
+  font-size: var(--text-tiny);
+  cursor: pointer;
+}
+.unsave:hover {
+  color: var(--font-white-1);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+/* a number's link to the Index wears its tile's or card's cypher colour: the
+   site-wide `a` rule (globals.css, unlayered) outranks Tailwind's text-inherit */
+.cardValue a,
+.cardValue a:hover,
+.tile a,
+.tile a:hover,
+.spotValue a,
+.spotValue a:hover {
+  color: inherit;
+}
+
+/* ---- hashtags in Sync posts (lib/community/hashtags.ts): plain, in Sync's ice, no value beside them */
+.hashtag,
+.hashtag:hover {
+  color: #7fe7ff;
+  font-weight: 600;
+}
+.hashtag:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hashtagChip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(127, 231, 255, 0.28);
+  background: rgba(127, 231, 255, 0.06);
+  color: #bff3ff;
+  font: 600 var(--text-small) / 1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hashtagChip:hover,
+.hashtagChipOn {
+  border-color: rgba(127, 231, 255, 0.7);
+  background: rgba(127, 231, 255, 0.14);
+  color: #ffffff;
+}
+
+/* ---- the Saved tab's switch (legion/SavedList.tsx): Bookmarks | History | Published */
+.savedSwitch {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+}
+.savedSwitch button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-height:50px;
+  border:1px solid #ffffff30;
+  border-radius:14px;
+  color:#eeeaf5;
+  font:600 15px var(--font-sans);
+  background:linear-gradient(#222327,#16161a);
+  cursor:pointer;
+  transition:color .15s,background .15s,border-color .15s;
+}
+.savedSwitch button:hover {border-color:#ddd1ff80}
+.savedSwitch button[aria-pressed=true] {
+  background:#dac3ff;
+  border-color:#ecdfff;
+  color:#1c1328;
+  box-shadow:0 4px 22px -10px #c9a3ff70;
+}
+@media(max-width:540px) {
+  .savedSwitch {gap:5px}
+  .savedSwitch button {font-size:clamp(10px,3vw,13px);gap:4px;padding:0 2px;border-radius:11px;min-height:44px}
+}
+.savedCount {
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  opacity: 0.65;
+}
+@media (prefers-reduced-motion: reduce) {
+  .savedSwitch button {
+    transition: none;
+  }
+}
+
+/* ---- reactions: hovering one lights its area green, the brand's lime on every page, the Log's calm white
+   palette included; a reaction you gave stays lit the same green */
+.pill:not(:disabled):hover,
+.pillOn,
+.pillOn:hover,
+.log .pillOn,
+.log .pillOn:hover {
+  border-color: rgba(162, 255, 87, 0.6);
+  background: rgba(162, 255, 87, 0.14);
+  color: #e4ffcc;
+  box-shadow: 0 0 14px -4px rgba(162, 255, 87, 0.65);
+}
+.pick:not(:disabled):hover,
+.pickOn,
+.log .pickOn {
+  background: rgba(162, 255, 87, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(162, 255, 87, 0.5);
+  color: #e4ffcc;
+}
+
+/* ---- rails: rows that swipe and slide (rail.ts) ------------------------------
+   The Log's ten sections and Top this week.
+   Fingers swipe; a mouse drags, or presses the ‹ › that sit over an end while
+   there is more that way; the ends fade only where the row goes on (--fl,
+   --fr, set by the hook). */
+.railWrap {
+  position: relative;
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+}
+.rail {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent);
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail > * {
+  flex: none;
+  scroll-snap-align: start;
+}
+.rail[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+/* room for the picked tab's ring, which the scroller would otherwise clip */
+.tabsRail {
+  gap: 6px;
+  padding: 4px;
+  margin: -4px;
+  scroll-padding-inline: 4px;
+}
+.rail.weekListAll {
+  flex-wrap: wrap;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.railBtn {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  translate: 0 -50%;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 16%, transparent);
+  background: color-mix(in srgb, var(--page-base) 80%, #000);
+  color: var(--font-white-1);
+  box-shadow: 0 4px 14px -4px rgb(0 0 0 / 0.8);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+.railBtn:hover,
+.railBtn:focus-visible {
+  border-color: rgba(162, 255, 87, 0.6);
+  background: color-mix(in srgb, rgb(162 255 87) 14%, var(--page-base));
+  color: #e4ffcc;
+  box-shadow: 0 0 14px -4px rgba(162, 255, 87, 0.65);
+}
+.railPrev {
+  left: -8px;
+}
+.railNext {
+  right: -8px;
+}
+@media (hover: none) {
+  .railBtn {
+    display: none;
+  }
+}
+/* Top this week's members slide in, one after another, when it arrives */
+@media (prefers-reduced-motion: no-preference) {
+  .weekChip {
+    animation: weekIn 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(min(var(--i, 0), 12) * 45ms);
+  }
+  @keyframes weekIn {
+    from {
+      opacity: 0;
+      transform: translateX(22px);
+    }
+  }
+}
+
+/* The member library and public Log share the same control geometry. */
+.log .publish {
+  border-radius:20px;
+  border:1px solid #baff8059;
+  background:radial-gradient(ellipse at 0 0,#aaff641d,transparent 62%),linear-gradient(130deg,#141912fa,#0c100dfc);
+  box-shadow:inset 0 1px #dcffbd21,0 8px 34px -20px #a2ff5738;
+  padding:clamp(15px,2vw,24px);
+  gap:15px;
+}
+.log .publish:focus-within {border-color:#bcff88ab}
+.log .publish .publishTitle {font-size:clamp(25px,2.6vw,34px);color:#eaffd7}
+.log .publishFields > input {font-size:16px;min-height:49px;border-color:#c8ff994a;background:#070b08;padding-inline:16px}
+.log .publishFields > input::placeholder {color:#b4beaf}
+.log .publishFields .publishGo {
+  background:#baff80;color:#102107;
+  border-radius:14px;
+  font-weight:700;
+  min-height:46px;
+}
+.log .publishFields .publishGo:disabled {opacity:.72;box-shadow:none}
+.draftSource {margin-left:auto;color:#baff80;font-size:12px}
+.log .chart {background:linear-gradient(130deg,#111415f5,#080a0bf5);border-radius:18px}
+.log .row:hover{background:#ffffff06}
+.log .tabs .tabOn{background:#baff80;color:#10150e;border-color:#baff80;box-shadow:0 0 12px #baff8014}
+@media(max-width:600px) {
+ .log .fromCalc:disabled{display:none}
+ .log .publishFields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ .publishFields > input{grid-column:1/-1;width:100%;min-width:0}
+ .publishFields > div{min-width:0}
+ .publishFields > .publishGo{grid-column:1/-1;min-width:0;padding-inline:13px;white-space:normal}
+ .publishFields > span[aria-label="Value"]{font-size:17px;padding:0}
+}
+.savedHint{display:grid;gap:3px;color:#d9dfe2;font-size:clamp(15px,1.1vw,17px);line-height:1.55;max-width:64ch;text-wrap:pretty}
+.meta .savedHint b{font-size:1.14em;color:#f8f8fc;font-weight:700}

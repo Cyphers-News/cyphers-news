@@ -1,0 +1,410 @@
+/* GIFs (GifPick.tsx): one in a message, the one about to go, and the sheet
+   they are chosen from. */
+
+/* ---- in a post, a comment or a message -------------------------------- */
+.gif {
+  position: relative;
+  display: block;
+  width: 280px;
+  max-width: 100%;
+  margin: 8px 0 0;
+  padding: 0;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  border: 1px solid rgba(162, 255, 87, 0.22);
+  border-radius: 14px;
+  background: #050c07;
+  cursor: pointer;
+}
+.gif:hover {
+  border-color: rgba(162, 255, 87, 0.55);
+}
+.gif:focus-visible,
+.chosen button:focus-visible {
+  outline: 2px solid var(--cyphers-primary);
+  outline-offset: 2px;
+}
+.gif img,
+.chosen img,
+.grid img,
+.rows img,
+.thumb img,
+.theirs canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumb {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  background: #050c07;
+}
+/* one from the GIF search, with its first moment over it while it is at rest */
+.theirs canvas {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.theirs[data-stopped] img {
+  visibility: hidden;
+}
+.theirs[data-stopped] canvas {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theirs:not([data-moving]) img {
+    visibility: hidden;
+  }
+  .theirs:not([data-moving]) canvas {
+    visibility: visible;
+  }
+}
+/* whose it is */
+.theirs small {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: rgba(3, 7, 4, 0.72);
+  color: #f5fcef;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  pointer-events: none;
+}
+.gone {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 40px;
+  padding: 8px;
+  color: var(--font-white-2);
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+}
+/* a play sign while it stands still, two bars while a mouse is over a moving one */
+.gif i {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(3, 7, 4, 0.78);
+  color: #dcffc0;
+  opacity: 0;
+}
+.gif i::before {
+  content: "";
+  width: 9px;
+  height: 11px;
+  border: solid currentColor;
+  border-width: 0 3px;
+}
+.gif[data-stopped] i {
+  opacity: 1;
+}
+.gif[data-stopped] i::before {
+  width: 11px;
+  height: 12px;
+  margin-left: 2px;
+  border: 0;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+@media (hover: hover) {
+  .gif:hover i,
+  .gif:focus-visible i {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gif:not([data-moving]) i {
+    opacity: 1;
+  }
+  .gif:not([data-moving]) i::before {
+    width: 11px;
+    height: 12px;
+    margin-left: 2px;
+    border: 0;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+}
+
+/* ---- the one about to go ----------------------------------------------- */
+.chosen {
+  position: relative;
+  width: 200px;
+  max-width: 100%;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  border: 1px solid rgba(162, 255, 87, 0.4);
+  border-radius: 14px;
+  background: #050c07;
+}
+.chosen button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(3, 7, 4, 0.82);
+  color: #f5fcef;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+/* a finger gets its 44px: the round stays small and this carries its edge outwards */
+.chosen button::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.chosen button:hover:not(:disabled) {
+  background: #142016;
+}
+
+/* ---- the button in a chat ---------------------------------------------- */
+.letters {
+  font-family: var(--font-display, var(--font-bebas));
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+/* ---- the sheet they are chosen from ------------------------------------ */
+.picker {
+  margin: auto;
+  width: min(680px, 100vw - 32px);
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(197, 255, 145, 0.24);
+  border-radius: 22px;
+  background: linear-gradient(160deg, #15210f, #0a0d0b 42%);
+  color: var(--font-white-1);
+  color-scheme: dark;
+  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.75);
+}
+.picker::backdrop {
+  background: rgba(2, 4, 5, 0.72);
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: min(620px, 84dvh);
+  padding: 16px 16px 0;
+}
+.sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sheet h2 {
+  margin: 0;
+  font-family: var(--font-display, var(--font-bebas));
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.sheet header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -6px -6px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--font-white-2);
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sheet header button:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--font-white-1);
+}
+.sheet input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: #060908;
+  color: inherit;
+  font: inherit;
+  /* under 16px an iPhone zooms the page in */
+  font-size: 16px;
+  outline: none;
+}
+.sheet input:focus {
+  border-color: var(--cyphers-primary);
+  box-shadow: 0 0 0 3px rgba(162, 255, 87, 0.18);
+}
+.sheet header button:focus-visible,
+.tabs button:focus-visible,
+.rows button:focus-visible,
+.grid button:focus-visible {
+  outline: 2px solid var(--cyphers-primary);
+  outline-offset: 2px;
+}
+.none {
+  margin: 0;
+  color: var(--font-white-2);
+  font-size: 15px;
+}
+
+/* ---- the GIF search, and ours beside it --------------------------------- */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 13px;
+  background: #060908;
+}
+.tabs button {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--font-white-2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tabs button:hover {
+  color: var(--font-white-1);
+}
+.tabs button[aria-selected="true"] {
+  background: var(--cyphers-primary);
+  color: #071004;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -8px;
+  padding: 4px 8px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(186, 255, 128, 0.3) transparent;
+  scrollbar-width: thin;
+  outline: none; /* it only holds the focus for a moment */
+}
+/* rows that fill the width: each picture takes its share of the row by its shape (--r), so all in a row are of one height and none is cut */
+.rows {
+  --high: 118px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rows::after {
+  content: "";
+  flex: 1000 1 0; /* the last row keeps its height */
+}
+.rows li {
+  flex: var(--r) 1 calc(var(--r) * var(--high));
+  aspect-ratio: var(--r);
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0b140d;
+}
+.rows button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: transparent center / cover;
+  cursor: pointer;
+}
+.rows button:hover,
+.rows button[aria-pressed="true"] {
+  border-color: var(--cyphers-primary);
+}
+.credit {
+  margin: 0 0 max(12px, env(safe-area-inset-bottom));
+  color: var(--font-white-3);
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+}
+.grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  margin: 0 -8px;
+  padding: 4px 8px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-color: rgba(186, 255, 128, 0.3) transparent;
+  scrollbar-width: thin;
+}
+.grid button {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: #050c07;
+  cursor: pointer;
+}
+.grid button:hover,
+.grid button[aria-pressed="true"] {
+  border-color: var(--cyphers-primary);
+  box-shadow: 0 0 18px -4px rgba(162, 255, 87, 0.7);
+}
+
+/* on a phone it comes up from the bottom, under the thumb */
+@media (max-width: 600px) {
+  .picker {
+    width: 100vw;
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+  }
+  .sheet {
+    height: 78dvh;
+  }
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  /* low enough that two fit side by side, whatever their shapes */
+  .rows {
+    --high: 84px;
+  }
+}

@@ -1,0 +1,802 @@
+/*
+ * An open tape (TapePanel.tsx, Trailer.tsx). In the shop its trailer lies on
+ * the open case itself, and the panel has the words: under the case, or
+ * beside it where the shop is a good deal wider than it is high. Without 3D
+ * the television stands at the top of the panel.
+ *
+ * The colours, the glass and a closed tape are store.module.css's. Where a
+ * rule here has to win over one there, the class is written twice, because
+ * the order the two files arrive in is nobody's promise.
+ */
+
+/* ---- how much of the shop it takes ---------------------------------------- */
+
+/* beside the case, which is held up against the whole height */
+.tape.tape[data-open] {
+  width: clamp(24.2rem, 34cqw, 33rem);
+}
+/* beside the wall of covers there is room for the narrow one only */
+[data-flat] .tape.tape[data-open] {
+  width: 24.2rem;
+}
+@media (orientation: portrait), (min-height: 541px) {
+  @container (max-width: 859px) {
+    [data-flat] .tape.tape[data-open] {
+      width: auto;
+      height: 74%;
+      max-height: 74%;
+    }
+  }
+  /* a small shop, but wider than it is high: beside the case all the same, not the sheet a shut tape has there */
+  @container (max-width: 859px) and (not (max-aspect-ratio: 7 / 5)) {
+    :not([data-flat]) > .tape.tape[data-open] {
+      top: 0.9rem;
+      right: 0.9rem;
+      bottom: 0.9rem;
+      left: auto;
+      width: clamp(15rem, 100% - 25rem, 23rem);
+      height: auto;
+      max-height: none;
+      border-radius: 16px;
+    }
+    :not([data-flat]) > .tape .page {
+      margin-bottom: 1px;
+      border-radius: 0 0 15px 15px;
+    }
+  }
+  /* under the case: that is as wide as the shop, or as high as three fifths of it, and the words have the rest */
+  @container (max-aspect-ratio: 7 / 5) {
+    :not([data-flat]) > .tape.tape[data-open] {
+      --case: min(70cqw, 59cqh);
+      top: auto;
+      left: 0.9rem;
+      width: auto;
+      height: calc(100cqh - var(--case) * 1.045 - 0.9rem);
+      max-height: none;
+      animation-name: up;
+    }
+  }
+  @container (max-aspect-ratio: 7 / 5) and (max-width: 859px) {
+    :not([data-flat]) > .tape.tape[data-open] {
+      left: 0;
+      height: calc(100cqh - var(--case) * 1.045);
+    }
+  }
+  /* on a phone the picture goes from edge to edge, and the sides of the case out of sight */
+  @container (max-width: 479px) {
+    :not([data-flat]) > .tape.tape[data-open] {
+      --case: 75.8cqw;
+    }
+  }
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(46px);
+  }
+}
+/* a phone held sideways: what the case can do without */
+@media (orientation: landscape) and (max-height: 540px) {
+  :not([data-flat]) > .tape.tape[data-open] {
+    width: clamp(15rem, 100% - 25rem, 23rem);
+  }
+}
+
+/* ---- the bar --------------------------------------------------------------- */
+
+.bar {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: auto;
+  align-items: center;
+  gap: 0 0.5rem;
+  padding: 0.7rem 1.15rem 0.65rem;
+  outline: none;
+}
+.bar h2 {
+  grid-area: 1 / 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  padding-top: 0.12em;
+  font-size: clamp(1.7rem, 1.2rem + 2.6cqw, 2.3rem);
+  overflow-wrap: anywhere;
+}
+.bar > button {
+  grid-row: 1;
+}
+/* what it is and who brought it, on one line under all of it where there is room */
+.film {
+  grid-area: 2 / 1 / auto / -1;
+  grid-column-end: span 3;
+}
+.film p {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.45rem;
+  margin: 0.15rem 0.9rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  vertical-align: top;
+}
+.film p + p {
+  margin-right: 0;
+  color: var(--ink-3);
+}
+.note {
+  flex: none;
+  padding: 0 1.15rem 0.7rem;
+}
+/* the ⭐ just earned: over the end of a long name for the moment it is there, so nothing moves */
+.bar > span {
+  position: absolute;
+  top: 1rem;
+  right: 7.2rem;
+  padding: 0 0.5rem 0 2.2rem;
+  background: linear-gradient(90deg, transparent, #0d1711 1.6rem, #0d1711 calc(100% - 0.5rem), transparent);
+  line-height: 2rem;
+}
+.bar button {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* ---- the page under it ------------------------------------------------------- */
+
+.page {
+  /* the panel's thin line is outside it */
+  --pad: calc(1.15rem - 1px);
+  /* the foot of the television */
+  --deck: 3.1rem;
+  container: tape / size;
+  /* the words only read out are placed in here, or they would make the whole shop scroll */
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 1px 1px;
+  border-radius: 0 0 15px 15px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--pad) 1.15rem;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--lime) 34%, transparent) transparent;
+  animation: open 0.4s ease-out;
+}
+@keyframes open {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- the television ------------------------------------------------------------- */
+
+.set {
+  position: relative;
+  isolation: isolate;
+  border-radius: 15px;
+  outline: none;
+}
+.set::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(172deg, #1b271e, #0a100c 46%, #060a07);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--lime) 20%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 22px 44px -28px #000;
+}
+.set:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+/* on the open case: exactly over its picture, whose place the stage is told by the shop */
+.tv {
+  position: absolute;
+  z-index: 3;
+  container: tape / inline-size;
+  /* YouTube asks for 200 pixels at the least: a smaller picture borrows from the front of the set */
+  --short: max(0px, 200px - var(--tv-h));
+  left: var(--tv-x);
+  top: calc(var(--tv-y) - var(--short) / 2);
+  width: var(--tv-w);
+  height: calc(var(--tv-h) + var(--short));
+  border-radius: 3px;
+}
+.tv::after {
+  content: none;
+}
+.screen {
+  position: relative;
+  /* what is on it lies in one place, one over the other */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0.5rem 0.5rem 0;
+  /* what is in it goes by the size of the picture, wherever that stands */
+  container-type: inline-size;
+}
+.tv .screen {
+  grid-template-rows: 100%;
+  height: 100%;
+  padding: 0;
+}
+.screen > * {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  /* YouTube asks for no less, also on the smallest phone */
+  min-height: 200px;
+  border: 0;
+  border-radius: 9px;
+  background: #000;
+  box-shadow: 0 0 0 1px #000;
+  animation: warm 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* the case has come on already, line and all, and its snow goes on until the player is there */
+.tv .screen > * {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 3px;
+  box-shadow: none;
+  animation: open 0.25s ease-out;
+}
+.tv .screen > iframe {
+  opacity: 0;
+  transition: opacity 0.45s ease-out 0.15s;
+}
+.tv .screen > iframe[data-here] {
+  opacity: 1;
+}
+.set[data-on] .screen > * {
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 38px -10px color-mix(in srgb, var(--lime) 46%, transparent);
+}
+/* an old set coming on: a bright line that opens into the picture */
+@keyframes warm {
+  0% {
+    transform: scale(0.5, 0.012);
+    filter: brightness(5);
+  }
+  45% {
+    transform: scale(1, 0.018);
+    filter: brightness(4);
+  }
+}
+.still {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.still img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition:
+    transform 0.5s ease-out,
+    filter 0.3s;
+}
+.still::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px),
+    radial-gradient(90% 90% at 50% 50%, transparent 40%, rgba(2, 6, 3, 0.62));
+}
+.still:hover img {
+  transform: scale(1.03);
+  filter: brightness(1.1);
+}
+.still:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.play {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  height: 3.1rem;
+  padding: 0 1.25rem 0 1rem;
+  border-radius: 11px;
+  background: linear-gradient(105deg, #c9ff95, var(--lime) 40%, #7dffb4);
+  box-shadow:
+    0 0 0 5px rgba(4, 9, 5, 0.42),
+    0 0 40px -6px color-mix(in srgb, var(--lime) 75%, transparent);
+  font-size: 1rem;
+  font-weight: 650;
+  white-space: nowrap;
+  color: #071004;
+  transform: translate(-50%, -50%);
+  transition: transform 0.2s;
+}
+.still:hover .play {
+  transform: translate(-50%, -50%) scale(1.04);
+}
+
+.deck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.7rem;
+  min-height: var(--deck);
+  padding: 0.3rem 0.5rem 0.3rem 0.85rem;
+}
+/* the strip of the set under its picture */
+.tv .deck {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  flex-wrap: nowrap;
+  height: max(calc(var(--tv-h) * 0.189 - var(--short) / 2), 2.5rem);
+  min-height: 0;
+  /* clear of the edge of the screen, where the picture goes right up to it */
+  padding: 0 max(0.1rem, 0.75rem - var(--tv-x));
+}
+.name {
+  display: flex;
+  align-items: center;
+  flex: 1 0 auto;
+  gap: 0.55em;
+  min-height: 2.5rem;
+  margin: 0;
+  padding-top: 0.1em;
+  font-family: var(--font-display);
+  font-size: 1.14rem;
+  letter-spacing: 0.07em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+/* the light on its front: lit while it plays */
+.name::before {
+  content: "";
+  width: 0.46rem;
+  height: 0.46rem;
+  margin-top: -0.12em;
+  border-radius: 50%;
+  background: #33423a;
+}
+.set[data-on] .name::before {
+  background: var(--lime);
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--lime) 70%, transparent);
+}
+/* it plays without its sound until somebody asks */
+.loud {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  height: 2.5rem;
+  margin-right: auto;
+  padding: 0 0.95rem 0 0.75rem;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(105deg, #c9ff95, var(--lime) 40%, #7dffb4);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  white-space: nowrap;
+  color: #071004;
+  cursor: pointer;
+}
+.loud:focus-visible {
+  outline: 2px solid var(--ink-1);
+  outline-offset: 2px;
+}
+.keys {
+  display: flex;
+  gap: 0.4rem;
+}
+.keys button {
+  height: 2.5rem;
+  padding: 0 0.8rem;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.86rem;
+}
+/* one line of it on a phone too */
+@container tape (max-width: 22.6rem) {
+  .deck {
+    gap: 0 0.35rem;
+    padding-left: 0.7rem;
+  }
+  .name {
+    gap: 0.45em;
+    font-size: 1.04rem;
+    letter-spacing: 0.04em;
+  }
+  .keys button {
+    padding: 0 0.55rem;
+    font-size: 0.82rem;
+  }
+}
+.tv .keys button {
+  background: rgba(3, 7, 4, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13);
+}
+.tv .keys button:hover {
+  background: rgba(3, 7, 4, 0.72);
+}
+/* a phone: everything on the strip, also with "Sound on" */
+@container tape (max-width: 24rem) {
+  .tv .deck {
+    gap: 0.3rem;
+    padding: 0 max(0.1rem, 0.5rem - var(--tv-x));
+  }
+  .tv .keys {
+    gap: 0.3rem;
+  }
+  .tv .keys button {
+    padding: 0 0.5rem;
+    font-size: 0.8rem;
+  }
+  .tv .loud {
+    padding: 0 0.6rem 0 0.5rem;
+    font-size: 0.8rem;
+  }
+}
+/* the smallest one: its little speaker says it */
+@container tape (max-width: 20.5rem) {
+  .tv .loud {
+    gap: 0;
+    padding: 0 0.75rem;
+    font-size: 0;
+  }
+}
+
+/* ---- no trailer ------------------------------------------------------------------- */
+
+.blank {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5cqw;
+  padding: 0 4cqw;
+}
+.tv .screen > .blank {
+  background: radial-gradient(80% 90% at 50% 50%, rgba(2, 6, 3, 0.62), rgba(2, 6, 3, 0.12));
+}
+.far {
+  position: absolute;
+  z-index: -1;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  max-width: none;
+  object-fit: cover;
+  filter: blur(26px) brightness(0.5);
+}
+.cover {
+  flex: none;
+  max-width: 38cqw;
+  max-height: 42cqw;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 16px 40px -14px #000;
+  transform: rotate(-2.5deg);
+}
+.blank p {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2.4cqw;
+  margin: 0;
+}
+.blank p:only-child {
+  align-items: center;
+}
+.blank b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.7rem, 9cqw, 4.2rem);
+  letter-spacing: 0.02em;
+  line-height: 0.92;
+  color: #f1f6ee;
+  text-shadow:
+    0 0 22px color-mix(in srgb, var(--lime) 55%, transparent),
+    0 2px 0 rgba(0, 0, 0, 0.6);
+}
+.blank a {
+  display: inline-flex;
+  align-items: center;
+  height: 2.6rem;
+  padding: 0 1rem;
+  border-radius: 9px;
+  background: rgba(3, 7, 4, 0.72);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lime) 55%, transparent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-1);
+  text-decoration: none;
+}
+.blank a:hover {
+  color: var(--lime);
+}
+.blank a:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+/* while it plays it stays in view, where there is height enough left to read under it */
+@container tape (min-height: 32rem) and (max-aspect-ratio: 4 / 5) {
+  .set[data-on] {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+  /* the ground it stands on: the words go by behind it */
+  .set[data-on]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(-1 * var(--pad)) -0.4rem;
+    background: #0a130d;
+  }
+  .set[data-on] ~ section {
+    --top: calc(max((100cqw - 1rem) * 0.5625, 200px) + 0.9rem + var(--deck));
+  }
+}
+/* but not while somebody writes on a phone, whose keyboard has half the screen */
+@media (pointer: coarse) {
+  .page:has(form:focus-within, .say:focus-within) .set[data-on] {
+    position: relative;
+  }
+  .page:has(form:focus-within, .say:focus-within) section {
+    --top: 0px;
+  }
+}
+
+/* the title's numbers: store.module.css hides them in any narrow shop, and here there is room */
+.values {
+  margin-top: 1.1rem;
+}
+.tape.tape .values > button {
+  display: block;
+  margin: 0;
+}
+
+/* ---- what to look for, what people say --------------------------------------------------- */
+
+.page section {
+  /* how much of the page the television keeps to itself */
+  --top: 0px;
+  scroll-margin-top: var(--top);
+}
+.page section + section,
+.set + section {
+  margin-top: 1.1rem;
+}
+.page section :is(a, button, [data-line]) {
+  scroll-margin-top: calc(var(--top) + 3.5rem);
+}
+/* with the words over it */
+.page section :is(input, select, textarea) {
+  scroll-margin-top: calc(var(--top) + 5.4rem);
+}
+/* stays at the top while you read its part, so you know where you are and can get to the other */
+.head {
+  position: sticky;
+  z-index: 2;
+  top: var(--top);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 3rem;
+  margin: 0 calc(-1 * var(--pad)) 0.55rem;
+  padding: 0 var(--pad);
+  border-block: 1px solid var(--hair);
+  background: #0a130d;
+}
+.head h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  margin: 0.1em 0 0;
+  outline: none;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink-1);
+}
+.head b {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--lime);
+}
+.head button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.75rem;
+  margin-right: -0.6rem;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.head button b {
+  font-size: 0.82rem;
+}
+.head button svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--lime);
+}
+.head button:hover {
+  color: var(--ink-1);
+  background: rgba(255, 255, 255, 0.05);
+}
+.head button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -3px;
+}
+@container tape (max-width: 20rem) {
+  .head {
+    gap: 0.3rem;
+  }
+  .head h3 {
+    font-size: 1.24rem;
+  }
+  .head b {
+    font-size: 0.82rem;
+  }
+  .head button {
+    gap: 0.25em;
+    margin-right: -0.4rem;
+    padding: 0 0.4rem;
+    font-size: 0.78rem;
+  }
+}
+
+/* no room for it beside the heading on the smallest phone held sideways */
+@container tape (max-width: 17.4rem) {
+  .head button {
+    display: none;
+  }
+}
+
+/* ---- saying something ------------------------------------------------------------------------ */
+
+.say {
+  margin-bottom: 1.1rem;
+}
+
+/* ---- wider, narrower ---------------------------------------------------------------------------- */
+
+/* under the case, in a shop with the width for it: what to look for on the left, what people say on the right */
+@media (orientation: portrait), (min-height: 541px) {
+  @container (min-width: 680px) and (max-aspect-ratio: 7 / 5) {
+    :not([data-flat]) > .tape .page {
+      display: grid;
+      grid-template: "look talk" auto "values talk" auto "foot talk" 1fr / minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 1.5rem;
+      align-content: start;
+    }
+    /* one line of everything over them */
+    :not([data-flat]) > .tape .bar h2 {
+      -webkit-line-clamp: 1;
+    }
+  }
+}
+/* the page is this wide nowhere else, and what is on it goes by the page, not by the shop */
+@container tape (min-width: 660px) {
+  :not([data-flat]) > .tape .look {
+    grid-area: look;
+  }
+  :not([data-flat]) > .tape .talk {
+    grid-area: talk;
+    margin-top: 0;
+  }
+  :not([data-flat]) > .tape .values {
+    grid-area: values;
+  }
+  :not([data-flat]) > .tape .foot {
+    grid-area: foot;
+  }
+  /* both are there to be seen: nothing to jump to */
+  :not([data-flat]) > .tape .head button {
+    display: none;
+  }
+  :not([data-flat]) > .tape .look .head {
+    margin-right: -0.75rem;
+  }
+  :not([data-flat]) > .tape .talk .head {
+    margin-left: -0.75rem;
+    padding-left: 0.75rem;
+  }
+}
+/* without 3D, a sheet wider than it is high: the television on the left, the words beside it */
+@container tape (min-width: 40rem) and (min-aspect-ratio: 1 / 1) {
+  .set:not(.tv) {
+    float: left;
+    width: 25rem;
+    margin: 0 1.3rem 0.9rem 0;
+  }
+  .set:not(.tv) ~ .talk {
+    clear: both;
+  }
+}
+@container (max-width: 859px) {
+  .bar {
+    padding: 0.55rem 1rem 0.5rem;
+  }
+  .page {
+    --pad: calc(1rem - 1px);
+  }
+}
+/* a sheet goes to the bottom of the picture */
+@media (orientation: portrait), (min-height: 541px) {
+  @container (max-width: 859px) {
+    .page {
+      margin-bottom: 0;
+      border-radius: 0;
+    }
+  }
+}
+@media (pointer: coarse) {
+  .bar button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .bar > span {
+    right: 7.4rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .bar {
+    padding: 0.35rem 0.9rem 0.3rem;
+  }
+  .page {
+    --pad: calc(0.9rem - 1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .screen > *,
+  .tape.tape[data-open] {
+    animation: none;
+  }
+  .tv .screen > iframe {
+    transition: none;
+  }
+  .still img,
+  .play {
+    transition: none;
+  }
+}

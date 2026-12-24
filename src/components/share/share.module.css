@@ -1,0 +1,244 @@
+/* ---------- a share card: a match or a Log entry, in a chat or a lodge ---------- */
+.card {
+  --c: #a2ff57;
+  width: min(340px, 100%);
+  padding: 12px 14px 13px;
+  border-radius: 16px 16px 16px 5px;
+  border: 1px solid color-mix(in srgb, var(--c) 42%, transparent);
+  background:
+    radial-gradient(130% 90% at 0% 0%, color-mix(in srgb, var(--c) 14%, transparent), transparent 60%),
+    linear-gradient(165deg, #0e1216, #050607);
+  box-shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.95), 0 0 22px -16px var(--c);
+  text-align: left;
+  white-space: normal;
+}
+.kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em 0.7em;
+  font: 600 10px/1.3 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3, #9aa3ab);
+}
+.cipher {
+  color: var(--c);
+}
+.ok,
+.off,
+.unknown {
+  margin-left: auto;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  font-weight: 500;
+}
+.ok {
+  color: #bfe6ff;
+}
+.off {
+  color: #ff8fa3;
+}
+.unknown {
+  color: var(--ink-4, #6f777e);
+}
+.value {
+  margin: 6px 0 4px;
+  font: 600 2.1rem/1 var(--font-mono);
+  letter-spacing: 0.02em;
+  color: var(--c);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent);
+  overflow-wrap: anywhere;
+}
+.what {
+  margin: 6px 0 4px;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  color: var(--ink-1, #f2f4f5);
+  overflow-wrap: anywhere;
+}
+.phrases {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.phrases li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  min-width: 0;
+}
+.eq {
+  font-family: var(--font-mono);
+  color: var(--c);
+  opacity: 0.8;
+}
+.phrase {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--ink-1, #f2f4f5);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+button.phrase {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--c) 35%, transparent);
+  text-underline-offset: 3px;
+}
+button.phrase:hover,
+button.phrase:focus-visible {
+  color: var(--c);
+  text-decoration-color: var(--c);
+}
+.was {
+  flex: none;
+  font: 500 10px/1 var(--font-mono);
+  color: #ff8fa3;
+}
+.when {
+  margin: 0;
+  font: 500 11px/1.4 var(--font-mono);
+  color: var(--ink-3, #9aa3ab);
+}
+.note {
+  margin: 7px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--ink-2, #c9ced2);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- the send sheet ---------- */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(4px);
+}
+.sheet {
+  position: fixed;
+  z-index: 91;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 20px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-radius: 22px 22px 22px 6px;
+  border: 1px solid var(--line-ctrl, #2a3036);
+  background: linear-gradient(165deg, #0e1216, #040506);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.95);
+}
+.eyebrow {
+  margin: 0;
+  font: 600 11px/1.2 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #a2ff57;
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.pick {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-1, #f2f4f5);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+}
+.pick:hover,
+.pick:focus-visible {
+  background: rgb(255 255 255 / 0.04);
+  border-color: var(--line-soft, #1d2227);
+}
+.pick[aria-pressed="true"] {
+  border-color: color-mix(in srgb, #a2ff57 55%, transparent);
+  background: color-mix(in srgb, #a2ff57 9%, transparent);
+}
+.pickSub {
+  margin-left: auto;
+  flex: none;
+  font: 500 10px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-4, #6f777e);
+}
+.avatar {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #1a1f24;
+  display: grid;
+  place-items: center;
+  font: 600 11px/1 var(--font-mono);
+  color: var(--ink-3, #9aa3ab);
+}
+.include {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 0.85rem;
+  color: var(--ink-2, #c9ced2);
+}
+.include label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim {
+    backdrop-filter: none;
+  }
+}
+
+/* on the calculator's page its own page-wide rules (underlined links, hidden checkboxes, its
+   placeholder colour) reach the sheet: keep the site's look */
+.sheet a:link,
+.sheet a:visited,
+.sheet a:hover {
+  border-bottom: 0;
+}
+.sheet a.goLink:link,
+.sheet a.goLink:visited,
+.sheet a.goLink:hover {
+  color: var(--cyphers-on-primary, #06120a);
+}
+.sheet input[type="checkbox"] {
+  visibility: visible;
+}
+.sheet ::placeholder {
+  color: var(--ink-4, #8fa58a);
+  opacity: 1;
+}

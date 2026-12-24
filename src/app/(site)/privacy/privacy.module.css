@@ -1,0 +1,130 @@
+/* The privacy policy: the short version in a lit card, then
+   one drop-down per topic, an emoji leading every line. */
+
+.short {
+  padding: 18px 20px;
+  border-radius: 18px 18px 18px 6px;
+  border: 1px solid var(--line-lime-strong);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(162, 255, 87, 0.1), transparent 65%),
+    var(--surface-card-flat);
+  box-shadow: var(--elev-card);
+}
+.shortTitle {
+  margin: 0 0 12px;
+  font: 600 11px/1.2 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cyphers-primary);
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.lines li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.lines b {
+  color: var(--ink-1);
+  font-weight: 600;
+}
+.emoji {
+  flex: none;
+  width: 1.5em;
+  text-align: center;
+}
+
+.topic {
+  border-radius: 16px;
+  border: 1px solid var(--line-soft);
+  background: var(--surface-card-flat);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+.topic:hover {
+  border-color: var(--line-ctrl-strong);
+}
+.topic[open] {
+  border-color: var(--line-lime);
+  background: var(--surface-raised);
+}
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 16px;
+}
+.summary::-webkit-details-marker {
+  display: none;
+}
+.summary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cyphers-primary) 70%, transparent);
+  outline-offset: 2px;
+}
+.topicEmoji {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 21px;
+}
+.summaryText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.topicTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+.teaser {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.chev {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform 0.2s ease;
+}
+.topic[open] .chev {
+  transform: rotate(180deg);
+  color: var(--cyphers-primary);
+}
+.topicLines {
+  padding: 4px 18px 18px 20px;
+}
+.link {
+  color: var(--ink-1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link:hover {
+  color: var(--cyphers-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chev,
+  .topic {
+    transition: none;
+  }
+}

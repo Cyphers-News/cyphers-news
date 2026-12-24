@@ -1,0 +1,431 @@
+/* The download pop-up: the file shown as it will save, then Download or
+   Cancel. The glass of the site's other dialogs, lit in the page's colour. */
+
+.dialog {
+  width: min(calc(100vw - 24px), 940px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: inherit;
+  border-radius: 24px 24px 24px 8px;
+  border: 1px solid color-mix(in srgb, var(--c) 38%, transparent);
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--c) 13%, transparent), transparent 60%),
+    linear-gradient(165deg, #0d1511, #040605);
+  box-shadow:
+    0 30px 80px -30px rgba(0, 0, 0, 0.9),
+    0 0 44px -16px color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+.dialog::backdrop {
+  background: rgba(2, 4, 3, 0.74);
+  backdrop-filter: blur(6px);
+}
+
+.dialog[open] {
+  animation: dlIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes dlIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.7rem, 3vw, 2.1rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #f6ffee;
+}
+
+.what {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.x {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.x:hover {
+  color: var(--ink-1);
+  border-color: color-mix(in srgb, var(--c) 60%, transparent);
+}
+
+.body {
+  display: grid;
+  gap: 16px;
+  padding: 14px 18px 18px;
+  align-items: start;
+}
+
+@media (min-width: 760px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 260px;
+  margin: 0;
+  padding: 10px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.025) 75%) 0 0 / 22px 22px,
+    linear-gradient(45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.025) 75%) 11px 11px / 22px 22px,
+    rgba(0, 0, 0, 0.38);
+}
+
+.preview {
+  display: block;
+  max-width: 100%;
+  max-height: min(62dvh, 640px);
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 18px 50px -22px rgba(0, 0, 0, 0.95);
+  transition: opacity 0.2s;
+}
+
+/* a tall page (a reading) fills the stage's width and scrolls */
+.stage[data-tall] {
+  place-items: start center;
+  max-height: min(66dvh, 680px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.stage[data-tall] .preview {
+  width: 100%;
+  max-height: none;
+}
+
+/* on phones the choices and Download sit under the preview: keep a tall page short enough to reach them */
+@media (max-width: 759px) {
+  .stage[data-tall] {
+    max-height: 42dvh;
+  }
+}
+
+/* a text file, shown as its words */
+.textPreview {
+  width: 100%;
+  max-height: min(62dvh, 640px);
+  min-height: 260px;
+  margin: 0;
+  padding: 16px 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  transition: opacity 0.2s;
+}
+
+@media (max-width: 759px) {
+  .textPreview {
+    max-height: 42dvh;
+    min-height: 200px;
+  }
+}
+
+.textPreview[data-busy] {
+  opacity: 0.45;
+}
+
+.preview[data-busy] {
+  opacity: 0.45;
+}
+
+.fileIcon {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 150px;
+  border-radius: 12px 26px 12px 12px;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  color: var(--c);
+}
+
+.making,
+.error {
+  position: absolute;
+  inset: auto 14px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(4, 6, 5, 0.88);
+  font-size: 12.5px;
+  color: var(--ink-1);
+}
+
+.error {
+  color: var(--danger-text);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, var(--c) 30%, transparent);
+  border-top-color: var(--c);
+  animation: dlSpin 0.8s linear infinite;
+}
+
+@keyframes dlSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    background 0.15s;
+}
+
+.pill:hover {
+  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+  color: var(--ink-1);
+}
+
+.pill[aria-checked="true"] {
+  border-color: var(--c);
+  color: #04100a;
+  background: var(--c);
+  box-shadow: 0 0 16px -4px var(--c);
+}
+
+/* what to save: bigger pills sharing the width */
+.kinds {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.kinds .pill {
+  padding: 9px 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-4);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 14px;
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 12.5px;
+}
+
+.facts dt {
+  color: var(--ink-4);
+}
+
+.facts dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  color: var(--ink-1);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cancel,
+.go {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancel {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.cancel:hover {
+  color: var(--ink-1);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.go {
+  border: 0;
+  background: var(--c);
+  color: #04100a;
+  box-shadow: 0 0 22px -6px var(--c);
+}
+
+.go:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.go:disabled {
+  opacity: 0.45;
+  cursor: progress;
+}
+
+.cancel:focus-visible,
+.go:focus-visible,
+.pill:focus-visible,
+.x:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+
+/* the small options a caller adds beside the preview */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--c);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.input {
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--ink-1);
+  font-size: 13px;
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent);
+}
+
+.link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--ink-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open],
+  .spinner {
+    animation: none;
+  }
+}

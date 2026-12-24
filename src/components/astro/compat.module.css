@@ -1,0 +1,255 @@
+/*
+ * Compatibility's effects, kept gentle: hearts drifting up for lovers,
+ * sparkles twinkling for friends, more of them the higher the tier, a slow
+ * heartbeat on the big glyph, and the radar growing out once. Everything is
+ * slow and soft on purpose (nothing flashes or spins), stops for reduced
+ * motion, and is left off the printout.
+ */
+
+.fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* a heart drifting up from the bottom edge */
+.float {
+  position: absolute;
+  bottom: -40px;
+  left: var(--x);
+  font-size: var(--s);
+  line-height: 1;
+  color: var(--c);
+  text-shadow: 0 0 10px var(--c);
+  opacity: 0;
+  animation: floatUp var(--d) linear var(--delay) infinite;
+}
+@keyframes floatUp {
+  0% {
+    transform: translate(0, 0) rotate(-6deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--o);
+  }
+  80% {
+    opacity: calc(var(--o) * 0.55);
+  }
+  100% {
+    transform: translate(var(--drift), -420px) rotate(6deg);
+    opacity: 0;
+  }
+}
+
+/* a sparkle that fades in and out where it is */
+.twinkle {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  font-size: var(--s);
+  line-height: 1;
+  color: var(--c);
+  text-shadow: 0 0 10px var(--c);
+  opacity: 0;
+  animation: twinkle var(--d) ease-in-out var(--delay) infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.6) translateY(0);
+  }
+  50% {
+    opacity: var(--o);
+    transform: scale(1) translateY(-10px);
+  }
+}
+
+/* the big glyph: a slow double beat (lovers) or a gentle bob (friends) */
+.beat {
+  display: inline-block;
+  animation: beat 2.2s ease-in-out infinite;
+}
+@keyframes beat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.07);
+  }
+  28% {
+    transform: scale(1.03);
+  }
+}
+.bob {
+  display: inline-block;
+  animation: bob 4.5s ease-in-out infinite;
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* the top tier: a soft gold halo that breathes */
+.halo {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 212, 71, 0.45);
+  animation: halo 4s ease-in-out infinite;
+}
+@keyframes halo {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 212, 71, 0.35),
+      0 0 18px -10px rgba(255, 212, 71, 0.5);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 212, 71, 0.6),
+      0 0 30px -10px rgba(255, 212, 71, 0.65);
+  }
+}
+
+/* the radar's shape grows out from the middle, once */
+.grow {
+  transform-box: view-box;
+  animation: grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes grow {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* the mode choice: two big cards */
+.choice {
+  --c: #ff8fc8;
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px 22px 22px 6px;
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--c) 18%, transparent), transparent 60%),
+    linear-gradient(165deg, #0d1511, #040605);
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+.choice:hover,
+.choice:focus-visible {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--c) 65%, transparent);
+  box-shadow: 0 18px 40px -24px color-mix(in srgb, var(--c) 70%, transparent);
+}
+
+/* the share dialog */
+.dialog {
+  width: min(calc(100vw - 24px), 1000px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: inherit;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--c) 14%, transparent), transparent 60%),
+    linear-gradient(165deg, #0c1410, #040605);
+  box-shadow:
+    0 30px 80px -30px rgba(0, 0, 0, 0.9),
+    0 0 40px -20px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.dialog::backdrop {
+  background: rgba(2, 4, 3, 0.72);
+  backdrop-filter: blur(6px);
+}
+.dialog[open] {
+  animation: dialogIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.preview {
+  display: block;
+  max-width: 100%;
+  max-height: min(64dvh, 720px);
+  width: auto;
+  height: auto;
+  border-radius: 14px;
+}
+.go {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 45%, white), var(--c));
+  box-shadow: 0 0 18px -4px var(--c);
+  transition: transform 0.2s ease;
+}
+.go:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+/* the lovers / friends switch */
+.switch {
+  --c: #ff8fc8;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.switch[aria-pressed="true"] {
+  color: #06100a;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 42%, white), var(--c));
+  box-shadow: 0 0 22px -6px var(--c);
+}
+.switch[aria-pressed="false"]:hover {
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  color: var(--c);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation: none;
+  }
+  .float,
+  .twinkle {
+    display: none;
+  }
+  .beat,
+  .bob,
+  .halo,
+  .grow {
+    animation: none;
+  }
+}
+
+@media print {
+  .fx,
+  .halo,
+  .dialog {
+    display: none !important;
+  }
+}

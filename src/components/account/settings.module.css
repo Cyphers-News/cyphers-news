@@ -1,0 +1,1011 @@
+/*
+ * Settings (SettingsView.tsx): a deck of lit section
+ * tiles down the left (a row to swipe on a phone) and one big stage that
+ * shows the section picked, each in its own two lights (--a, --b). Tiles
+ * and stage carry a glow that follows the pointer (--mx, --my) and a shine
+ * that sweeps across on hover, as the astrology cards do.
+ */
+
+.layout {
+  display: grid;
+  gap: 18px;
+}
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: 252px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* ---- the deck of section tiles ------------------------------------------- */
+
+.deck {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 900px) {
+  .deck {
+    position: sticky;
+    top: 84px;
+  }
+}
+@media (max-width: 899px) {
+  .deck {
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 2px 2px 6px;
+    margin: 0 -2px;
+  }
+  .deck::-webkit-scrollbar {
+    display: none;
+  }
+  .deck > * {
+    scroll-snap-align: start;
+    flex: none;
+  }
+}
+
+.tile {
+  --a: #a2ff57;
+  --b: #a2ff57;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px 11px 11px;
+  box-sizing: border-box;
+  border-radius: 16px 16px 16px 5px;
+  border: 1px solid color-mix(in srgb, var(--a) 16%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--a) 9%, transparent), transparent 60%),
+    linear-gradient(165deg, #0c130f, #050806);
+  color: var(--ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.3s ease,
+    box-shadow 0.35s ease,
+    color 0.25s ease;
+}
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(160px circle at var(--mx, 30%) var(--my, 50%), color-mix(in srgb, var(--b) 20%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.12) 50%, transparent 65%);
+  transform: translateX(-130%);
+  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.tile:hover {
+  transform: translateX(3px);
+  border-color: color-mix(in srgb, var(--a) 45%, transparent);
+  color: var(--ink-1);
+}
+.tile:hover::before {
+  opacity: 1;
+}
+.tile:hover::after {
+  transform: translateX(130%);
+}
+.tile:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--a) 80%, transparent);
+  outline-offset: 2px;
+}
+.tile[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--a) 62%, transparent);
+  background:
+    radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--a) 22%, transparent), transparent 62%),
+    radial-gradient(120% 140% at 100% 100%, color-mix(in srgb, var(--b) 12%, transparent), transparent 60%),
+    linear-gradient(165deg, #0e1812, #050806);
+  box-shadow:
+    0 14px 30px -20px color-mix(in srgb, var(--a) 80%, transparent),
+    inset 0 0 18px -12px color-mix(in srgb, var(--a) 90%, transparent);
+  color: var(--ink-1);
+}
+@media (max-width: 899px) {
+  .tile {
+    width: auto;
+    min-width: 148px;
+    padding: 9px 14px 9px 9px;
+  }
+  .tile:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.tileIcon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--a) 28%, transparent);
+  background: color-mix(in srgb, var(--a) 10%, transparent);
+  color: var(--a);
+  transition:
+    box-shadow 0.3s ease,
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tile:hover .tileIcon,
+.tile[aria-selected="true"] .tileIcon {
+  box-shadow: 0 0 16px -4px color-mix(in srgb, var(--a) 70%, transparent);
+  transform: rotate(-6deg);
+}
+.tileIcon svg {
+  width: 18px;
+  height: 18px;
+}
+.tileText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.tileName {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tileHint {
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 899px) {
+  .tileHint {
+    display: none;
+  }
+}
+
+/* ---- the stage: the section picked --------------------------------------- */
+
+.stage {
+  --a: #a2ff57;
+  --b: #a2ff57;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 16px 18px 18px;
+  box-sizing: border-box;
+  border-radius: 22px 22px 22px 7px;
+  border: 1px solid color-mix(in srgb, var(--a) 26%, transparent);
+  background:
+    radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--a) 16%, transparent), transparent 60%),
+    radial-gradient(90% 80% at 100% 100%, color-mix(in srgb, var(--b) 12%, transparent), transparent 62%),
+    linear-gradient(165deg, #0d1511, #040605);
+  box-shadow: 0 24px 60px -36px rgba(0, 0, 0, 0.95);
+  animation: stageIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(420px circle at var(--mx, 70%) var(--my, 0%), color-mix(in srgb, var(--b) 12%, transparent), transparent 70%);
+  pointer-events: none;
+}
+@keyframes stageIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+}
+@media (max-width: 599px) {
+  .stage {
+    padding: 14px 12px 16px;
+  }
+}
+
+/* the section's drawing, big and faint in the corner */
+.mark {
+  position: absolute;
+  right: -28px;
+  bottom: -34px;
+  z-index: -1;
+  width: 230px;
+  height: 230px;
+  color: var(--a);
+  opacity: 0.07;
+  transform: rotate(-10deg);
+  pointer-events: none;
+}
+
+/* the section's name and one short line beside it, all the header there is */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.75rem, 2.6vw, 2.2rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  background: linear-gradient(90deg, var(--ink-1) 0%, var(--ink-1) 35%, var(--a) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.lede {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+.blocks {
+  margin-top: 12px;
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 1100px) {
+  .blocks2 {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 18px 18px 18px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.blockTitle {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 10px/1 var(--font-roboto-mono), "Roboto Mono", monospace;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.blockTitle::before {
+  content: "◆";
+  font-size: 9px;
+  color: var(--a);
+}
+.blockText {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.blockText a {
+  color: var(--a);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--a) 45%, transparent);
+}
+.blockText a:hover {
+  color: var(--a);
+  text-decoration-color: var(--a);
+}
+
+/* a link that goes somewhere: a full-width row with an arrow that slides */
+.go {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--a) 18%, transparent);
+  background: color-mix(in srgb, var(--a) 5%, transparent);
+  font-size: 13.5px;
+  color: var(--ink-1) !important;
+  text-decoration: none !important;
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.go::after {
+  content: "›";
+  margin-left: auto;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--a);
+  transition: transform 0.25s ease;
+}
+.go:hover {
+  border-color: color-mix(in srgb, var(--a) 50%, transparent);
+  background: color-mix(in srgb, var(--a) 10%, transparent);
+  box-shadow: 0 10px 24px -18px color-mix(in srgb, var(--a) 90%, transparent);
+}
+.go:hover::after {
+  transform: translateX(4px);
+}
+
+/* ---- small parts of the sections ----------------------------------------- */
+
+.small {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.small a {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.small a:hover {
+  color: var(--a);
+}
+
+/* one line of where things stand, with a lit dot */
+.status {
+  margin: 12px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+.block .status {
+  margin: 0;
+  font-size: 13.5px;
+}
+.statusDot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--a);
+  box-shadow: 0 0 12px var(--a);
+}
+.statusDot[data-state="off"],
+.statusDot[data-state="paused"] {
+  background: var(--ink-4);
+  box-shadow: none;
+}
+.statusDot[data-state="error"],
+.statusDot[data-state="toolarge"] {
+  background: var(--danger-2);
+  box-shadow: 0 0 10px var(--danger-2);
+}
+.statusDot[data-state="saving"],
+.statusDot[data-state="loading"] {
+  animation: dotPulse 1s ease-in-out infinite;
+}
+@keyframes dotPulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.statusNum {
+  font: 500 11px/1 var(--font-roboto-mono), "Roboto Mono", monospace;
+  color: var(--ink-3);
+}
+
+/* what you get: a tick per line, lit when it is yours */
+.checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.checks li {
+  display: flex;
+  gap: 9px;
+}
+.checks li::before {
+  content: "✓";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 10px;
+  color: var(--ink-4);
+}
+.checks[data-on] {
+  color: var(--ink-1);
+}
+.checks[data-on] li::before {
+  border-color: color-mix(in srgb, var(--a) 60%, transparent);
+  background: color-mix(in srgb, var(--a) 14%, transparent);
+  color: var(--a);
+}
+
+/* Privacy's "Where your stuff is kept": the policy's short version, an emoji leading each plain line (lib/privacy-short.ts) */
+.keptList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.keptList li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.keptList b {
+  color: var(--ink-1);
+  font-weight: 600;
+}
+.keptEmoji {
+  flex: none;
+  width: 1.4em;
+  text-align: center;
+}
+/* Privacy's friend requests, bigger than the switches under it, so it is easy to see and press */
+.bigField {
+  gap: 12px;
+  padding-bottom: 4px;
+}
+.bigFieldName {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+.bigPills {
+  gap: 8px;
+}
+.pill.bigPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  font-size: 15px;
+}
+@media (max-width: 520px) {
+  .bigPills {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .pill.bigPill {
+    justify-content: center;
+    padding: 12px 10px;
+  }
+}
+/* a field whose choices sit on its name's line (wrapping under it when narrow); doubled so it beats .field below */
+.field.fieldInline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+}
+
+/* the privacy switches */
+.saved {
+  margin-left: auto;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  font-size: 11px;
+  color: var(--a);
+}
+.saved[data-tone="bad"] {
+  color: var(--danger-text);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fieldName {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pill {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--ink-2);
+  font: 500 12.5px/1 var(--font-montserrat), "Montserrat", Arial, sans-serif;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.pill:hover {
+  border-color: color-mix(in srgb, var(--a) 45%, transparent);
+  color: var(--ink-1);
+}
+.pill[aria-checked="true"] {
+  border-color: var(--ok-2);
+  background: color-mix(in srgb, var(--ok-4) 30%, transparent);
+  color: var(--ink-1);
+  box-shadow: 0 0 16px -6px var(--ok-1);
+}
+.switches {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.switches li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.switchRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.switchText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.switchName {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+.switchHint {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+/* off is red, on is green (16 Dec 2026), each with its word beside it */
+.switchState {
+  flex: none;
+  font: 600 10.5px/1 var(--font-roboto-mono), "Roboto Mono", monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--danger-text);
+}
+.switchRow[aria-checked="true"] .switchState {
+  color: var(--ok-text);
+}
+.switch {
+  flex: none;
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--danger-2) 60%, transparent);
+  background: var(--danger-bg);
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--danger-2);
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.25s ease;
+}
+.switchRow[aria-checked="true"] .switch {
+  border-color: var(--ok-2);
+  background: color-mix(in srgb, var(--ok-4) 55%, transparent);
+  box-shadow: 0 0 16px -6px var(--ok-1);
+}
+.switchRow[aria-checked="true"] .knob {
+  transform: translateX(18px);
+  background: var(--ok-text);
+}
+
+/* The privacy switches as tiles: the whole tile is the switch, tinted green
+   when on and red when off, two or more to a row where there is room. */
+.flagGrid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+.flagGrid li {
+  display: flex;
+}
+.flagTile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 3px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--danger-2) 26%, transparent);
+  background: color-mix(in srgb, var(--danger-3) 9%, transparent);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+/* name, On/Off and the switch on one line, the hint under them */
+.flagTile .switchText {
+  display: contents;
+}
+.flagTile .switchName {
+  grid-column: 1;
+  grid-row: 1;
+}
+.flagTile .switchState {
+  grid-column: 2;
+  grid-row: 1;
+}
+.flagTile .switch {
+  grid-column: 3;
+  grid-row: 1;
+}
+.flagTile .switchHint {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.flagTile:hover {
+  border-color: color-mix(in srgb, var(--danger-2) 55%, transparent);
+  background: color-mix(in srgb, var(--danger-3) 15%, transparent);
+}
+.flagTile[aria-checked="true"] {
+  border-color: color-mix(in srgb, var(--ok-2) 30%, transparent);
+  background: color-mix(in srgb, var(--ok-4) 16%, transparent);
+}
+.flagTile[aria-checked="true"]:hover {
+  border-color: color-mix(in srgb, var(--ok-2) 60%, transparent);
+  background: color-mix(in srgb, var(--ok-4) 26%, transparent);
+}
+/* A starterpack's tile wears the pack's own light, on or off; only its switch
+   (and the On/Off word beside it) is green or red. Off is the
+   same light, dimmer. */
+.flagTile[data-tint] {
+  border-color: color-mix(in srgb, var(--tint) 22%, transparent);
+  background: color-mix(in srgb, var(--tint) 5%, transparent);
+}
+.flagTile[data-tint]:hover {
+  border-color: color-mix(in srgb, var(--tint) 50%, transparent);
+  background: color-mix(in srgb, var(--tint) 10%, transparent);
+}
+.flagTile[data-tint][aria-checked="true"] {
+  border-color: color-mix(in srgb, var(--tint) 48%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tint) 16%, transparent), transparent 70%),
+    color-mix(in srgb, var(--tint) 6%, transparent);
+  box-shadow: 0 0 22px -14px var(--tint);
+}
+.flagTile[data-tint][aria-checked="true"]:hover {
+  border-color: color-mix(in srgb, var(--tint) 70%, transparent);
+}
+.flagTile[data-tint] .switchName {
+  color: color-mix(in srgb, var(--tint) 55%, var(--ink-2));
+}
+.flagTile[data-tint][aria-checked="true"] .switchName {
+  color: var(--tint);
+}
+.fieldRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.allBtns {
+  display: flex;
+  gap: 6px;
+}
+.allBtn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid;
+  font: 600 11.5px/1 var(--font-montserrat), "Montserrat", Arial, sans-serif;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    opacity 0.2s ease;
+}
+.allBtn[data-tone="on"] {
+  color: var(--ok-text);
+  border-color: color-mix(in srgb, var(--ok-2) 45%, transparent);
+  background: color-mix(in srgb, var(--ok-4) 18%, transparent);
+}
+.allBtn[data-tone="on"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ok-4) 34%, transparent);
+}
+.allBtn[data-tone="off"] {
+  color: var(--danger-text);
+  border-color: color-mix(in srgb, var(--danger-2) 45%, transparent);
+  background: var(--danger-bg);
+}
+.allBtn[data-tone="off"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger-3) 30%, transparent);
+}
+.allBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.switchRow:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--a) 80%, transparent);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* the red tile: Delete account */
+.tile[data-danger] .tileName {
+  color: color-mix(in srgb, var(--a) 70%, var(--ink-1));
+}
+
+/* ---- cursor size --------------------------------------------------------- */
+
+.cursorRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.cursorTile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 132px;
+  padding: 14px 8px 12px;
+  border-radius: 16px 16px 16px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.cursorTile:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--a) 40%, transparent);
+}
+.cursorTile[aria-checked="true"] {
+  border-color: color-mix(in srgb, var(--a) 70%, transparent);
+  background: color-mix(in srgb, var(--a) 9%, transparent);
+  box-shadow: 0 0 26px -10px color-mix(in srgb, var(--a) 80%, transparent);
+  color: var(--ink-1);
+}
+.cursorTile:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--a) 80%, transparent);
+  outline-offset: 2px;
+}
+.cursorShow {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+}
+.cursorShow svg {
+  display: block;
+}
+.cursorName {
+  font-size: 13px;
+  font-weight: 600;
+}
+.cursorPx {
+  font: 500 10px/1 var(--font-roboto-mono), "Roboto Mono", monospace;
+  letter-spacing: 0.12em;
+  color: var(--ink-3);
+}
+
+/* ---- deleting the account: three calm steps ------------------------------ */
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.stepNo {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font: 500 11px/1 var(--font-roboto-mono), "Roboto Mono", monospace;
+}
+.step[data-state="now"] {
+  border-color: color-mix(in srgb, var(--a) 55%, transparent);
+  background: color-mix(in srgb, var(--a) 9%, transparent);
+  color: var(--ink-1);
+}
+.step[data-state="now"] .stepNo {
+  border-color: var(--a);
+  color: var(--a);
+  box-shadow: 0 0 10px -2px var(--a);
+}
+.step[data-state="done"] {
+  color: var(--ink-2);
+}
+.step[data-state="done"] .stepNo {
+  border-color: color-mix(in srgb, #a2ff57 60%, transparent);
+  color: #a2ff57;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chips li {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+/* the calm way on: silver, never red, until the last step */
+.next {
+  text-decoration: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--a) 45%, transparent);
+  background: color-mix(in srgb, var(--a) 10%, transparent);
+  color: var(--ink-1);
+  font: 600 13px/1 var(--font-montserrat), "Montserrat", Arial, sans-serif;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.next:hover:not(:disabled) {
+  color: var(--ink-1);
+  background: color-mix(in srgb, var(--a) 18%, transparent);
+  box-shadow: 0 0 20px -8px color-mix(in srgb, var(--a) 80%, transparent);
+}
+.next:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.quiet {
+  text-decoration: none !important;
+  padding: 10px 6px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: 500 13px/1 var(--font-montserrat), "Montserrat", Arial, sans-serif;
+  cursor: pointer;
+}
+.quiet:hover {
+  color: var(--ink-1);
+}
+
+/* the last step only: a red edge, so it is plain this one is for real */
+.final {
+  border-color: color-mix(in srgb, var(--danger-2) 40%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--danger-2) 9%, transparent), transparent 60%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .tile::after,
+  .tileIcon,
+  .cursorTile,
+  .pill,
+  .switch,
+  .knob,
+  .flagTile,
+  .allBtn,
+  .go,
+  .go::after {
+    transition: none;
+  }
+  .stage {
+    animation: none;
+  }
+}
+
+/* Account: the sign-in, one line each, the name in grey and the value in white (member ID in mono) */
+.rows {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rows > div {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 13px;
+}
+.rows > div:first-child {
+  border-top: 0;
+}
+.rows dt {
+  color: var(--ink-3);
+}
+.rows dd {
+  margin: 0;
+  color: var(--ink-1);
+  overflow-wrap: anywhere;
+}
+.rows dd[data-mono] {
+  font-family: var(--font-roboto-mono), "Roboto Mono", monospace;
+  font-size: 12px;
+}

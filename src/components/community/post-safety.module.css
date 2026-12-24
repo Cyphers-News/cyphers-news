@@ -1,0 +1,65 @@
+button.flag {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #959f99;
+  background: transparent;
+  cursor: pointer;
+  transition: color 150ms, background-color 150ms;
+}
+button.flag:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: #ffacc0;
+  background-color: #ffacc014;
+}
+button.flag:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+.anchor {
+  position: relative;
+  flex: none;
+}
+.dropdown {
+  position: absolute;
+  z-index: 10;
+  inset-inline-end: 0;
+  top: 100%;
+  width: 176px;
+  padding: 5px;
+  background: #101314;
+  border: 1px solid #ffffff26;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px #0009;
+}
+.dropdown button[type="button"], button.show {
+  display: block;
+  width: 100%;
+  text-align: start;
+  font: 500 13px/1.4 var(--font-sans);
+  padding: 10px 12px;
+  min-height: 42px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #edf1ed;
+  cursor: pointer;
+}
+.dropdown button:last-child, button.show {
+  color: #bec9bf;
+}
+.dropdown button[type="button"]:is(:hover, :focus-visible), button.show:hover {
+  background: #ffffff0f;
+  color: #ffacc0;
+}
+.quoted > .anchor {
+  width: fit-content;
+  margin-inline-start: auto;
+}
+.quoted:has(.dropdown) {
+  min-height: 190px;
+}

@@ -1,0 +1,254 @@
+{
+  "n": 67,
+  "kind": "number",
+  "words": "Sixty-seven",
+  "tagline": "sample entry, a prime number",
+  "factors": "prime",
+  "divisorCount": "2",
+  "digitRoot": "67 → 13 → 4",
+  "roman": "LXVII",
+  "binary": "1000011",
+  "coprimes": "66",
+  "divisors": [
+    1,
+    67
+  ],
+  "facts": [
+    {
+      "label": "PRIME",
+      "head": "67",
+      "text": "Divides by 1 and itself only."
+    },
+    {
+      "label": "NEIGHBOURS",
+      "head": "66 · 68",
+      "text": "The numbers either side."
+    }
+  ],
+  "callouts": [
+    {
+      "title": "WATER = 67",
+      "text": "In Ordinal, where A is 1 and Z is 26."
+    }
+  ],
+  "breakdowns": [
+    {
+      "phrase": "Water",
+      "cipher": "EO"
+    },
+    {
+      "phrase": "Honey",
+      "cipher": "EO"
+    },
+    {
+      "phrase": "Sunset",
+      "cipher": "BAD"
+    }
+  ],
+  "seeAlso": [
+    {
+      "n": 33,
+      "text": "the other sample number"
+    },
+    {
+      "n": 68,
+      "text": "has no entry in this sample, so it is not a link"
+    }
+  ],
+  "topMatches": [
+    {
+      "phrase": "Water",
+      "ciphers": [
+        "EO"
+      ]
+    },
+    {
+      "phrase": "Honey",
+      "ciphers": [
+        "EO"
+      ]
+    },
+    {
+      "phrase": "Sunset",
+      "ciphers": [
+        "BAD"
+      ]
+    },
+    {
+      "phrase": "Snow",
+      "ciphers": [
+        "BAD"
+      ]
+    },
+    {
+      "phrase": "Forest",
+      "ciphers": [
+        "CX"
+      ]
+    },
+    {
+      "phrase": "Flower",
+      "ciphers": [
+        "EQ"
+      ]
+    }
+  ],
+  "keyDecodes": [
+    {
+      "topic": "NATURE",
+      "phrase": "Water",
+      "cipher": "EO"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Honey",
+      "cipher": "EO"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Sunset",
+      "cipher": "BAD"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Snow",
+      "cipher": "BAD"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Forest",
+      "cipher": "CX"
+    },
+    {
+      "topic": "NATURE",
+      "phrase": "Flower",
+      "cipher": "EQ"
+    },
+    {
+      "topic": "AT HOME",
+      "phrase": "Supper",
+      "cipher": "RO"
+    },
+    {
+      "topic": "AT HOME",
+      "phrase": "Fresh bread",
+      "cipher": "RSR"
+    },
+    {
+      "topic": "AT HOME",
+      "phrase": "Soup",
+      "cipher": "IN"
+    },
+    {
+      "topic": "AT HOME",
+      "phrase": "Paper",
+      "cipher": "IN"
+    },
+    {
+      "topic": "EVERYDAY",
+      "phrase": "Quiet evening",
+      "cipher": "RD"
+    },
+    {
+      "topic": "EVERYDAY",
+      "phrase": "Bridge",
+      "cipher": "QW"
+    },
+    {
+      "topic": "EVERYDAY",
+      "phrase": "Market",
+      "cipher": "QW"
+    },
+    {
+      "topic": "EVERYDAY",
+      "phrase": "Friend",
+      "cipher": "QW"
+    }
+  ],
+  "bands": [
+    {
+      "band": "Base",
+      "ciphers": [
+        {
+          "cipher": "EO",
+          "phrases": [
+            "Water",
+            "Honey"
+          ]
+        },
+        {
+          "cipher": "RO",
+          "phrases": [
+            "Supper"
+          ]
+        },
+        {
+          "cipher": "RD",
+          "phrases": [
+            "Quiet evening"
+          ]
+        }
+      ]
+    },
+    {
+      "band": "Occult",
+      "ciphers": [
+        {
+          "cipher": "IN",
+          "phrases": [
+            "Soup",
+            "Paper"
+          ]
+        }
+      ]
+    },
+    {
+      "band": "CCRU",
+      "ciphers": [
+        {
+          "cipher": "BAD",
+          "phrases": [
+            "Sunset",
+            "Snow"
+          ]
+        },
+        {
+          "cipher": "QW",
+          "phrases": [
+            "Bridge",
+            "Market",
+            "Friend"
+          ]
+        }
+      ]
+    },
+    {
+      "band": "Modern",
+      "ciphers": [
+        {
+          "cipher": "RSR",
+          "phrases": [
+            "Fresh bread"
+          ]
+        }
+      ]
+    },
+    {
+      "band": "Thelemic",
+      "ciphers": [
+        {
+          "cipher": "EQ",
+          "phrases": [
+            "Flower"
+          ]
+        },
+        {
+          "cipher": "CX",
+          "phrases": [
+            "Forest"
+          ]
+        }
+      ]
+    }
+  ]
+}

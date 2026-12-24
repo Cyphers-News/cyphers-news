@@ -1,0 +1,783 @@
+/*
+ * The Almanac reader: the site's panels and the News chart's gloss on the
+ * search and the topic pills. Every colour is a mix of the chrome variables
+ * and the brand green.
+ */
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.7em 1.1em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 12%, transparent);
+  background: color-mix(in srgb, var(--page-base) 70%, var(--menu-bg-accent2));
+  color: var(--font-white-3);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.search:focus-within {
+  border-color: color-mix(in srgb, var(--cyphers-primary) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyphers-primary) 16%, transparent);
+  color: var(--font-white-2);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--font-white-1);
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-value);
+}
+.search input::-webkit-outer-spin-button,
+.search input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.go {
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--cyphers-primary);
+  background: var(--cyphers-primary);
+  color: var(--page-base);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 600;
+  padding: 0.45em 1em;
+  cursor: pointer;
+}
+.go:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---- topic pills ---------------------------------------------------- */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.45em 0.95em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 10%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 4%, transparent);
+  color: var(--font-white-2);
+  font: inherit;
+  font-size: var(--text-tiny);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+.tab:hover {
+  background: color-mix(in srgb, var(--font-white-1) 9%, transparent);
+  border-color: color-mix(in srgb, var(--font-white-1) 18%, transparent);
+  color: var(--font-white-1);
+}
+.tabOn,
+.tabOn:hover {
+  background: var(--cyphers-primary);
+  border-color: var(--cyphers-primary);
+  color: var(--page-base);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--cyphers-primary) 18%, transparent),
+    0 8px 24px -10px color-mix(in srgb, var(--cyphers-primary) 80%, transparent);
+}
+.tabN {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* ---- number grids --------------------------------------------------- */
+.big {
+  font-family: var(--font-mono);
+  font-size: clamp(3rem, 12vw, 5.5rem);
+  line-height: 0.95;
+  color: var(--cyphers-primary);
+  text-shadow: 0 0 28px color-mix(in srgb, var(--cyphers-primary) 45%, transparent);
+  letter-spacing: -0.02em;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr));
+  gap: 0.6em 1.2em;
+}
+.stat b {
+  display: block;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: var(--text-note);
+  color: var(--font-white-1);
+  overflow-wrap: anywhere;
+}
+.phrases {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
+  gap: 0.25em 1.2em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.phrase {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  padding: 0.3em 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--font-white-1) 6%, transparent);
+  font-size: var(--text-small);
+  color: var(--font-white-1);
+}
+.code {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  letter-spacing: 0.04em;
+  color: var(--font-white-3);
+}
+.topic:target,
+.topicLit {
+  outline: 1px solid color-mix(in srgb, var(--cyphers-primary) 55%, transparent);
+  outline-offset: 6px;
+  box-shadow: 0 0 24px -8px color-mix(in srgb, var(--cyphers-primary) 60%, transparent);
+}
+.cipherBlock {
+  break-inside: avoid;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  display: inline-block;
+  padding: 0.2em 0.6em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 9%, transparent);
+  background: color-mix(in srgb, var(--font-white-1) 4%, transparent);
+  color: var(--font-white-1);
+  font-size: var(--text-tiny);
+  line-height: 1.3;
+}
+.anchors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.2em;
+  font-size: var(--text-small);
+}
+.anchors a {
+  color: var(--font-white-2);
+  text-decoration: none;
+}
+.anchors a:hover {
+  color: var(--cyphers-primary);
+}
+
+/* ---- picks (Pick.tsx): tick a few decodes, send them to the calculator together ---- */
+.pick {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45em;
+  min-width: 0;
+}
+.pickBox {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  margin: 0;
+  accent-color: var(--cyphers-primary);
+  cursor: pointer;
+  transform: translateY(0.1em);
+}
+.pickText {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pickText:hover,
+.pickText:focus-visible {
+  color: var(--cyphers-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pickBar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  max-width: min(640px, 100%);
+  padding: 0.55em 0.6em 0.55em 1.1em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--cyphers-primary) 40%, transparent);
+  background: color-mix(in srgb, var(--menu-bg-accent2) 92%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.9);
+  font-size: var(--text-small);
+  color: var(--font-white-1);
+}
+.pickClear {
+  flex: none;
+  padding: 0.3em 0.7em;
+  border: 0;
+  background: none;
+  color: var(--font-white-3);
+  font: inherit;
+  cursor: pointer;
+}
+.pickClear:hover {
+  color: var(--font-white-1);
+}
+.pickGo {
+  flex: none;
+  padding: 0.45em 1em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cyphers-primary);
+  color: #06120a;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* the facts, folded away at the foot of the page */
+.more > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+.more > summary::before {
+  content: "›";
+  display: inline-block;
+  margin-right: 0.5em;
+  transition: transform 0.15s;
+}
+.more[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+/* ---- the drawers: the spiral, the basis label, the tiles ------------- */
+.cellOff,
+.cellOn {
+  cursor: pointer;
+}
+.cellOff rect {
+  fill: rgba(255, 255, 255, 0.035);
+  stroke: rgba(255, 255, 255, 0.06);
+  stroke-width: 0.03;
+}
+.cellOff text {
+  fill: var(--font-white-4, rgba(230, 238, 249, 0.32));
+  font-family: var(--font-mono);
+}
+.cellOn rect {
+  fill: color-mix(in srgb, var(--c) 30%, transparent);
+  stroke: var(--c);
+  stroke-width: 0.05;
+  filter: drop-shadow(0 0 0.18px var(--c));
+}
+.cellOn text {
+  fill: var(--font-white-1);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.cellOff:hover rect,
+.cellOn:hover rect {
+  fill: var(--c);
+}
+.cellOff:hover text,
+.cellOn:hover text {
+  fill: #06120a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cellOn rect,
+  .cellOff rect {
+    transition:
+      fill 0.25s,
+      stroke 0.25s;
+  }
+}
+
+/* what a drawer rests on: never the same look for a fact and a belief */
+.basis {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  border-radius: 999px;
+  padding: 0.3em 0.75em;
+  font-size: var(--text-tiny);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid;
+  line-height: 1;
+  white-space: nowrap;
+}
+.basis::before {
+  font-size: 0.95em;
+}
+.basis_maths {
+  color: #7dff8a;
+  border-color: rgba(125, 255, 138, 0.5);
+  background: rgba(125, 255, 138, 0.08);
+}
+.basis_maths::before {
+  content: "✓";
+}
+.basis_tradition {
+  color: #bfe6ff;
+  border-color: rgba(191, 230, 255, 0.45);
+  background: rgba(191, 230, 255, 0.07);
+}
+.basis_tradition::before {
+  content: "☉";
+}
+.basis_modern {
+  color: #ffd36b;
+  border-color: rgba(255, 211, 107, 0.5);
+  background: rgba(255, 211, 107, 0.08);
+  border-style: dashed;
+}
+.basis_modern::before {
+  content: "≈";
+}
+.basis_almanac {
+  color: var(--font-white-2);
+  border-color: var(--line-ctrl, rgba(255, 255, 255, 0.18));
+  background: rgba(255, 255, 255, 0.04);
+}
+.basis_almanac::before {
+  content: "◆";
+  color: var(--cyphers-primary);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.4em, 1fr));
+  gap: 6px;
+  max-height: 22rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15em;
+  padding: 0.55em 0.3em 0.5em;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--d) 35%, transparent);
+  background: color-mix(in srgb, var(--d) 8%, transparent);
+  text-decoration: none;
+  color: var(--font-white-1);
+}
+.tile b {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.tile small {
+  font-size: 0.68rem;
+  color: var(--font-white-3);
+}
+.tile:hover,
+.tile:focus-visible {
+  border-color: var(--d);
+  background: color-mix(in srgb, var(--d) 18%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--d) 30%, transparent);
+}
+
+/* the society cards (Societies.tsx): each card lit in its own colour, --soc */
+.societies {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.society {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--soc) 30%, transparent);
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--soc) 14%, transparent), transparent 60%),
+    color-mix(in srgb, var(--page-base) 82%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--font-white-1) 6%, transparent);
+}
+/* the card's top is its button: press to open or close its numbers (16 Dec) */
+.socHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: calc(100% + 20px);
+  margin: -10px;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.socHead:hover,
+.socHead:focus-visible {
+  background: color-mix(in srgb, var(--soc) 9%, transparent);
+}
+.socHead:focus-visible {
+  outline: 2px solid var(--soc);
+  outline-offset: 0;
+}
+.socCount {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.25em 0.7em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--soc) 35%, transparent);
+  font-size: var(--text-tiny);
+  color: var(--soc);
+  white-space: nowrap;
+}
+.socChevron {
+  transition: transform 0.2s ease;
+}
+/* a phone: the count goes under the words, so the name and its line keep the width */
+@media (max-width: 520px) {
+  .socHead {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .socHead > :nth-child(2) {
+    flex-basis: calc(100% - 70px);
+  }
+  .socCount {
+    margin-left: 70px;
+  }
+}
+/* closed: the rows are hidden (the display: flex above would otherwise beat the hidden attribute) */
+.socRows[hidden] {
+  display: none;
+}
+.society[data-open] .socChevron {
+  transform: rotate(180deg);
+}
+.society[data-open] .socRows {
+  animation: socIn 0.22s ease-out both;
+}
+@keyframes socIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .socChevron {
+    transition: none;
+  }
+  .society[data-open] .socRows {
+    animation: none;
+  }
+}
+.socAll {
+  border-radius: 999px;
+  border: 1px solid var(--color-line-ctrl, color-mix(in srgb, var(--font-white-1) 16%, transparent));
+  background: transparent;
+  color: var(--font-white-2);
+  font: inherit;
+  font-size: var(--text-tiny);
+  font-weight: 600;
+  padding: 0.4em 1em;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    background 0.15s;
+}
+.socAll:hover,
+.socAll:focus-visible {
+  border-color: rgba(162, 255, 87, 0.6);
+  background: rgba(162, 255, 87, 0.1);
+  color: #a2ff57;
+}
+.socMark {
+  flex: none;
+  color: var(--soc);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--soc) 45%, transparent));
+}
+.socName {
+  display: block;
+  margin: 0 0 2px;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--soc);
+}
+.socRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.socRow {
+  display: grid;
+  grid-template-columns: minmax(3.6em, max-content) 1fr;
+  align-items: baseline;
+  gap: 12px;
+}
+.socNums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 11em;
+}
+/* a run of numbers (the CCRU's currents and gates): the numbers in a line of their own, the words under them */
+.socRowMany {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.socRowMany .socNums {
+  max-width: none;
+}
+.socNum {
+  display: inline-block;
+  min-width: 2.6em;
+  padding: 0.2em 0.45em;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--soc);
+  border: 1px solid color-mix(in srgb, var(--soc) 40%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--soc) 8%, transparent);
+  text-decoration: none !important;
+  transition: background 0.15s, color 0.15s;
+}
+.socNum:hover,
+.socNum:focus-visible {
+  color: var(--page-base);
+  background: var(--soc);
+}
+/* a number with no Index entry yet (418): the chip, but no link to light */
+.socNum[data-plain]:hover {
+  color: var(--soc);
+  background: color-mix(in srgb, var(--soc) 8%, transparent);
+}
+.socGround {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 0.5em;
+  border-radius: 999px;
+  font-size: var(--text-tiny);
+  color: var(--font-white-3);
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 12%, transparent);
+  white-space: nowrap;
+}
+
+/* every closed society card the same height (Skull and Bones was shorter): Societies.tsx
+   measures the tallest card top into --soc-head; a phone has one card a row, so it is left alone there */
+@media (min-width: 521px) {
+  .socHead {
+    min-height: calc(var(--soc-head, 0px) + 20px);
+  }
+}
+/* the year a card's society began, over its name */
+.socYear {
+  display: block;
+  margin-bottom: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--soc) 70%, var(--font-white-2));
+}
+/* the two groups of cards (the CCRU apart from the societies) */
+.socBatch {
+  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  color: var(--font-white-1);
+}
+.socBatch span {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  color: var(--font-white-3);
+}
+
+/* "Search by important numbers": the drawers' fold, the whole top row a plain drop-down,
+   its title in the society groups' display font, a little bigger */
+.numbersToggle {
+  display: flex;
+  align-items: center;
+  gap: 12px 18px;
+  width: calc(100% + 16px);
+  margin: -8px;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.numbersToggle:hover,
+.numbersToggle:focus-visible {
+  background: rgba(162, 255, 87, 0.05);
+}
+.numbersTitle {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  color: var(--font-white-1);
+}
+.numbersLine {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--font-white-3);
+}
+.numbersOpen {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.55em 1.1em;
+  border-radius: 999px;
+  border: 1px solid rgba(162, 255, 87, 0.55);
+  background: rgba(162, 255, 87, 0.1);
+  color: #a2ff57;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 0 16px rgba(162, 255, 87, 0.18);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.numbersToggle:hover .numbersOpen,
+.numbersToggle:focus-visible .numbersOpen {
+  background: #a2ff57;
+  color: var(--page-base);
+}
+/* shut, the card is a lit bar that reads as a drop-down */
+.drawersShut {
+  padding-block: 16px;
+  border-color: rgba(162, 255, 87, 0.28);
+}
+
+/* a number page's society cards (SocietyTies.tsx), each in its society's colour, --soc */
+.ties {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 8px;
+}
+.tie {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--soc) 35%, transparent);
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--soc) 13%, transparent), transparent 65%),
+    color-mix(in srgb, var(--page-base) 82%, transparent);
+  text-decoration: none !important;
+  color: inherit;
+  transition: border-color 0.15s;
+}
+.tie:hover,
+.tie:focus-visible {
+  border-color: var(--soc);
+}
+.tieName {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--soc);
+}
+.tieGround {
+  flex: none;
+  align-self: flex-start;
+  padding: 0.15em 0.6em;
+  border-radius: 999px;
+  font-size: var(--text-tiny);
+  color: var(--font-white-3);
+  border: 1px solid color-mix(in srgb, var(--font-white-1) 12%, transparent);
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .tie {
+    flex-wrap: wrap;
+  }
+  /* the words take the row beside the mark, and what they rest on goes under them */
+  .tie > span:nth-child(2) {
+    flex-basis: calc(100% - 50px);
+  }
+  .tieGround {
+    margin-left: 50px;
+  }
+}
+.browseModes{display:flex;gap:8px;flex-wrap:wrap}
+.browseModes button{font-size:13px;font-weight:600;padding:10px 16px;border-radius:12px;border:1px solid #fff3;background:#ffffff08;color:#eaecec;cursor:pointer}
+.browseModes button:hover,.browseModes button[aria-pressed=true]{border-color:#cbb3ff88;color:#decaff;background:#cbb3ff19}
+@media(max-width:450px){.browseModes button{font-size:12px;flex:1;padding:10px 4px}}
+.phrases { grid-template-columns:repeat(auto-fill,minmax(min(100%,16em),1fr)); }
+.phrase { min-width:0; flex-wrap:wrap; gap:.25em .85em; padding:.65em 0; overflow-wrap:anywhere; }
+.phrase > * {min-width:0;max-width:100%}
+.phrases .phrase {flex-direction:column;justify-content:flex-start}
+.phrases .phrase > span:last-child {justify-content:flex-start;padding-left:1.5em}

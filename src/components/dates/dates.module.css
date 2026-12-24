@@ -1,0 +1,474 @@
+/* Dates (board 04): solid panels rather than glass, so the numbers read over
+   the rain; the six sums as one small strip whose roots alone glow; On this
+   day as picture cards with their credits; the export card and its panel. */
+
+.panel,
+.hero {
+  border-radius: var(--corner-card);
+  border: 1px solid var(--line-lime-strong);
+  background: #0a110b;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+/* ---- the date ---------------------------------------------------------------- */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+}
+@media (min-width: 911px) {
+  .hero {
+    padding: 22px 26px 20px;
+  }
+}
+.heroTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+.heroDate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--line-ctrl);
+  background: var(--surface-raised);
+  color: var(--ink-2);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.step:hover,
+.step:focus-visible {
+  border-color: var(--line-lime-strong);
+  color: var(--cyphers-primary);
+}
+.heroKicker {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2em 0.9em;
+  font: 500 var(--text-tiny) / 1.3 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.heroWhen {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--ink-4);
+}
+.heroTitle {
+  margin: 2px 0 0;
+  font-size: clamp(2.4rem, 6.2vw, 3.6rem);
+  line-height: 0.95;
+  color: var(--ink-1);
+  text-transform: uppercase;
+  text-shadow: var(--glow-text);
+}
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.keep {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line-ctrl);
+  background: var(--surface-well);
+}
+.keepInput {
+  width: min(19em, 56vw);
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-1);
+  font: inherit;
+  font-size: var(--text-small);
+  outline: none;
+}
+.keepInput::placeholder {
+  color: var(--placeholder-color);
+}
+.keepBtn {
+  flex: none;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--cyphers-primary);
+  color: var(--cyphers-on-primary);
+  font: 600 var(--text-small) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.keepBtn:disabled {
+  background: var(--surface-lime-mid);
+  color: var(--cyphers-primary);
+  cursor: default;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-ctrl);
+  background: var(--surface-raised);
+  color: var(--ink-1);
+  font: 600 var(--text-small) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.pill:hover:not(:disabled),
+.pill:focus-visible {
+  border-color: var(--line-lime-strong);
+  background: var(--surface-raised-hover);
+}
+.pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pillOn {
+  border-color: color-mix(in srgb, var(--cyphers-primary) 60%, transparent);
+  background: var(--surface-lime-mid);
+  color: var(--cyphers-primary);
+}
+
+/* ---- the six sums: one small strip ------------------------------------------- */
+.strip {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: var(--corner-tile);
+  border: 1px solid var(--line-soft);
+  background: #070c08;
+  overflow: hidden;
+}
+@media (min-width: 911px) {
+  .strip {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-right: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+.cellLabel {
+  font: 600 10.5px / 1.2 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+.cellNums {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.cellTotal {
+  font: 500 1.55rem / 1 var(--font-mono);
+  color: var(--ink-1);
+}
+.cellHot {
+  text-decoration: underline dotted color-mix(in srgb, var(--cyphers-primary) 70%, transparent);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+  cursor: help;
+}
+/* the root: the one thing on the strip that glows */
+.cellRoot {
+  font: 600 var(--text-small) / 1 var(--font-mono);
+  color: var(--cyphers-primary);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--cyphers-primary) 75%, transparent);
+}
+.cellTerms {
+  font: 400 10.5px / 1.3 var(--font-mono);
+  color: var(--ink-5);
+  overflow-wrap: anywhere;
+}
+.heroFoot {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  font-size: var(--text-tiny);
+  color: var(--ink-3);
+}
+.heroFoot b {
+  color: var(--ink-1);
+  font-weight: 500;
+  font-family: var(--font-mono);
+}
+.wordsLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--cyphers-primary);
+  cursor: pointer;
+  text-align: left;
+}
+.wordsLink:hover,
+.wordsLink:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- On this day ---------------------------------------------------------------- */
+.otdHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.otdNote {
+  font: 500 10.5px / 1.3 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+.otdCards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 640px) {
+  .otdCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.otdCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+.otdPic {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--corner-tile);
+  border: 1px solid var(--line-soft);
+  background: #0a110b;
+  overflow: hidden;
+}
+.otdPic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.9) contrast(1.04);
+}
+.otdNoPic {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font: 400 clamp(2.4rem, 6vw, 3.4rem) / 1 var(--font-display, inherit);
+  color: color-mix(in srgb, var(--cyphers-primary) 45%, transparent);
+  background:
+    radial-gradient(70% 90% at 50% 0%, color-mix(in srgb, var(--cyphers-primary) 10%, transparent), transparent 70%),
+    #0a110b;
+}
+.otdMeta {
+  font: 600 10.5px / 1.2 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.otdMeta b {
+  color: var(--cyphers-primary);
+  font-weight: 600;
+}
+.otdText {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-1);
+}
+.otdText a {
+  color: inherit;
+  text-decoration: none;
+}
+.otdText a:hover {
+  color: var(--cyphers-primary);
+}
+.credit {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink-4);
+}
+.credit a {
+  color: var(--ink-3);
+}
+.otdMore {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.otdMore li {
+  display: flex;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+.otdMore li b {
+  flex: none;
+  width: 3.4em;
+  text-align: right;
+  font: 500 var(--text-small) / 1.4 var(--font-mono);
+  color: var(--ink-1);
+}
+.otdMore a {
+  color: inherit;
+  text-decoration: none;
+}
+.otdMore a:hover {
+  color: var(--cyphers-primary);
+}
+
+/* ---- the export card ----------------------------------------------------------- */
+.export {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px;
+}
+@media (min-width: 911px) {
+  .export {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    padding: 20px;
+  }
+}
+.preview {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  border-radius: var(--corner-tile);
+  background: #050805;
+  border: 1px solid var(--line-soft);
+  padding: 10px;
+}
+.made {
+  display: block;
+  max-width: 100%;
+  max-height: 72dvh;
+  border-radius: 8px;
+}
+.bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cyphers-primary);
+  box-shadow: 0 0 8px var(--cyphers-primary);
+  transition: width 0.2s;
+}
+.preview canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 72dvh;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sideTitle {
+  margin: 0;
+  font: 600 10.5px / 1.2 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.choice {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-ctrl);
+  background: var(--surface-raised);
+  color: var(--ink-2);
+  font: 600 var(--text-tiny) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.choice:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.choiceOn {
+  border-color: color-mix(in srgb, var(--cyphers-primary) 60%, transparent);
+  background: var(--surface-lime-mid);
+  color: var(--cyphers-primary);
+}
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.thumb {
+  padding: 0;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background: #0a110b;
+  overflow: hidden;
+  cursor: pointer;
+}
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumbOn {
+  border-color: var(--cyphers-primary);
+}
+.sideNote {
+  margin: 0;
+  font-size: var(--text-tiny);
+  line-height: 1.45;
+  color: var(--ink-3);
+}

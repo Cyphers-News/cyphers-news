@@ -1,0 +1,453 @@
+// =========================== Export CSV ===========================
+
+function dropHandler(ev) {
+	// console.log('File(s) dropped')
+	dragCounter = 0 // reset counter
+	$("#phraseBox").removeClass("dragOver")
+	
+	ev.preventDefault() // prevent default behavior (Prevent file from being opened)
+
+	if (ev.dataTransfer.items) {
+		// use DataTransferItemList interface to access the file(s)
+		for (var i = 0; i < ev.dataTransfer.items.length; i++) {
+			// if dropped items aren't files, reject them
+			if (ev.dataTransfer.items[i].kind === 'file') {
+				var file = ev.dataTransfer.items[i].getAsFile()
+				console.log('... "FILE" file[' + i + '].name = ' + file.name)
+				//console.log(file)
+				//console.log(ev)
+			}
+		}
+	} else {
+		// use DataTransfer interface to access the file(s)
+		for (var i = 0; i < ev.dataTransfer.files.length; i++) {
+			console.log('... file[' + i + '].name = ' + ev.dataTransfer.files[i].name)
+		}
+	}
+	
+	var file = ev.dataTransfer.files[0] // first file
+	importFileAction(file)
+}
+
+function processDateFile(userHist) { // calculated date durations for imported file
+	var t = compareDateArray(userHist) // get durations for each pair
+	t = 'data:text/plain;charset=utf-8,'+encodeURIComponent(t) // format as text file
+	download(getTimestamp()+"_GEMATRO_DATES.txt", t); // download file
+}
+	
+function importFileAction(file, hasLocalFile) {
+	var reader = new FileReader();
+	var sb = ""; // string builder
+
+	var execute = function() {
+		var userHist = file.split(/\r\n|\n/) // to string array, line break as separator
+
+		//console.log('test');
+		
+		//userHist.forEach((line) => { // print line by line
+		//	console.log(line)
+		//})
+		
+		var uCiph = [] // user saved ciphers
+		uCiph = userHist[0].split(";") // table header to array (user ciphers from CSV), semicolon separator
+
+		// detect database export mode
+		if (uCiph[0] == "CREATE_GEMATRO_DB") {
+			userHist.splice(0,1) // remove the first line
+			if (liveDatabaseMode == false) { // precompiled database mode
+				expCiphers = exportCiphersDB() // export enabled ciphers
+				exportHistoryCSV(userHist, true, expCiphers) // export database with enabled ciphers
+			} else {
+				userDBlive = [...userHist] // live database mode
+				$("#queryDBbtn").removeClass("hideValue") // display query button
+				$("#clearDBqueryBtn").removeClass("hideValue") // clear button
+				$("#unloadDBBtn").removeClass("hideValue") // unload database button
+				$("#btn-export-db-query").removeClass("hideValue") // export button
+				$("#liveDBOption").addClass("hideValue") // hide "Live Database Mode"
+				closeAllOpenedMenus() // close menus
+
+				console.log("Live Database loaded! ("+userDBlive.length+" entries)")
+				displayCalcNotification("Live Database loaded!", 1500)
+			}
+			return
+		}
+
+		// detect file with dates
+		if (uCiph[0] == "GEMATRO_DATES") {
+			userHist.splice(0,1) // remove the first line
+			processDateFile(userHist) // compare dates
+			return
+		}
+	
+		// detect cipher.js, load user ciphers
+		if (uCiph[0] == "// ciphers.js") {
+			optShowExtraCiphers = false // clear "Show Extra Ciphers" option
+			document.getElementById('chkbox_SEC').checked = false
+
+			if (precalcDBLoaded) { // return if precalculated database is loaded
+				displayCalcNotification("Cipher import is disabled for CSV Databases!", 3000)
+				return
+			}
+			var calcOpt = file.match(/(?<=calcOptions = )[\s\S]*?\]/m) // array values
+			if (calcOpt !== null) {
+				calcOptMatch = calcOpt[0].replace(/(\t|  +|\r|\n)/g, "") // remove tabs, consequtive spaces, line breaks
+				if (isJsonString(calcOptMatch)) importCalcOptions(JSON.parse(calcOptMatch)) // load user options
+			}
+
+			var ciph = file.match(/(?<=cipherList = \[)[\s\S]+/m) // match after "cipherList = [" till end of file, multiple line regex - [\s\S]+
+			file = ciph[0].replace(/(\t|  +|\r|\n)/g, "").slice(10,-1) // remove tabs, consequtive spaces, line breaks - "new cipher" at start, last bracket
+			ciph = file.split(",new cipher") // split string into array
+
+			cipherList = []; cCat = []; defaultCipherArray = [] // clear arrays with previously defined ciphers, categories, default ciphers
+			// Parsed as JSON and type-checked rather than eval()d. See the security
+			// note above ciphersFromListBody() in gematria.js — this is the path an
+			// imported file takes, and it used to execute that file as code.
+			cipherList = ciphersFromListBody(file)
+			// an older file can carry a renamed category; settle it before the menu is built
+			if (typeof normaliseCipherCategories === "function") normaliseCipherCategories()
+			// and a newly shipped name in the file means the shipped cipher
+			if (typeof reconcileCanonicalCiphers === "function") reconcileCanonicalCiphers()
+			document.getElementById("calcOptionsPanel").innerHTML = "" // clear menu panel
+			
+			initCalc(false, true) // reinit, keeping the imported cipher selection
+			
+			updateTables() // update tables
+			updateInterfaceColor(true) // update interface color (first run)
+			if (userDBlive.length !== 0) { // restore controls if live database is loaded
+				$("#queryDBbtn").removeClass("hideValue") // display query button
+				$("#clearDBqueryBtn").removeClass("hideValue") // clear button
+				$("#unloadDBBtn").removeClass("hideValue") // unload database button
+				$("#btn-export-db-query").removeClass("hideValue") // export button
+				$("#liveDBOption").addClass("hideValue") // hide "Live Database Mode"
+			}
+
+			displayCalcNotification("Ciphers loaded!", 1000)
+			return
+		}
+
+		// detect previously exported matches
+		if ( uCiph[0] == '======= Same Cipher Match =======' || uCiph[0] == '============ Cross Cipher Match ============' ) {
+			var phrMatch
+			for (i = 0; i < userHist.length; i++) {
+				phrMatch = userHist[i].match(/^\".+\"/) // grab phrase between a quote in the beginning and the last quote found in line (with quotes)
+				if (phrMatch !== null) {
+					addPhraseToHistory(phrMatch[0].slice(1,-1), false) // remove quotes, load extracted phrase (first item), false flag doesn't update history
+				}
+			}
+			updateTables() // update tables after all lines are added
+			return
+		}
+
+		// detect database import
+		if ( uCiph[0] == 'GEMATRO_DB' ) {
+			liveDatabaseMode = false // disable live database mode
+
+			// import ciphers from database
+			var calcOpt = file.match(/(?<=calcOptions = )[\s\S]*?\]/m) // array values
+			if (calcOpt !== null) {
+				calcOptMatch = calcOpt[0].replace(/(\t|  +|\r|\n)/g, "") // remove tabs, consequtive spaces, line breaks
+				if (isJsonString(calcOptMatch)) importCalcOptions(JSON.parse(calcOptMatch)) // load user options
+			}
+
+			var ciph = file.match(/(?<=cipherList = \[)[\s\S]+/m) // match after "cipherList = [" till end of file, multiple line regex - [\s\S]+
+			file = ciph[0].replace(/(\t|  +|\r|\n)/g, "").slice(10,-1) // remove tabs, consequtive spaces, line breaks - "new cipher" at start, last bracket
+			ciph = file.split(",new cipher") // split string into array
+
+			cipherList = []; cCat = []; defaultCipherArray = [] // clear arrays with previously defined ciphers, categories, default ciphers
+			// Parsed as JSON and type-checked rather than eval()d. See the security
+			// note above ciphersFromListBody() in gematria.js — this is the path an
+			// imported file takes, and it used to execute that file as code.
+			cipherList = ciphersFromListBody(file)
+			// an older file can carry a renamed category; settle it before the menu is built
+			if (typeof normaliseCipherCategories === "function") normaliseCipherCategories()
+			// and a newly shipped name in the file means the shipped cipher
+			if (typeof reconcileCanonicalCiphers === "function") reconcileCanonicalCiphers()
+			document.getElementById("calcOptionsPanel").innerHTML = "" // clear menu panel
+			initCalc(false, true) // reinit, keeping the imported cipher selection
+			updateTables() // update tables
+			updateInterfaceColor() // update interface color
+
+			ciphersPos = userHist.indexOf("// ciphers.js") // line number where cipher definition starts
+			userDB = [] // clear previous DB
+			var tmp = []
+			for (i = 1; i < ciphersPos; i++) { // ignore first line (cipher names), ignore lines after "// ciphers.js"
+				tmp = userHist[i].split(";") // current line to array, phrase at index 0
+				// for (n = 1; n < tmp.length; n++) { tmp[n] = Number(tmp[n]) } // parse as numbers
+				// it takes some 5 seconds instead of 1s, maybe better to convert number to string when search is performed
+				userDB.push(tmp) // add phrase (no check for duplicates)
+			}
+			$("#queryDBbtn").removeClass("hideValue") // display query button
+			$("#clearDBqueryBtn").removeClass("hideValue") // clear button
+			$("#unloadDBBtn").removeClass("hideValue") // unload database button
+			$("#btn-export-db-query").removeClass("hideValue") // export button
+			$("#edCiphBtn").addClass("hideValue") // hide "Edit Ciphers"
+			$("#liveDBOption").addClass("hideValue") // hide "Live Database Mode"
+			closeAllOpenedMenus() // close "Edit Ciphers"
+			precalcDBLoaded = true // precalculated database loaded, disable cipher rearrangement
+
+			optShowExtraCiphers = false // disable and hide "Show Extra Ciphers" option
+			document.getElementById('chkbox_SEC').checked = false
+			$('#showExtraCiphOption').addClass('hideValue')
+
+			console.log("CSV Database loaded! ("+userDB.length+" entries)")
+			displayCalcNotification("CSV Database loaded!", 1500)
+			return
+		}
+
+		// continue import of file as CSV history or plain text file
+		if (optLoadUserHistCiphers && uCiph[0] == "Word or Phrase") { // switch to ciphers from imported CSV file
+			disableAllCiphers()
+			for (z = 0; z < cipherList.length; z++) { // enable cipher if it is available
+				if (uCiph.indexOf(csvCellSafe(cipherList[z].cipherName)) > -1 || uCiph.indexOf(cipherList[z].cipherName) > -1) {
+					cipherList[z].enabled = true
+				}
+			}
+		}
+
+		var uPhr = ''; var plainTxt = true
+		var a = 0 // i = 0 to add all phrases, i = 1 to ignore first line (table header)
+		if (uCiph[0] == "Word or Phrase") {
+			a = 1  // ignore table header if present
+			plainTxt = false // use substring to extract phrase from CSV later
+		}
+
+		for (i = a; i < userHist.length; i++) {
+			uPhr = userHist[i] // load line, phrase with gematria
+			if (!plainTxt) uPhr = csvCellRead(uPhr.substring(0, uPhr.indexOf(';'))) // CSV, get text before the first semicolon (faster)
+			addPhraseToHistory(uPhr, false) // load phrase (first item), false flag doesn't update history
+		}
+		
+		updateTables() // update tables after all lines are added
+	}
+
+	if (hasLocalFile) {
+		execute();
+	} else {
+		reader.onload = (event) => { // actions to perform after file is read
+			file = event.target.result // full file contents
+			execute();
+		}
+
+		reader.onerror = (event) => {
+			alert(event.target.error.name)
+		};
+	
+		reader.readAsText(file) // issue command to start reading file
+	}
+
+	
+	
+	
+	
+}
+
+function isJsonString(str) {
+    try {
+        JSON.parse(str);
+    } catch (e) {
+        return false;
+    }
+    return true;
+}
+
+// The permitted option names, derived from the same array the exporter writes
+// from, so there is one list rather than two that drift apart. Each entry looks
+// like "'optNumCalcMethod'+' = '+optNumCalcMethod"; the leading quoted token is
+// the name.
+function calcOptionNames() {
+	var names = []
+	if (typeof calcOptionsArr === "undefined") return names
+	for (var i = 0; i < calcOptionsArr.length; i++) {
+		var m = /^'([A-Za-z_$][\w$]*)'/.exec(String(calcOptionsArr[i]))
+		if (m !== null) names.push(m[1])
+	}
+	return names
+}
+
+// SECURITY. This used to be:
+//
+//     for (var i = 0; i < calcOpt.length; i++) eval(calcOpt[i])
+//
+// where calcOpt is the calcOptions block read straight out of an imported
+// settings file. Every line was executed as JavaScript, so a file containing
+// one crafted entry ran arbitrary code in the member's origin - the same
+// account-takeover path the cipher list had, in the half of the blob that got
+// less attention because the values looked like plain numbers.
+//
+// An option line is "name = jsonValue" and nothing more. The name is checked
+// against the exporter's own list and the value is JSON, so an entry naming
+// something that is not an option, or carrying anything JSON cannot express,
+// is skipped rather than run.
+function importCalcOptions(calcOpt) { // load user options
+	// the options that really hold text; every other one takes a number or a boolean
+	var CALC_TEXT_OPTIONS = ["optHistTableCaption", "astroSystem", "astroViewMode", "coderainStyle"]
+	if (Array.isArray(calcOpt)) {
+		var allowed = calcOptionNames()
+		var skipped = 0
+
+		for (var i = 0; i < calcOpt.length; i++) {
+			var line = String(calcOpt[i])
+			var eq = line.indexOf(" = ")
+			if (eq < 1) { skipped++; continue }
+
+			var name = line.slice(0, eq)
+			// An unknown name is the whole attack: without this check the value
+			// could be assigned over any global on the page.
+			if (allowed.indexOf(name) === -1) { skipped++; continue }
+
+			var value
+			try {
+				// captions and coderainStyle are exported JSON.stringify'd, so
+				// every value on the right of the separator is valid JSON
+				value = JSON.parse(line.slice(eq + 3))
+			} catch (e) { skipped++; continue }
+
+			// The value must keep its option's type. Several numeric options are
+			// written straight into the menus' HTML, so a string arriving for one
+			// of them was markup from someone else's file. Numbers and booleans
+			// take a finite number or a boolean, as they already hold; sliders
+			// leave their option as text like "200", which still counts as a
+			// number here. An option already holding words takes words, without
+			// markup characters; the ones in CALC_TEXT_OPTIONS take any text
+			// (they are escaped where they are shown).
+			var cur = window[name]
+			var t = typeof value
+			var want = typeof cur
+			var isText = CALC_TEXT_OPTIONS.indexOf(name) !== -1
+			if (want === "string" && !isText && cur.trim() !== "" && isFinite(Number(cur))) want = "number"
+			var fits = isText ? t === "string"
+				: (want === "boolean") ? t === "boolean"
+				: (want === "number") ? (t === "number" && isFinite(value))
+				: (want === "string") ? (t === "string" && !/[<>&\x22\x27]/.test(value))
+				: (t === "boolean" || (t === "number" && isFinite(value)))
+			if (!fits) { skipped++; continue }
+
+			// these are top-level `var`s in calc.js, so they are window
+			// properties - the same target the assignment used to reach
+			window[name] = value
+		}
+
+		if (skipped > 0) console.warn("Import: " + skipped + " option(s) skipped as unrecognised.")
+	}
+	toggleCodeRain() // update coderain
+	if (typeof applyCipherChartVisibility === "function") applyCipherChartVisibility()
+}
+
+function dragOverHandler(ev) {
+	//console.log('File(s) in drop zone')
+	ev.preventDefault() // Prevent default drag behavior (Prevent file from being opened)
+}
+
+// The CSV text on its own, so it can be saved to an account as well as
+// downloaded. Same format either way, which is what lets a saved copy be
+// loaded back through the ordinary import path.
+function buildHistoryCSV(arr, dbMode = false, addCiphers = '') {
+	var i, n
+	var t = ""
+	updateEnabledCipherCount()
+
+	// table header (csv format, semicolon as separator)
+	if (enabledCiphCount > 0) {
+		t = "Word or Phrase"
+		if (dbMode) t = "GEMATRO_DB"
+		for (i = 0; i < cipherList.length; i++) {
+			if (cipherList[i].enabled) {
+				t += ";"+(dbMode ? cipherList[i].cipherName : csvCellSafe(cipherList[i].cipherName)) // list of enabled ciphers
+			}
+		}
+		t += "\n" // line break
+	}
+
+	// table contents
+	for (i = 0; i < arr.length; i++) {
+		t += (dbMode ? arr[i].replace(/;/g, "") : csvCellSafe(arr[i].replace(/;/g, ""))) // add phrase, remove semicolons (it is the separator) - every one, not just the first
+		for (n = 0; n < cipherList.length; n++) {
+			if (cipherList[n].enabled) {
+				t += ";"+cipherList[n].calcGematria(arr[i]) // gematria value for each enabled cipher
+			}
+		}
+		if (i+1 < arr.length) t += "\n" // line break, exclude last line
+	}
+	if (dbMode) t += "\n"+addCiphers // include ciphers inside database
+	return t
+}
+
+// The history and DB-query exports are CSV (semicolon-separated), so they are
+// saved as .csv, with a UTF-8 byte order mark so a spreadsheet reads accented
+// and non-Latin phrases correctly. Import reads them back the same way: it goes
+// by content, not extension, and the file reader drops the mark.
+var CSV_BOM = "\uFEFF"
+
+function exportHistoryCSV(arr, dbMode = false, addCiphers = '') {
+	if (arr.length == 0) { if (!dbMode) displayCalcNotification("The history table is empty", 2000); return }
+
+	var t = buildHistoryCSV(arr, dbMode, addCiphers)
+
+	if (dbMode) {
+		t = 'data:text/plain;charset=utf-8,'+encodeURIComponent(t) // format as text file
+		download(getTimestamp()+"_GEMATRO_DB.txt", t); // download database
+	} else {
+		t = 'data:text/csv;charset=utf-8,'+encodeURIComponent(CSV_BOM + t)
+		download(getTimestamp()+"_gematria.csv", t); // download file
+	}
+}
+
+function exportCurrentDBquery(arr) {
+	var i, n
+	if (!arr || arr.length == 0) { displayCalcNotification("Run a database query first", 2000); return }
+
+	var t = ""
+
+	// table header (csv format, semicolon as separator)
+	t = "Word or Phrase"
+	for (i = 0; i < gemArrCiph.length; i++) {
+		t += ";"+csvCellSafe(cipherList[gemArrCiph[i]].cipherName) // list of ciphers used in query
+	}
+	t += "\n" // line break
+	
+	if (encodingMenuOpened) {
+		var tLine = ''
+		for (i = 0; i < arr.length; i++) {
+			tLine = csvCellSafe(String(arr[i]).replace(/;/g, "")) + ';' // semicolons are the separator
+			for (n = 0; n < gemArrCiph.length; n++) {
+				tLine += cipherList[gemArrCiph[n]].calcGematria(arr[i]) + ';'
+			}
+			t += tLine.slice(0,-1) + '\n'
+		}
+	} else { // table contents
+		for (i = 0; i < arr.length; i++) {
+			t += csvCellSafe(String(arr[i][1]).replace(/;/g, "")) // add phrase[1], remove semicolons (it is the separator) - every one
+			for (n = 2; n < arr[i].length; n++) { // values start at [2]
+				t += ";"+arr[i][n] // retrieve gematria value for each cipher
+			}
+			t += "\n"
+		}
+	}
+	
+	t = 'data:text/csv;charset=utf-8,'+encodeURIComponent(CSV_BOM + t.slice(0,-1))
+	download(getTimestamp()+"_gematria_DB_query.csv", t); // download file
+}
+
+function download(fileName, fileData) {
+	var element = document.createElement('a'); // create invisible <a> element
+	//element.setAttribute('href', 'data:text/plain;charset=utf-8, '+encodeURIComponent(filedata));
+
+	element.setAttribute('href', fileData)
+	element.setAttribute('download', fileName) // <a href=fileData download=fileName>
+
+	document.body.appendChild(element) // add element
+	element.click() // click on element to start download
+	document.body.removeChild(element) // remove element
+}
+
+// A phrase cell starting with = + - @ (or a tab or carriage return) is read
+// as a formula by spreadsheet programs, so exports put an apostrophe in front
+// and imports take it off again: the phrase round-trips unchanged.
+function csvCellSafe(s) {
+	s = String(s)
+	return /^[=+\-@\t\r]/.test(s) ? "'" + s : s
+}
+function csvCellRead(s) {
+	s = String(s)
+	return /^'[=+\-@\t\r]/.test(s) ? s.slice(1) : s
+}

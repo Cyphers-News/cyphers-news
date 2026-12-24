@@ -1,0 +1,7 @@
+/* the three stacks as .site declares them (app/globals.css), for what hangs outside it */
+.fonts {
+  --font-display: var(--font-bebas), Impact, "Arial Narrow", sans-serif;
+  --font-sans: var(--font-montserrat), "Arial", sans-serif;
+  --font-mono: var(--font-roboto-mono), monospace;
+  font-family: var(--font-sans);
+}

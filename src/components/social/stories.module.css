@@ -1,0 +1,1160 @@
+/*
+ * Stories: a rail of rings (lit pink to ice until you have seen them),
+ * and a full-screen viewer with a bar per story that fills as it plays.
+ * The same light as the Social pack, so it sits on Sync and Livestream
+ * alike. Words-only stories get one of six grounds; no purple, orange or brown.
+ */
+.wrap {
+  --light: #ff8fc8;
+  --ice: #bfe6ff;
+  --dark: #050607;
+}
+
+.eyebrow {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font: 600 11px/1.2 var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--light);
+}
+
+/* ---------- the rail ---------- */
+.rail {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 8px 4px 12px;
+  scrollbar-width: thin;
+}
+.person {
+  scroll-snap-align: start;
+  flex: none;
+  width: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: center;
+  cursor: pointer;
+}
+.person:hover,
+.person:focus-visible {
+  color: var(--light);
+}
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ring {
+  position: relative;
+  padding: 3px;
+  border-radius: 50%;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ring > img,
+.ring > span {
+  display: block;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--dark);
+}
+.person:hover .ring,
+.person:focus-visible .ring {
+  transform: scale(1.07);
+}
+/* something you haven't seen: lit */
+.fresh {
+  background: conic-gradient(from 210deg, var(--light), var(--ice), #7fd4ff, var(--light));
+  box-shadow: 0 0 18px -6px color-mix(in srgb, var(--ice) 70%, transparent);
+}
+/* all seen: a quiet line */
+.seen {
+  background: color-mix(in srgb, var(--light) 22%, transparent);
+}
+/* you, with nothing up yet */
+.empty {
+  background: transparent;
+  outline: 1px dashed color-mix(in srgb, var(--light) 35%, transparent);
+  outline-offset: -1px;
+}
+.plus {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--dark);
+  background: var(--light);
+  color: var(--dark);
+  font: 700 15px/1 var(--font-ui, inherit);
+}
+.ghost {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--light) 25%, transparent);
+}
+
+/* in the Sync heading: the label in a column on the left, smaller rings,
+   so the strip is no taller than the name beside it */
+.inHead {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.label {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 14px;
+  border-right: 1px solid color-mix(in srgb, var(--light) 16%, transparent);
+}
+.inHead .rail {
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 2px;
+}
+.inHead .person {
+  width: 60px;
+  gap: 4px;
+  font-size: 11px;
+}
+.inHead .ghost {
+  width: 48px;
+  height: 48px;
+}
+.inHead .plus {
+  width: 19px;
+  height: 19px;
+  font-size: 13px;
+}
+/* a story somebody followed a link to is no longer up: said beside the rings, and gone again by itself */
+.gone {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  max-width: 250px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid color-mix(in srgb, var(--light) 30%, transparent);
+  border-radius: 12px;
+  color: var(--ink-1);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.gone button {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.gone button:hover {
+  color: var(--ink-1);
+}
+/* on a phone the strip sits under the name, so the label goes back on top */
+@media (max-width: 600px) {
+  .gone {
+    max-width: none;
+    justify-content: space-between;
+  }
+  .inHead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .label {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 0;
+    border-right: 0;
+  }
+}
+
+/* ---------- the viewer ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 6000;
+  display: grid;
+  place-items: center;
+  background: rgb(2 3 4 / 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.frame {
+  position: relative;
+  overflow: hidden;
+  /* never to be scrolled: a browser that brings the comment box into sight would push the names out at the top */
+  overflow: clip;
+  isolation: isolate;
+  height: min(92dvh, 860px);
+  aspect-ratio: 9 / 16;
+  max-width: 100vw;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--light) 18%, transparent);
+  background: var(--dark);
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.9);
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* a shade under the bars and names, so they read on a light photo or ground */
+.frame::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 120px;
+  z-index: 1;
+  background: linear-gradient(rgb(0 0 0 / 0.5), transparent);
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .frame {
+    height: 100dvh;
+    width: 100vw;
+    aspect-ratio: auto;
+    border-radius: 0;
+    border: 0;
+  }
+  .side {
+    display: none !important;
+  }
+}
+.side {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--light) 25%, transparent);
+  background: rgb(255 255 255 / 0.06);
+  color: var(--light);
+  font-size: 20px;
+  cursor: pointer;
+}
+.side:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+.side:disabled {
+  visibility: hidden;
+}
+
+/* the picture: fitted whole, over a blurred copy of itself */
+.photoBack {
+  position: absolute;
+  inset: -20px;
+  z-index: -2;
+  width: calc(100% + 40px);
+  height: calc(100% + 40px);
+  object-fit: cover;
+  filter: blur(26px) brightness(0.55);
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* bars along the top, one per story */
+.bars {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+}
+.bar {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.28);
+}
+.fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #fff;
+}
+.full {
+  width: 100%;
+}
+.run {
+  animation: grow var(--dur, 6s) linear forwards;
+}
+.paused {
+  animation-play-state: paused;
+}
+@keyframes grow {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+/* the bar is the story's clock, so it keeps its time when motion is reduced (the site shortens every other animation) */
+@media (prefers-reduced-motion: reduce) {
+  .frame .run {
+    animation-duration: var(--dur, 6s) !important;
+  }
+}
+
+.top {
+  position: absolute;
+  top: 20px;
+  left: 12px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-top: 6px;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+}
+.author {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: #fff;
+  text-decoration: none;
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.whoName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 14px;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: rgb(255 255 255 / 0.78);
+}
+.pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  font: 600 10px/1 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  border: 0;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.icon:hover,
+.icon:focus-visible {
+  background: rgb(0 0 0 / 0.6);
+}
+
+/* tap the left third for back, the rest for on */
+.tapBack,
+.tapOn {
+  position: absolute;
+  top: 70px;
+  bottom: 0;
+  z-index: 2;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tapBack {
+  left: 0;
+  width: 32%;
+}
+.tapOn {
+  right: 0;
+  width: 68%;
+}
+
+.caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 60px 18px 22px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.75));
+  font-size: 16px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.words {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  place-items: center;
+  padding: 80px 28px;
+  text-align: center;
+  font-weight: 600;
+  font-size: clamp(22px, 3.2vh, 30px);
+  line-height: 1.3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.note {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 70px;
+  z-index: 4;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.65);
+  font-size: 13px;
+  text-align: center;
+}
+.panel {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--light) 18%, transparent);
+  background: rgb(8 10 12 / 0.94);
+  color: var(--ink-1);
+  font-size: 14px;
+}
+
+/* ---------- grounds for words-only stories ---------- */
+.ground[data-bg="night"] {
+  background:
+    radial-gradient(110% 70% at 20% 10%, #1d2a38, transparent 60%),
+    radial-gradient(90% 60% at 90% 100%, #10303f, transparent 60%),
+    linear-gradient(160deg, #0b0f14, #020304);
+  color: #f4f8fc;
+}
+.ground[data-bg="ice"] {
+  background: linear-gradient(160deg, #e3f4ff, #9fd6f6 55%, #4b93bf);
+  color: #04131d;
+}
+.ground[data-bg="silver"] {
+  background: linear-gradient(160deg, #f7f9fc, #cfd8e2 50%, #8e9aa7);
+  color: #0b0f14;
+}
+.ground[data-bg="sea"] {
+  background: linear-gradient(160deg, #0f5363, #0a8a96 50%, #04262e);
+  color: #eafcff;
+}
+.ground[data-bg="gold"] {
+  background: linear-gradient(160deg, #fbf1c4, #ebcb62 55%, #c49b2c);
+  color: #1a1405;
+}
+.ground[data-bg="rose"] {
+  background: linear-gradient(160deg, #ffd7e4, #ff86ab 55%, #d81b60);
+  color: #fff;
+  text-shadow: 0 1px 8px rgb(120 0 40 / 0.35);
+}
+
+/* ---------- the composer ---------- */
+.preview {
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  align-self: center;
+  height: 300px;
+  aspect-ratio: 9 / 16;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--light) 18%, transparent);
+  background: var(--dark);
+  color: #fff;
+}
+.preview .words {
+  padding: 24px 16px;
+  font-size: 16px;
+}
+.preview .caption {
+  padding: 30px 10px 10px;
+  font-size: 12px;
+}
+.pick {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pick:hover {
+  color: var(--light);
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  outline: 1px solid color-mix(in srgb, var(--light) 25%, transparent);
+  cursor: pointer;
+}
+.swatchOn {
+  border-color: var(--dark);
+  outline: 2px solid var(--light);
+}
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--light) 18%, transparent);
+  background: rgb(0 0 0 / 0.3);
+}
+.seg button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.seg button[aria-checked="true"] {
+  background: var(--light);
+  color: var(--dark);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    transition: none;
+  }
+}
+
+/* The calculator resets every descendant with #siteTopBar *.
+   Keep the ring positioned on its avatar even inside that reset. */
+.ring.live, .profileLive, :global(#siteTopBar) .profileLive {
+  flex: none;
+  display: inline-flex;
+  position: relative;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #080b0b, 0 0 0 4px #ff91cc, 0 0 17px 3px #ff63b879;
+}
+.ring.live::before, .profileLive::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: -4px;
+  padding: 2px;
+  border-radius: 50%;
+  background: conic-gradient(from 215deg, #ff76bd, #fcd6ef, #72dfff, #c498ff, #ff76bd);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.inHead .rail { padding-block: 7px; }
+.frame[data-owner] .caption { padding-bottom: 70px; }
+.viewButton {
+  display: inline-flex;
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 4;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #ffffff40;
+  border-radius: 24px;
+  background: #06090bec;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.viewButton:hover, .viewButton:focus-visible { border-color: var(--light); color: var(--light); }
+
+.watchProfile {
+  position:absolute;
+  inset:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  cursor:pointer;
+  display:flex;
+  align-items:end;
+  justify-content:center;
+  padding:0;
+}
+.watchProfile span, .watchError {
+  font:600 11px/1.4 var(--font-sans);
+  color:white;
+  background:#100d16f5;
+  border:1px solid #ff91cc99;
+  border-radius:16px;
+  padding:3px 9px;
+  white-space:nowrap;
+  box-shadow:0 2px 10px #0009;
+}
+.watchProfile span { transform:translateY(25%) }
+.watchProfile:is(:hover,:focus-visible) span { color:#100d16; background:#ffb8df }
+.watchError { position:absolute; top:100%; left:0; pointer-events:none }
+
+.viewButton.heartButton {
+  left: auto;
+  right: 14px;
+  min-width: 46px;
+  height: 46px;
+  justify-content: center;
+  padding: 0 10px;
+  font-size: 24px;
+}
+.heartButton span { font-size: 14px; }
+.heartButton:disabled { cursor: progress; }
+.viewButton.heartButton:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: #ff8dbf;
+  border-color: #ff8dbfa6;
+  box-shadow: 0 0 18px #ff529c40;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .heartButton[aria-pressed="true"] svg { animation: heartPop 260ms ease-out; }
+}
+@keyframes heartPop { 50% { transform: scale(1.2); } }
+
+/* ---------- comments, floating over the picture (StoryComments.tsx) ---------- */
+
+/* Until the database has them none of these is a box: the line under a photo, Seen by and the heart
+   sit in the frame, where they always did. */
+.dock,
+.dockRow,
+.heartSpot {
+  display: contents;
+}
+/* with comments: the foot of the frame, from under the member's name down. It lets presses through to the picture
+   everywhere but on what is in it. */
+.dock[data-on] {
+  position: absolute;
+  inset: 84px 0 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 0 14px max(9px, env(safe-area-inset-bottom));
+  /* a ground of words brings its own ink, dark on the light ones; here it is light on a shade */
+  color: #fff;
+  text-shadow: none;
+  pointer-events: none;
+}
+.dock[data-on] > * {
+  flex: none;
+}
+/* a shade under the box and the words, so they read on a light photo or ground */
+.dock[data-on]::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 240px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.46) 48%, rgb(0 0 0 / 0.72));
+}
+.dock[data-on] .dockRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+.dock[data-on] .dockRow:empty {
+  display: none;
+}
+.dock[data-on] .viewButton {
+  position: static;
+}
+.dock[data-on] .caption {
+  position: static;
+  max-height: 62%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0 4px;
+  background: none;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
+}
+/* one that may be taller than that can be scrolled; a press on any other goes on to the next story */
+.dock[data-on] .caption[data-long] {
+  pointer-events: auto;
+}
+.dock[data-on] .heartSpot {
+  display: grid;
+  min-width: 46px;
+  height: 46px;
+}
+/* a panel of the viewer's own is open in the same place */
+.dock[data-away] > :not(.caption),
+.dock[data-away]::before {
+  display: none;
+}
+
+/* the box for a comment is wider than a story is on a low screen */
+.frame:has(.dock[data-on]) {
+  min-width: min(340px, 100vw);
+}
+/* a story in words makes room for what floats under it */
+.words {
+  transition: bottom 0.5s ease;
+}
+.frame:has(.bubble) .words {
+  bottom: 46%;
+  padding-bottom: 0;
+}
+.frame:has(.bubble) .words[data-long] {
+  font-size: clamp(17px, 3.2vh, 30px);
+}
+/* a phone on its side has no room for both: the words stay in sight, and the button opens the comments */
+@media (max-height: 480px) {
+  .frame:has(.dock[data-on]) .words {
+    inset: 68px 0 126px;
+    padding-block: 0;
+    font-size: 17px;
+  }
+  .frame:has(.words) .floating {
+    display: none;
+  }
+}
+
+.floating {
+  /* it gives way first where there is little room: the oldest go out at the top */
+  flex: 0 1 auto !important;
+  min-height: 0;
+  max-height: 40%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 24px 0 0;
+  list-style: none;
+  mask-image: linear-gradient(transparent, #000 24px);
+}
+.bubble {
+  flex: none;
+  display: grid;
+  grid-template-rows: 1fr;
+  max-width: min(90%, 330px);
+  padding-top: 6px;
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    opacity 0.6s ease,
+    visibility 0.6s;
+  animation: bubbleIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bubble > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.bubble p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 12px 5px 5px;
+  border: 1px solid rgb(255 255 255 / 0.13);
+  border-radius: 17px;
+  background: rgb(6 9 11 / 0.72);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.bubble p > span:last-child {
+  min-width: 0;
+  padding-top: 1px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.bubble a {
+  color: var(--ice);
+  font-weight: 600;
+  text-decoration: none;
+}
+.bubble a:hover {
+  text-decoration: underline;
+}
+/* a name in a bubble is too small a thing for a finger: there a press opens the list, where names have room */
+@media (hover: none) {
+  .bubble a {
+    pointer-events: none;
+  }
+}
+.bubble:nth-last-child(2) {
+  opacity: 0.96;
+}
+.bubble:nth-last-child(3) {
+  opacity: 0.92;
+}
+.bubble:nth-last-child(4) {
+  opacity: 0.86;
+}
+.bubble:nth-last-child(5) {
+  opacity: 0.78;
+}
+/* the one before those in sight, and any there is no room for whole (StoryComments.tsx) */
+.bubble:nth-last-child(n + 6),
+.bubble[data-out] {
+  opacity: 0;
+  visibility: hidden;
+}
+/* the new one opens a place for itself, so the others are pushed up rather than jump */
+@keyframes bubbleIn {
+  from {
+    grid-template-rows: 0fr;
+    padding-top: 0;
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.allComments {
+  position: relative;
+  align-self: flex-start;
+  min-height: 30px;
+  padding: 0 13px;
+  border: 1px solid #ffffff33;
+  border-radius: 15px;
+  background: rgb(6 9 11 / 0.62);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* room for a finger round a small button */
+.allComments::after,
+.quiet::after,
+.touch::after {
+  content: "";
+  position: absolute;
+  inset: -7px -6px;
+}
+.quiet::after,
+.touch::after {
+  inset-block: -11px;
+}
+.allComments:hover,
+.allComments:focus-visible {
+  border-color: var(--light);
+  color: var(--light);
+}
+
+/* one line to say something in */
+.say {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 4px 0 16px;
+  border: 1px solid #ffffff40;
+  border-radius: 24px;
+  background: rgb(6 9 11 / 0.72);
+}
+.say:hover {
+  border-color: #ffffff66;
+}
+.say:focus-within {
+  border-color: var(--light);
+}
+.say input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  /* 16px: anything smaller and an iPhone zooms the page in on it */
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.say input::placeholder {
+  color: rgb(255 255 255 / 0.66);
+  opacity: 1;
+}
+.say button {
+  flex: none;
+  height: 36px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--cyphers-primary);
+  color: var(--cyphers-on-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.say button:hover {
+  background: var(--cyphers-primary-bright);
+}
+.say button:disabled {
+  background: rgb(255 255 255 / 0.13);
+  color: rgb(255 255 255 / 0.7);
+  cursor: default;
+}
+@media (pointer: coarse) {
+  .say button {
+    height: 40px;
+    border-radius: 20px;
+  }
+}
+/* the smallest phones have room for what it earns or for the words, not for both */
+@media (max-width: 380px) {
+  .say {
+    gap: 6px;
+    padding-left: 13px;
+  }
+  .say input {
+    text-overflow: ellipsis;
+  }
+  .say input:not(:placeholder-shown) + span:not(.left) {
+    display: none;
+  }
+}
+.left {
+  flex: none;
+  font-size: 12px;
+  color: rgb(255 255 255 / 0.74);
+  white-space: nowrap;
+}
+.left[data-over] {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+.small {
+  margin: -2px 0 0;
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-align: center;
+  color: rgb(255 255 255 / 0.78);
+}
+.problem {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--danger-border);
+  border-radius: 12px;
+  background: rgb(24 8 8 / 0.92);
+  color: var(--danger-text);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* the picture, while somebody types or reads: a press on it only puts that away */
+.cover {
+  position: absolute;
+  inset: 70px 0 0;
+  z-index: 2;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* the whole list: the foot becomes a sheet, as tall as it needs to be */
+.dock[data-open] {
+  top: auto;
+  max-height: calc(100% - 84px);
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--light) 18%, transparent);
+  border-radius: 18px 18px 0 0;
+  background: rgb(8 10 12 / 0.97);
+  pointer-events: auto;
+}
+.dock[data-open]::before {
+  display: none;
+}
+.sheetTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--ink-1);
+}
+.touch {
+  position: relative;
+}
+.sheet {
+  flex: 0 1 auto !important;
+  min-height: 0;
+  margin: 0 -14px;
+  padding: 0 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+  list-style: none;
+  outline: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.sheet:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--light) 55%, transparent);
+}
+.sheet > li {
+  padding: 10px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+.sheet > li:first-child {
+  border-top: 0;
+}
+.sheet > li > p {
+  margin: 5px 0 0 34px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-1);
+  overflow-wrap: anywhere;
+}
+/* the form for a report, under what it is about */
+.sheet > li > div:last-child:not(:first-child) {
+  margin-top: 9px;
+}
+.sheetWho {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 28px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.sheetWho time {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 400;
+}
+.sheetDo {
+  flex: none;
+  display: flex;
+  gap: 14px;
+  margin-left: auto;
+}
+.quiet {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.quiet:hover,
+.quiet:focus-visible {
+  color: var(--ink-1);
+  text-decoration: underline;
+}
+.sheet > .none {
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+/* the phone's keyboard is up (StoryViewer, useRoomForKeyboard): the frame is what can still be seen. The dark ground
+   stays over the whole page, as a keyboard lets some of it through. */
+.overlay[data-keyboard] {
+  align-items: start;
+  padding-top: var(--from);
+}
+.overlay[data-keyboard] .frame {
+  height: min(var(--seen), 860px);
+}
+.overlay[data-keyboard] .words,
+.overlay[data-keyboard] .frame:has(.bubble) .words {
+  font-size: 17px;
+}
+.overlay[data-keyboard] .frame:has(.bubble) .words {
+  bottom: 58%;
+  padding: 64px 24px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    transition: none;
+    animation: none;
+  }
+  .words {
+    transition: none;
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "builtAt": "2026-12-24",
+  "source": {
+    "pages": 0,
+    "bytes": 0,
+    "sha256": "sample"
+  },
+  "topics": [
+    "NATURE",
+    "AT HOME",
+    "EVERYDAY"
+  ],
+  "bands": [
+    "Base",
+    "Gematria",
+    "Occult",
+    "CCRU",
+    "Mathematical",
+    "Modern",
+    "Thelemic"
+  ],
+  "ciphers": {
+    "EO": {
+      "name": "Ordinal",
+      "band": "Base",
+      "label": "Ordinal"
+    },
+    "RO": {
+      "name": "Reverse Ordinal",
+      "band": "Base",
+      "label": "Reverse Ordinal"
+    },
+    "RD": {
+      "name": "Reduction",
+      "band": "Base",
+      "label": "Reduction"
+    },
+    "RR": {
+      "name": "Reverse Reduction",
+      "band": "Base",
+      "label": "Reverse Reduction"
+    },
+    "CH": {
+      "name": "Chaldean",
+      "band": "Gematria",
+      "label": "Chaldean"
+    },
+    "IN": {
+      "name": "Illuminati Novice",
+      "band": "Occult",
+      "label": "Illuminati Novice"
+    },
+    "AQ": {
+      "name": "Alphanumeric Qabbala",
+      "band": "CCRU",
+      "label": "Alphanumeric Qabbala"
+    },
+    "BAD": {
+      "name": "Based Atlanteanism Denovated",
+      "band": "CCRU",
+      "label": "BA Denovated"
+    },
+    "NQ": {
+      "name": "Numeric QWERTY",
+      "band": "CCRU",
+      "label": "Numeric QWERTY"
+    },
+    "QW": {
+      "name": "QWERTY",
+      "band": "CCRU",
+      "label": "QWERTY"
+    },
+    "PR": {
+      "name": "Primes",
+      "band": "Mathematical",
+      "label": "Primes"
+    },
+    "KP": {
+      "name": "Keypad",
+      "band": "Modern",
+      "label": "Keypad"
+    },
+    "RSR": {
+      "name": "Reverse Single Reduction",
+      "band": "Modern",
+      "label": "Rev Single Reduction"
+    },
+    "EP": {
+      "name": "EP Exception",
+      "band": "Modern",
+      "label": "EP Exception"
+    },
+    "EQ": {
+      "name": "English Qaballa",
+      "band": "Thelemic",
+      "label": "English Qaballa"
+    },
+    "CX": {
+      "name": "Cipher X",
+      "band": "Thelemic",
+      "label": "Cipher X"
+    },
+    "PQ": {
+      "name": "Prime Qabalah",
+      "band": "Thelemic",
+      "label": "Prime Qabalah"
+    }
+  },
+  "entries": [
+    {
+      "n": 33,
+      "kind": "number",
+      "words": "Thirty-three",
+      "tagline": "sample entry, two primes multiplied",
+      "facts": [
+        "semiprime: 3 × 11",
+        "binary: 100001"
+      ],
+      "counts": {
+        "top": 6,
+        "key": 14,
+        "phrases": 14
+      },
+      "topics": {
+        "NATURE": 6,
+        "AT HOME": 4,
+        "EVERYDAY": 4
+      }
+    },
+    {
+      "n": 67,
+      "kind": "number",
+      "words": "Sixty-seven",
+      "tagline": "sample entry, a prime number",
+      "facts": [
+        "prime: 67",
+        "neighbours: 66 · 68"
+      ],
+      "counts": {
+        "top": 6,
+        "key": 14,
+        "phrases": 14
+      },
+      "topics": {
+        "NATURE": 6,
+        "AT HOME": 4,
+        "EVERYDAY": 4
+      }
+    },
+    {
+      "n": 100,
+      "kind": "key",
+      "words": "One hundred",
+      "tagline": "sample entry, ten times ten",
+      "facts": [
+        "square: 10 × 10",
+        "binary: 1100100"
+      ],
+      "counts": {
+        "top": 6,
+        "key": 11,
+        "phrases": 11
+      },
+      "topics": {
+        "NATURE": 5,
+        "AT HOME": 3,
+        "EVERYDAY": 3
+      }
+    }
+  ]
+}
