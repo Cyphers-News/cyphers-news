@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useSession } from "@/components/session-store";
 import { inAlmanac } from "@/lib/almanac/href";
+import { openInCalculator } from "@/lib/calculator";
+import { NumberRail } from "./NumberRail";
 import s from "./numbers.module.css";
 
-const tones = ["#beff83", "#89e9ff", "#dbbcff", "#ffd48a", "#ffabd4", "#83f6d1"];
+/** The numbers a member enters most in the calculator on this device, as the Index's first line (IndexSlot.tsx holds its room). */
 export function PersonalNumbers() {
   const { status, userId } = useSession();
   return status === "in" && userId ? <MyNumbers userId={userId} /> : null;
@@ -44,45 +46,30 @@ function MyNumbers({ userId }: { userId: string }) {
   }, [counts]);
   const active = rows.find((r) => r.n === selected);
   return (
-    <section className={s.panel} aria-label="Calculator numbers">
-      <div className={s.head}>
-        <h2>Calculator numbers</h2>
-        <Link href="/diary">Open Index ↗</Link>
+    <section className={s.panel} aria-labelledby="calculator-numbers">
+      <div className={s.line}>
+        <h2 id="calculator-numbers" className="microcap m-0">
+          Your calculator numbers
+        </h2>
+        {rows.length ? (
+          <NumberRail rows={rows} selected={selected} onPick={(n) => select(n === selected ? null : n)} />
+        ) : (
+          <p className={s.none}>
+            The numbers you enter most wait here.{" "}
+            <button type="button" className={s.go} onClick={() => openInCalculator()}>
+              Open the calculator
+            </button>
+          </p>
+        )}
       </div>
-      {rows.length ? (
-        <>
-          <div className={s.strip}>
-            {rows.map((h, i) => (
-              <button
-                key={h.n}
-                style={{ "--tone": tones[i % tones.length] } as CSSProperties}
-                type="button"
-                aria-pressed={selected === h.n}
-                onClick={() => select(h.n === selected ? null : h.n)}
-              >
-                <strong>{h.n}</strong>
-                <span>
-                  {h.count} {h.count === 1 ? "entry" : "entries"}
-                </span>
-              </button>
-            ))}
-          </div>
-          {active ? (
-            <div className={s.details}>
-              <div>
-                <b>
-                  {active.n} · {active.count} calculator {active.count === 1 ? "entry" : "entries"}
-                </b>
-              </div>
-              {inAlmanac(active.n) && <Link href={`/almanac/${active.n}` as never}>Explore {active.n} ↗</Link>}
-              <Link href={`/diary?number=${active.n}` as never}>＋ Log in Index</Link>
-            </div>
-          ) : (
-            <p>Most entered on this device. Caught numbers and sightings live in Index.</p>
-          )}
-        </>
-      ) : (
-        <p>Enter a number in the calculator and press Enter or Query. Your most used numbers will appear here.</p>
+      {active && (
+        <div className={s.details}>
+          <b>
+            {active.n} · {active.count} calculator {active.count === 1 ? "entry" : "entries"}
+          </b>
+          {inAlmanac(active.n) && <Link href={`/almanac/${active.n}` as never}>Explore {active.n} ↗</Link>}
+          <Link href={`/diary?number=${active.n}` as never}>＋ Log in My numbers</Link>
+        </div>
       )}
     </section>
   );

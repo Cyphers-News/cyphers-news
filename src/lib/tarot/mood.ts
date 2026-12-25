@@ -1,4 +1,4 @@
-import type { Card, Suit } from "./deck";
+import type { Card, Suit } from "./deck.ts";
 
 /*
  * How tradition reads each card: good news, mixed, or hard news. The

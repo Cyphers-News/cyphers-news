@@ -1,4 +1,81 @@
-/* Dex (DexView.tsx): a book of numbers, card by card */
+/* My numbers (DexTabs.tsx, a tab of Saved; it was the Dex): the box, the sightings, the numbers caught, a copy to keep.
+   Everything in it is as wide as the head over it. */
+.book {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+.book > *,
+.book > section > * {
+  max-width: none;
+}
+/* a finger needs more room than a mouse */
+@media (pointer: coarse) {
+  .book button {
+    min-height: 40px;
+  }
+  .book button:global(.items-baseline) {
+    align-items: center;
+  }
+  .page header button {
+    min-width: 40px;
+    justify-content: center;
+  }
+}
+/* a phone: the sixteen weeks (LogView.tsx, Calendar) are as wide as the field and the list they stand between;
+   they were a small square at the right with nothing beside it */
+@media (max-width: 560px) {
+  .book [aria-labelledby="log-title"] > div > span:has(> [role="img"]) {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .book [aria-labelledby="log-title"] > div > span > [role="img"] {
+    display: grid;
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+  }
+  .book [aria-labelledby="log-title"] > div > span > [role="img"] span {
+    width: auto;
+  }
+}
+/* the line over the box, as high with the way to the caught numbers in it as without */
+.first {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 40px;
+  margin: 0 0 -20px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #c9d2cb;
+}
+.first > span {
+  text-wrap: balance;
+}
+.far {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 30px;
+  border: 1px solid #ffffff2b;
+  background: #ffffff0a;
+  color: #dfe8da;
+  font-size: 13px;
+  font-weight: 600;
+}
+.far b {
+  font: 400 13px/1 var(--font-mono);
+  color: #c4ff9d;
+}
+.far:hover {
+  border-color: #baff8066;
+  color: #c4ff9d;
+}
+
+/* the caught numbers (DexView.tsx): a book of numbers, card by card */
 
 .plus {
   color: var(--cyphers-primary);
@@ -10,8 +87,9 @@
   gap: 16px;
   align-items: start;
 }
+/* the open page stands beside the covers; with none open they have the whole width */
 @media (min-width: 960px) {
-  .layout {
+  .layout:has(> .page) {
     grid-template-columns: minmax(0, 1fr) 380px;
   }
 }
@@ -26,6 +104,7 @@
 }
 
 .page {
+  scroll-margin-block: 16px 80px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -82,7 +161,7 @@
   text-underline-offset: 3px;
 }
 
-/* ---- the calm Dex ----
+/* ---- kept calm ----
    Fewer words and boxes: one glass bar to log in, lit tiles each in its own light (--a)
    for the counts and the numbers, a swipeable rail for the numbers still waiting, and
    the backups folded into one quiet line at the foot of the page. */
@@ -151,6 +230,8 @@
   gap: 8px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  /* the tiles snap in line with the heading over them, not with the list's own edge */
+  scroll-padding-inline: 2px;
   scrollbar-width: none;
 }
 .rail::-webkit-scrollbar {
@@ -210,6 +291,33 @@
   font-size: var(--text-tiny);
   color: var(--font-white-3);
 }
+.backup button {
+  font-size: 12px;
+}
+/* (a finger gets the page's 40px, on a tablet as on a phone) */
+@media not (pointer: coarse) {
+  .backup button {
+    min-height: 32px;
+  }
+}
+/* a phone: the ways to keep a copy in even boxes, not one after the other */
+@media (max-width: 560px) {
+  .backup {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .backup > :not(button) {
+    grid-column: 1 / -1;
+  }
+  .backup button {
+    justify-content: center;
+    min-height: 40px;
+  }
+  .backup button:nth-of-type(3) {
+    grid-column: 1 / -1;
+  }
+}
 
 /* ---- second pass: a hero to open
    the page, big section titles with a small caption, a numbered chart for the Log, and the
@@ -235,6 +343,19 @@
   .heroCover {
     grid-template-columns: minmax(0, 1fr) 230px;
     align-items: center;
+  }
+}
+/* a phone: the box's buttons fill their rows, two and then the quiet one, instead of a ragged edge */
+@media (max-width: 560px) {
+  .hero {
+    padding: 24px 18px 20px;
+  }
+  .hero form > :has(> .clock) > button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .hero form > :has(> .clock) > .clock ~ button {
+    flex-basis: 100%;
   }
 }
 .heroTitle {
@@ -443,7 +564,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-micro);
   letter-spacing: 0.08em;
-  color: color-mix(in srgb, var(--font-white-1) 55%, transparent);
+  color: color-mix(in srgb, var(--font-white-1) 72%, transparent);
 }
 .cover .artGlyph {
   font-size: clamp(2.4rem, 4vw, 3.2rem);

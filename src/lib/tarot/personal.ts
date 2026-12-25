@@ -1,4 +1,4 @@
-import type { Card, Drawn, Suit } from "./deck";
+import type { Card, Drawn, Suit } from "./deck.ts";
 
 /*
  * A light personal touch on a reading, from what this browser already knows

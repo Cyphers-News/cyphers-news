@@ -4,10 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
-import { ASK, EVERY, FOOT, HOME, PACKS, PAGES, pageIsHere, underOf, type Page, type Pack } from "@/lib/nav";
+import { ASK, EVERY, FOOT, HOME, PACKS, PAGES, doorOf, pageIsHere, underOf, type Page, type Pack } from "@/lib/nav";
 import { openCalcTool } from "@/lib/calculator";
 import { useBadges } from "../community/badges-store";
 import { setMode, useMode } from "../mode-store";
+import { useSession } from "../session-store";
 import { setSidebar, toggleSidebar, useSidebar } from "../sidebar-store";
 import { NavIcon } from "./NavIcon";
 import { railIsDrawer, setPacksOpen, setRailClosed, setRailDrawer, toggleEvery, useEveryOpen, usePacksOpen, useRail } from "./rail-store";
@@ -52,6 +53,7 @@ export function Spine({ variant, className = "" }: { variant: "rail" | "drawer";
   const rail = useRail();
   const drawerOut = useSidebar();
   const mode = useMode();
+  const out = useSession().status === "out";
   const everyOpen = useEveryOpen();
   const packsOpen = usePacksOpen();
   // the door just pressed, lit at once while its page loads (until the address changes)
@@ -134,12 +136,12 @@ export function Spine({ variant, className = "" }: { variant: "rail" | "drawer";
     // the calculator is a page of its own: a full load both ways, as is every link over it
     if (fullLoads || p.calc)
       return (
-        <a key={p.href} href={p.href} {...common}>
+        <a key={p.href} href={doorOf(p, out)} {...common}>
           {body}
         </a>
       );
     return (
-      <Link key={p.href} href={p.href as "/"} {...common}>
+      <Link key={p.href} href={doorOf(p, out) as "/"} {...common}>
         {body}
       </Link>
     );

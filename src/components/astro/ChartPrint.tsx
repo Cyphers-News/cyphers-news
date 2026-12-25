@@ -14,7 +14,7 @@ import p from "./chart-print.module.css";
 /*
  * The chart and the reading on paper. Each is a plain light page of its own,
  * kept under <body> beside the site and drawn only for the moment of
- * printing; globals.css (the rule the tarot reading prints by) hides
+ * printing; globals.css (the .print-root rule) hides
  * everything else on paper while <html> carries .printing-sheet. So the
  * printout is the wheel and the tables on white, never the site's chrome,
  * the rails that scroll sideways or the dark cards.

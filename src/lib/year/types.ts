@@ -1,3 +1,5 @@
+import type { DayFx } from "./fx";
+
 /*
  * The Year ahead calendar's one shape for everything it places on a day:
  * the member's own notes and plans, the numbers, and the sky. Days are
@@ -24,7 +26,7 @@ export type CalKind =
   | "season"
   | "holiday";
 
-/** Where an item of the member's own lives, so it can be moved or removed. */
+/** Where an item of the member's own lives, so it can be moved, removed or given a colour. */
 export type Source = { type: "kept"; id: string } | { type: "goal"; id: string } | null;
 
 export type CalItem = {
@@ -42,6 +44,10 @@ export type CalItem = {
   short: string;
   glyph: string;
   colour: string;
+  /** The name of the brand whose colour it wears, when it wears one's. */
+  brand?: string;
+  /** The little animation it plays on its day (see ./fx). */
+  fx?: DayFx;
   /** 1 = a key date, shown in the "Key dates" view; 2 = only under "Everything". */
   tier: 1 | 2;
   /** What it is, plainly: the computed fact, or whose note it is. */

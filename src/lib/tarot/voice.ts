@@ -1,10 +1,12 @@
-import type { Card, Suit } from "./deck";
+import type { Card, Suit } from "./deck.ts";
 
 /*
  * The bestie voice: one short line per card, upright and reversed, said the
  * way a friend who reads tarot would say it across the table. No waffle, no
  * prophecy: what the card is getting at, straight. The practical advice is
- * reading.ts's job; this is the vibe. Same card, same line, every time.
+ * todo.ts's job; this is the vibe. Same card, same line, every time. The
+ * Sun's and the Tower's old first words are their headlines now (weights.ts),
+ * so their lines say something of their own.
  */
 
 /** [upright, reversed] for each Major, 0 to XXI. */
@@ -25,10 +27,10 @@ const MAJOR: [string, string][] = [
   ["Something's ending so something better can start. It's a glow-up, not a tragedy.", "You're clinging to a chapter that's already closed. Let it go."],
   ["Balance era. Not too much, not too little, just right.", "Doing the most. Pull back before you burn out."],
   ["Name what's got a hold on you, then loosen the grip.", "The chains are coming off. Don't go back for them."],
-  ["Plot twist, hard. Whatever was built on shaky ground is coming down.", "You can feel the shake-up coming. Make the change before it makes you."],
+  ["This one lands hard. Whatever was built on shaky ground is coming down.", "You can feel the shake-up coming. Make the change before it makes you."],
   ["Hope is back. Healing era, and it suits you.", "You've lost the spark a bit. One small win brings it back."],
   ["Not everything is what it looks like. Get the facts before you spiral.", "The fog is lifting. What scared you is making more sense now."],
-  ["Main-character sunshine. Yes, it's actually good news.", "Still good, just dimmer. Keep the optimism, lose the ego."],
+  ["Yes, it's actually good news. Stand in it for a minute.", "Still good, just dimmer. Keep the optimism, lose the ego."],
   ["Wake-up call. You know the decision you need to make.", "You're being way too harsh on yourself. Answer the call anyway."],
   ["Full circle. Finish it, celebrate it, then go bigger.", "So close. Tie up the last loose end and you're done."],
 ];
@@ -40,7 +42,7 @@ const MINOR: Record<Suit, [string, string][]> = {
     ["You're planning the big move. Pick the direction.", "Playing it safe is keeping you stuck. Commit or drop it."],
     ["Your ships are coming in. Look ahead and get ready.", "Delays, not a dead end. Plan around them."],
     ["Celebration energy. Home feels good and you earned this.", "Things feel unsettled at home. Steady that first."],
-    ["Everyone's competing and nobody's listening. Use it to level up, not to fight.", "Pointless drama. Or the fight's inside you. Drop it."],
+    ["Everyone's competing and nobody's listening. Use it to level up, not to fight.", "Pointless drama. Or the fight's inside you. Not today."],
     ["Victory lap. Take the compliment, babe.", "You want the applause a bit too much. Do it for you."],
     ["Defend your spot. You worked for it.", "You can't hold every hill. Pick your battles."],
     ["Things are moving fast. Reply, decide, go.", "Too many things at once. Slow down and sort them."],

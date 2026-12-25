@@ -25,8 +25,11 @@ export function usePhraseArchive(userId: string, active: boolean) {
       try {
         const db = supabaseBrowser();
         const options = db.from("history_archives");
-        if (action === "enable")
-          await options.insert({ user_id: userId }).throwOnError();
+        if (action === "enable") {
+          // on already, from another device or a press whose answer got lost: that is what was asked for
+          const { error: refused } = await options.insert({ user_id: userId });
+          if (refused && refused.code !== "23505") throw refused;
+        }
         if (action === "erase")
           await options.delete().eq("user_id", userId).throwOnError();
         if (action === "forget")

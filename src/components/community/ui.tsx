@@ -47,7 +47,7 @@ export function Tabs<T extends string>({ value, onChange, items, label }: { valu
 }
 
 /** The head of a page: a mono eyebrow with the ◆, then the title in Bebas Neue, with a soft lime glow so it reads over the rain. */
-/** `beside`: a short line set next to the title rather than under it (Dex). `kicker`: the small line over the title, left out where a page needs none. */
+/** `beside`: a short line set next to the title rather than under it. `kicker`: the small line over the title, left out where a page needs none. */
 export function PageHead({ kicker, title, beside, children }: { kicker?: string; title: string; beside?: ReactNode; children?: ReactNode }) {
   const h1 = <h1 className="display m-0 text-[clamp(2.75rem,6vw,4.5rem)] leading-[0.9] [text-shadow:var(--glow-text)] [text-wrap:balance]">{title}</h1>;
   return (

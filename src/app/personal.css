@@ -146,17 +146,17 @@ dialog.cyFrame {
   border-radius: 18px 18px 0 0;
 }
 .memberGlass :is(.microcap,.text-ink-3,.text-ink-4) { color: #c4d4c5; }
-/* A selected page is outlined. New activity gets a persistent beacon. */
-html[data-new-saved] [aria-label="In every pack"] a[href="/saved"] { --beacon:#e0baff }
-html[data-new-calendar] a[href="/calendar"] { --beacon:#cfbbff }
-html[data-new-dex] a[href="/almanac"] { --beacon:#e0ff88 }
+/* A selected page is outlined. New activity gets a persistent beacon. What is new among your numbers
+   lights the bookmark as well (Saved is the one door); inside, a dot says on which tab. */
+html:is([data-new-saved],[data-new-dex],[data-new-caught]) a[href="/saved"] { --beacon:#e0ff88 }
+html[data-new-calendar] a[href="/calendar"] { --beacon:#a9ccff }
 html[data-new-sync] a[href="/sync"] { --beacon:#80ffce }
 a.unreadShortcut[href="/chat"] { --beacon:#76ecff }
 a.unreadShortcut[href="/notifications"] { --beacon:#ffd18a }
 :is(#siteTopBar, body) :is(html[data-new-sync] a[href="/sync"],html[data-new-log] a[href="/log"],
-html[data-new-saved] a[href="/saved"],html[data-new-calendar] a[href="/calendar"],
-html[data-new-dex] a[href="/almanac"],a.unreadShortcut):is(
-  [aria-label="In every pack"] a, [aria-label="Log, Sync, Chat, Notifications and Rain"] a, nav[aria-label="Sections"] a
+html:is([data-new-saved],[data-new-dex],[data-new-caught]) a[href="/saved"],html[data-new-calendar] a[href="/calendar"],
+a.unreadShortcut):is(
+  [aria-label="In every pack"] a, [aria-label="Log, Saved, Sync, Chat, Notifications and Rain"] a, nav[aria-label="Sections"] a
 ) {
   --light-up:var(--beacon,#baff80);
   position:relative;
@@ -188,6 +188,12 @@ html[data-new-dex] a[href="/almanac"],a.unreadShortcut):is(
   }
 }
 @keyframes newActivity { 50% { transform:scale(1.16) } }
+/* Saved is one place on three pages (nav/SavedPlace.tsx), some long and some short: the room of the
+   scrollbar is kept on all of them, or its head would move aside from tab to tab (scrollbar-gutter
+   keeps none beside a scrollbar styled as ours are; its track is clear, so nothing shows). The page
+   left behind stays in the document, hidden, and has no say; and while something over the page holds
+   the body still (a story, social/StoryViewer.tsx) this steps aside, or the page would scroll under it. */
+html:has(.site > main > [data-saved-place]:not([style*="none"])):not(:has(> body[style*="overflow"])) { overflow-y:scroll }
 .wallPicker {display:grid; gap:14px}
 .wallActions {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
 .wallActions label {

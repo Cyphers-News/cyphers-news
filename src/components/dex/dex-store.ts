@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Your Dex: the numbers you have caught, and for each what it means to you.
+ * The numbers you have caught, and for each what it means to you: part of My
+ * numbers, which was called the Dex (the names here and in the account stay).
  * Kept in this browser under cyphers.dex.v1 and, for a signed-in member,
  * saved to their account too (src/lib/account-lists/), where only they can
- * read it. The server render and the first client render see an empty Dex,
+ * read it. The server render and the first client render see an empty list,
  * then the stored one applies.
  */
 export type DexEntry = { n: number; title: string; notes: string; added: string; updated: string };
@@ -39,7 +40,7 @@ function commit(next: DexEntry[]) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(list));
   } catch {
-    // storage blocked or full: the Dex holds for this page
+    // storage blocked or full: the list holds for this page
   }
   window.dispatchEvent(new Event(EVENT));
 }
@@ -60,6 +61,11 @@ function subscribe(onChange: () => void) {
 
 export const dex = {
   all: load,
+  /** The list as the browser holds it now: another tab may have written it since. */
+  reread() {
+    list = null;
+    return load();
+  },
   subscribe,
   /** The merge the account sync arrived at, whole: cutting it would drop numbers caught here, or delete the account's own rows. */
   replace(next: DexEntry[]) {
@@ -80,7 +86,7 @@ export const dex = {
   remove(n: number) {
     commit(load().filter((e) => e.n !== n));
   },
-  /** The whole Dex as a file of your own. */
+  /** All of them as a file of your own. */
   exportJson(): string {
     return JSON.stringify({ kind: "cyphers-dex", version: 1, entries: load() }, null, 2);
   },

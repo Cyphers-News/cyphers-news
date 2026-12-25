@@ -17,10 +17,16 @@
  * Decoder lime, Mystic night blue, CCRU mint, Encoder cyan, Researcher
  * green (a true green, between Decoder's yellow-lime and CCRU's blue-mint),
  * Legion rose pink.
- * The Log, Sync, the Dex (the Index's shortcut), the calendar and Chat are in every pack (EVERY), a group the
+ * The Log, Sync, Saved, the calendar and Chat are in every pack (EVERY), a group the
  * rail opens and folds like a pack, and the top bar keeps them in its dock at
- * the right, with a bookmark for your saved phrases (SAVED) after the Log
- * (the order is in components/TopBar.tsx). A few
+ * the right, Saved as a bookmark after the Log
+ * (the order is in components/TopBar.tsx). Saved is one place with six tabs:
+ * the phrases you keep, your number book and the Index,
+ * whose pages keep their old addresses (components/nav/saved-tabs.ts), so the
+ * bookmark stands for all of them (`also`). Someone who is not signed in keeps
+ * nothing, so the same bookmark takes them to the Index, the part of it that is
+ * open to everyone (`guest`). Researcher keeps the Index as a
+ * page of its own as well. A few
  * pages are listed straight after another, in line with it (UNDER): your
  * profile and saved reports after the calculator, notifications after
  * Chat. Others live inside the
@@ -42,6 +48,9 @@ export type IconName =
   | "dates"
   | "index"
   | "dex"
+  | "bookmark"
+  | "history"
+  | "published"
   | "cryptogram"
   | "encrypt"
   | "team"
@@ -71,6 +80,8 @@ export type Page = {
   icon: IconName;
   /** Other paths the page stands for, besides its own and those under it. */
   also?: string[];
+  /** Where it leads someone who is not signed in, when its own address is for members and part of it is not. */
+  guest?: string;
   /** A page drawn by the calculator, not by the site: always a full load. */
   calc?: boolean;
 };
@@ -87,10 +98,10 @@ export const PAGES = {
   legion: { href: "/log", label: "Log", icon: "legion", also: ["/leaders"] },
   dates: { href: "/dates", label: "Dates", icon: "dates" },
   index: { href: "/almanac", label: "Index", icon: "index" },
-  // Every pack can reach Numbers, Cyphers and Index through Dex.
-  dex: { href: "/almanac", label: "Dex", icon: "index", also: ["/diary"] },
-  /** Your private number book: the Log of sightings and your caught numbers (it was the Dex). */
-  diary: { href: "/diary", label: "Index", icon: "dex" },
+  /** Everything you keep, and the Index, behind one bookmark: six tabs over three addresses (components/nav/saved-tabs.ts). */
+  saved: { href: "/saved", label: "Saved", icon: "bookmark", also: ["/diary", "/almanac"], guest: "/almanac" },
+  /** Your private number book, a tab of Saved: the numbers you have seen and the ones you have caught (it was the Dex). */
+  diary: { href: "/diary", label: "My numbers", icon: "dex" },
   cryptogram: { href: "/cryptogram", label: "Cryptogram", icon: "cryptogram" },
   encrypt: { href: "/encrypt", label: "Encrypt", icon: "encrypt", also: ["/identity-encoder"] },
   team: { href: "/team", label: "Team", icon: "team" },
@@ -178,7 +189,7 @@ export function packOf(id: PackId): Pack {
 }
 
 /** In every pack: the rail lists them under the packs, whichever is on, in a group that opens and folds like a pack. */
-export const EVERY: Page[] = [PAGES.legion, PAGES.sync, PAGES.dex, PAGES.calendar, PAGES.messages];
+export const EVERY: Page[] = [PAGES.legion, PAGES.sync, PAGES.saved, PAGES.calendar, PAGES.messages];
 
 /** Pages the rail lists straight after another, in line with it: your own pages after the calculator, notifications after Chat. */
 const UNDER: Record<string, Page[]> = {
@@ -194,8 +205,6 @@ export function underOf(p: Page): Page[] {
 /** Every page in the group in every pack, those under them included. */
 export const EVERY_ALL: Page[] = EVERY.flatMap((p) => [p, ...underOf(p)]);
 
-export const SAVED: Page = { href: "/saved", label: "Saved phrases", icon: "legion" };
-
 /** The rail's first page, above the packs. */
 export const HOME: Page = PAGES.calculator;
 
@@ -207,7 +216,7 @@ export const FOOT = { settings: PAGES.settings, about: PAGES.about };
 /** The rail's first door, above the calculator. */
 export const ASK: Page = PAGES.assistant;
 
-/** A phone's five tabs: the calculator, the pack that is on, the Log, Sync, and Me (Settings first, then your own pages, the Dex (the Index) and Chat). */
+/** A phone's five tabs: the calculator, the pack that is on, the Log, Sync, and Me (Settings first, then your own pages, Saved, the calendar and Chat). */
 export type PhoneTab = { id: "calc" | "pack" | "legion" | "sync" | "me"; label: string; icon: IconName; page?: Page };
 export const PHONE_TABS: PhoneTab[] = [
   { id: "calc", label: "Calc", icon: "calculator", page: PAGES.calculator },
@@ -240,6 +249,11 @@ export function pageIsHere(p: Page, pathname: string): boolean {
   return under(pathname, p.href) || (p.also ?? []).some((a) => under(pathname, a));
 }
 
+/** Where a menu's door to this page leads, for a member and for someone who is signed out. */
+export function doorOf(p: Page, signedOut: boolean): string {
+  return (signedOut && p.guest) || p.href;
+}
+
 /** True when the pack carries the page at `pathname`, itself or as one of the pages in every pack. */
 export function packCarries(id: PackId, pathname: string): boolean {
   return packOf(id).pages.some((p) => pageIsHere(p, pathname)) || EVERY_ALL.some((p) => pageIsHere(p, pathname));
@@ -251,13 +265,18 @@ export function packFor(pathname: string, current: PackId): PackId {
   return PACKS.find((p) => p.pages.some((q) => pageIsHere(q, pathname)))?.id ?? current;
 }
 
-/** The phone tab lit on the page at `pathname`. */
-export function phoneTabOf(pathname: string): PhoneTab["id"] | null {
+/**
+ * The phone tab lit on the page at `pathname`, with the pack that is on. What
+ * is in every pack lights Me, where a phone lists it; only the Index is a
+ * pack's own page as well, and lights the pack's tab while Researcher is on.
+ */
+export function phoneTabOf(pathname: string, pack?: PackId): PhoneTab["id"] | null {
   if (pathname === "/") return "calc";
   if (pageIsHere(PAGES.legion, pathname)) return "legion";
   if (pageIsHere(PAGES.sync, pathname)) return "sync";
-  if (PACKS.some((p) => p.pages.some((q) => pageIsHere(q, pathname)))) return "pack";
+  if (pack && packOf(pack).pages.some((p) => pageIsHere(p, pathname))) return "pack";
   if (ME_PAGES.some((p) => pageIsHere(p, pathname))) return "me";
+  if (PACKS.some((p) => p.pages.some((q) => pageIsHere(q, pathname)))) return "pack";
   if ([...MY_PAGES, FOOT.settings, FOOT.about, ASK].some((p) => pageIsHere(p, pathname))) return "me";
   return null;
 }

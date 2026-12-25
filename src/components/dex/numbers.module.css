@@ -1,91 +1,140 @@
-.panel {
-  min-width: 0;
-  display: grid;
-  gap: 12px;
-}
-.head,
-.details {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.head h2 {
-  margin: 0 auto 0 0;
-  font: 30px/1 var(--font-display);
-}
-.panel a {
-  color: #d7e3d1;
-  font-size: 13px;
-  text-decoration: none;
-  padding: 8px 13px;
-  border: 1px solid #ffffff26;
-  border-radius: 30px;
-  background: #ffffff06;
-}
-.panel a:hover {
-  color: #beff83;
-}
-.strip {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-}
-.strip button {
-  scroll-snap-align: start;
+/* The Index's first line (IndexSlot.tsx): a member's most entered numbers, or a visitor's one line, in the same room. */
+.slot {
   display: grid;
   align-content: center;
-  justify-items: start;
-  gap: 10px;
-  cursor: pointer;
-  flex: 1 0 130px;
-  max-width: 225px;
-  padding: 18px;
-  border-radius: 17px;
-  border: 1px solid color-mix(in srgb, var(--tone) 26%, transparent);
-  background: radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--tone) 14%, transparent), transparent 85%), #0c0e0f;
+  min-height: 48px;
+}
+/* no wider than the page: a grid is by itself as wide as the row of numbers in it, which is there to slide */
+.slot,
+.panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.panel {
+  display: grid;
+  gap: 12px;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 48px;
+}
+.line h2 {
+  flex: none;
+}
+
+/* one number: big, in its own light, with how often it was entered beside it */
+.tile {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
+  padding: 0 15px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent);
+  background:
+    radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--tone) 17%, transparent), transparent 80%),
+    #0c0f0d;
   color: var(--tone);
-  text-align: left;
+  cursor: pointer;
 }
-.strip button:hover,
-.strip button[aria-pressed="true"] {
+.tile:hover,
+.tile[aria-pressed="true"] {
   border-color: var(--tone);
-  box-shadow: inset 0 0 22px color-mix(in srgb, var(--tone) 12%, transparent);
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--tone) 16%, transparent);
 }
-.strip strong {
-  font: clamp(40px, 4vw, 57px)/1 var(--font-display);
-  overflow-wrap: anywhere;
-  max-width: 100%;
+.tile strong {
+  font: 400 28px/1 var(--font-display);
+  letter-spacing: 0.02em;
 }
-.strip span {
-  font: 12px var(--font-mono);
-  color: #c6caca;
-  overflow-wrap: anywhere;
+.tile span {
+  font: 500 12px/1 var(--font-mono);
+  color: #c9d0ca;
 }
-.panel p {
-  font-size: 13px;
-  color: #aeb7b1;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
+
 .details {
-  padding: 16px;
-  border-radius: 15px;
-  background: #101414;
-  border: 1px solid #ffffff22;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 16px;
+  border: 1px solid #ffffff1f;
+  background: #0f1310;
+  font-size: 13px;
 }
-.details div {
-  flex: 1 1 220px;
+.details b {
+  flex: 1 1 200px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-@media (max-width: 600px) {
-  .strip button {
-    flex-basis: 105px;
-    padding: 13px;
-    gap: 7px;
+.details a,
+.ways a,
+.go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 30px;
+  border: 1px solid #ffffff2b;
+  background: #ffffff0a;
+  color: #dfe8da;
+  font: 600 13px/1.2 var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+:is(.details a, .ways a, .go):hover {
+  color: #c4ff9d;
+  border-color: #baff8066;
+}
+/* one line and what to press, side by side at any width: the words give way, never the button */
+.none,
+.join {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #c3cdc2;
+}
+.ways {
+  flex: none;
+  display: inline-flex;
+  gap: 8px;
+}
+
+/* a phone: the label over the row, and the same room for either */
+@media (max-width: 640px) {
+  .slot,
+  .line {
+    min-height: 74px;
+  }
+  .line h2 {
+    flex-basis: 100%;
+  }
+  .join {
+    font-size: 13px;
+  }
+}
+
+/* who is looking is not known yet: the top bar says it first, and with no word from it the line comes up after a while */
+.slot[data-who="loading"] .join {
+  animation: known 1ms 1.2s backwards;
+}
+:global(.site:has([data-site-chrome] a[href="/login"])) .slot[data-who="loading"] .join {
+  animation: none;
+}
+:global(.site:has([data-site-chrome] [data-account])) .slot[data-who="loading"] .join {
+  visibility: hidden;
+}
+@keyframes known {
+  from {
+    visibility: hidden;
   }
 }

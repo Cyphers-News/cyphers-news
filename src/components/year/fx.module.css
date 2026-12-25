@@ -1,0 +1,832 @@
+/*
+ * The calendar's little animations. Everything is measured
+ * against the day it plays on (cq units), so one set of rules serves a phone's
+ * square, a computer's and the head of the day panel. Only transform and
+ * opacity move, nothing is timed in JavaScript, and nothing starts hidden
+ * that would stay hidden: a still day has its drawing in the corner.
+ */
+
+.fx {
+  position: absolute;
+  /* behind the day's words, over its colour (the square keeps it: .cell isolates) */
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  container-type: size;
+}
+/* behind the head of the day panel it fills the panel's edge too (over the panel's own ground, so not below it),
+   and fades in to the right of the day's name: a plane or a mirror ball's light used to cross the date (found 25 Dec) */
+.fx[data-where="head"] {
+  --spot: 0.16;
+  z-index: auto;
+  inset: -16px -16px -6px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 38%, #000 58%);
+  mask-image: linear-gradient(90deg, transparent 38%, #000 58%);
+}
+
+/* one kind: the ink of the square it is on, or on the dark its entry's own colour (lightened until it reads) */
+.one {
+  position: absolute;
+  inset: 0;
+  color: var(--art, var(--lit));
+  /* the corner's drawing: its size, and how far in it stands */
+  --s: clamp(13px, 19cqw, 30px);
+  --x: clamp(3px, 6.5cqw, 11px);
+  --y: clamp(3px, 6cqw, 10px);
+  /* between two of them */
+  --apart: 13px;
+  /* how far a piece wanders sideways on its way */
+  --drift: 5cqw;
+}
+/* in the panel it stands clear of the close button */
+.fx[data-where="head"] .one {
+  --s: 40px;
+  --apart: 18px;
+  --x: 76px;
+  --y: 15px;
+}
+.one > i {
+  position: absolute;
+  display: block;
+  font-style: normal;
+  /* its lane across the day (see DayFx) */
+  --l: var(--wide);
+}
+.one svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* and what moves keeps to the right of the day's name, however long that is */
+.fx[data-where="head"] .one > i {
+  --l: calc(44% + (var(--wide) - 36%) * 0.8);
+}
+/* switched off in Colours, or a device that asks for less motion: the drawings stand quite still */
+.fx[data-still] * {
+  animation: none !important;
+}
+
+.corner {
+  position: absolute;
+  top: var(--y);
+  right: calc(var(--x) + var(--n) * (var(--s) + var(--apart)));
+  width: var(--s);
+  height: var(--s);
+  opacity: 0.92;
+  /* over what moves, the other animation's too */
+  z-index: 1;
+}
+/* a small square (a phone's, or the month beside its day panel): smaller drawings, close into the corner */
+@container (max-width: 90px) {
+  .one {
+    --s: clamp(11px, 24cqw, 17px);
+    --x: 2px;
+    --y: 2px;
+    /* a stream's rings stop short of the date too */
+    --ring: -20%;
+  }
+}
+/* on phones and tablets the date stands in the middle of its square: a second drawing takes the other corner */
+@media (max-width: 910px) {
+  .fx[data-where="cell"] .one:nth-child(2) .corner {
+    right: auto;
+    left: var(--x);
+  }
+  /* and what moves passes the date on either side of it, then in towards the middle where the square is empty */
+  .fx[data-where="cell"] .one {
+    --drift: 22cqw;
+  }
+  .fx[data-where="cell"] .one > i {
+    --l: var(--narrow);
+  }
+  /* with a personal day number in the middle of the foot, it keeps to the sides all the way down, and a plane passes above it */
+  .fx[data-numbered] .one {
+    --drift: 9cqw;
+  }
+  .fx[data-numbered] .one > i[data-k="flight"] {
+    top: 56%;
+  }
+}
+/* on a computer the date is at the left: beside it in a small square two drawings are smaller and closer together.
+   Never at the foot, where the personal day number stands (found 25 Dec: a firework sat on it) */
+@media (min-width: 911px) {
+  @container (max-width: 112px) {
+    .fx[data-where="cell"] .one:not(:only-child) {
+      --s: clamp(12px, 16.5cqw, 18px);
+      --apart: 4px;
+    }
+  }
+}
+/* on a square of several colours: the drawing in its entry's colour on a dark disc, and what moves in white with a dark edge */
+.fx[data-glass] .corner {
+  border-radius: 50%;
+  background: rgba(6, 16, 10, 0.92);
+  box-shadow: 0 0 0 calc(var(--s) * 0.2) rgba(6, 16, 10, 0.92);
+}
+.fx[data-glass] .one > i {
+  color: #fff;
+  filter: drop-shadow(0 0 1px rgba(6, 16, 10, 0.75));
+}
+/* there a phone's date stands on a dark disc of its own, with no room beside it: the drawings go to the foot of the square */
+@media (max-width: 910px) {
+  @container (max-width: 90px) {
+    .fx[data-glass][data-where="cell"] .one {
+      --x: 5px;
+      --y: 5px;
+    }
+    .fx[data-glass][data-where="cell"] .corner {
+      top: auto;
+      bottom: var(--y);
+    }
+    /* with the personal day number at the foot too there is room for one: it stands at the left, the number at the right (found 25 Dec: three discs in a row, touching) */
+    .fx[data-glass][data-numbered] .one:first-child .corner {
+      right: auto;
+      left: var(--x);
+    }
+    .fx[data-glass][data-numbered] .one + .one .corner {
+      display: none;
+    }
+  }
+}
+
+/*
+ * Light enough for an old phone with a full month (found 25 Dec: 21 frames a
+ * second). A phone's or a tablet's square has half the pieces; a month with
+ * ten such days or more has a few in each, and there a phone's second
+ * animation is its drawing alone. Under the phone's day sheet the month waits.
+ */
+@media (max-width: 910px) {
+  .fx[data-where="cell"] .one > i:nth-child(n + 5) {
+    display: none;
+  }
+}
+[data-crowd] .fx[data-where="cell"] .one > i:nth-child(n + 4) {
+  display: none;
+}
+@media (max-width: 910px) {
+  [data-crowd] .fx[data-where="cell"] .one > i:nth-child(n + 3),
+  [data-crowd] .fx[data-where="cell"] .one + .one > i {
+    display: none;
+  }
+}
+[data-covered] :is(.fx, .run) * {
+  animation-play-state: paused !important;
+}
+
+/* ---- birthday: confetti ---------------------------------------------------- */
+.one > i[data-k="flake"] {
+  top: -12px;
+  left: var(--l);
+  width: calc(var(--s) * 0.2);
+  height: calc(var(--s) * 0.3);
+  border-radius: 1px;
+  background: var(--p, #fffbe6);
+  box-shadow: 0 0 0 0.5px rgba(6, 16, 10, 0.3);
+  --t: calc(3s + var(--i) * 0.23s);
+  animation: flake var(--t) linear calc(var(--t) * var(--d) * -1) infinite;
+}
+/* one in the mode's own colour: pink for a girl, blue for a guy */
+.one > i[data-k="flake"]:nth-child(3n + 2) {
+  --p: var(--tone-lit);
+  height: calc(var(--s) * 0.22);
+  border-radius: 50%;
+}
+.one > i[data-k="flake"]:nth-child(3n) {
+  --p: #18c9c2;
+}
+.one > i[data-k="flake"]:nth-child(4n) {
+  --p: #7be02c;
+}
+@keyframes flake {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10%,
+  82% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate(calc(var(--side) * var(--drift) * 0.3), 52cqh) rotate(300deg);
+  }
+  100% {
+    transform: translate(calc(var(--side) * var(--drift)), calc(100cqh + 14px)) rotate(620deg);
+    opacity: 0;
+  }
+}
+.one[data-kind="birthday"] .corner > svg {
+  transform-origin: 50% 100%;
+  animation: hop 2.8s ease-in-out infinite;
+}
+@keyframes hop {
+  0%,
+  72%,
+  100% {
+    transform: none;
+  }
+  80% {
+    transform: translateY(-9%) scale(0.97, 1.05);
+  }
+  88% {
+    transform: scale(1.05, 0.94);
+  }
+}
+
+/* ---- a date, a gig, Valentine's: hearts and notes floating up ----------------- */
+.one > i[data-k="rise"] {
+  bottom: calc(var(--s) * -0.6);
+  left: var(--l);
+  width: calc(var(--s) * 0.56);
+  height: calc(var(--s) * 0.56);
+  --t: calc(3.9s + var(--i) * 0.41s);
+  animation: rise var(--t) linear calc(var(--t) * var(--d) * -1) infinite;
+}
+.one > i[data-k="rise"]:nth-child(even) {
+  width: calc(var(--s) * 0.38);
+  height: calc(var(--s) * 0.38);
+}
+@keyframes rise {
+  0% {
+    transform: translate(calc(var(--side) * var(--drift)), 0) scale(0.6) rotate(-8deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.68;
+  }
+  50% {
+    transform: translate(calc(var(--side) * var(--drift) * 0.3), calc(-50cqh - 8px)) scale(1) rotate(10deg);
+  }
+  84% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate(0, calc(-100cqh - 14px)) scale(0.9) rotate(-10deg);
+    opacity: 0;
+  }
+}
+.one[data-kind="date"] .corner > svg,
+.one[data-kind="hearts"] .corner > svg {
+  animation: beat 1.9s ease-in-out infinite;
+}
+@keyframes beat {
+  0%,
+  46%,
+  100% {
+    transform: scale(1);
+  }
+  12%,
+  34% {
+    transform: scale(1.14);
+  }
+  22% {
+    transform: scale(1.02);
+  }
+}
+.one[data-kind="gig"] .corner > svg {
+  transform-origin: 30% 90%;
+  animation: sway 1.6s ease-in-out infinite alternate;
+}
+@keyframes sway {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+
+/* ---- a stream: on air ------------------------------------------------------- */
+.corner > b[data-ring] {
+  position: absolute;
+  inset: var(--ring, -34%);
+  border-radius: 50%;
+  border: max(1.5px, calc(var(--s) * 0.08)) solid currentColor;
+  animation: ring 2.7s cubic-bezier(0.2, 0.6, 0.5, 1) calc(var(--i) * -0.9s) infinite;
+}
+@keyframes ring {
+  0% {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* ---- a holiday: a plane crossing under a turning sun -------------------------- */
+.rays {
+  transform-origin: 12px 12px;
+  animation: turn 16s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.one > i[data-k="flight"] {
+  left: 0;
+  top: 66%;
+  width: 100%;
+  height: 0;
+  animation: flight 7.5s linear infinite;
+}
+.one > i[data-k="flight"] > svg {
+  position: absolute;
+  left: 0;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  transform: rotate(23deg);
+}
+/* its dotted trail, fading out behind it */
+.one > i[data-k="flight"] > b {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  width: 62px;
+  height: 2.4px;
+  margin-right: 1px;
+  background: radial-gradient(circle, currentColor 1.2px, transparent 1.35px) 0 50% / 7px 100% repeat-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000);
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+@keyframes flight {
+  from {
+    transform: translate(-28px, 12cqh) rotate(-9deg);
+  }
+  78%,
+  to {
+    transform: translate(calc(100cqw + 72px), -26cqh) rotate(-9deg);
+  }
+}
+@container (max-width: 90px) {
+  .one > i[data-k="flight"] > svg {
+    top: -7px;
+    width: 14px;
+    height: 14px;
+  }
+  .one > i[data-k="flight"] > b {
+    width: 26px;
+    background-size: 5px 100%;
+  }
+}
+
+/* ---- a launch: sparks shooting up ---------------------------------------------- */
+.one > i[data-k="spark"] {
+  bottom: calc(var(--s) * -0.8);
+  left: var(--l);
+  width: calc(var(--s) * 0.09);
+  height: calc(var(--s) * 0.72);
+  border-radius: 3px;
+  background: linear-gradient(to top, transparent, currentColor 75%);
+  --t: calc(1.7s + var(--i) * 0.11s);
+  animation: spark var(--t) cubic-bezier(0.2, 0.7, 0.4, 1) calc(var(--t) * var(--d) * -1) infinite;
+}
+/* between the streaks: glints of four points, turning as they go */
+.one > i[data-k="glint"] {
+  bottom: calc(var(--s) * -0.4);
+  left: var(--l);
+  width: calc(var(--s) * 0.42);
+  height: calc(var(--s) * 0.42);
+  background: currentColor;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  --t: calc(2.1s + var(--i) * 0.13s);
+  animation: glint var(--t) cubic-bezier(0.2, 0.7, 0.4, 1) calc(var(--t) * var(--d) * -1) infinite;
+}
+@keyframes glint {
+  0% {
+    transform: translate(calc(var(--side) * var(--drift)), 0) scale(0.3);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  55% {
+    transform: translate(calc(var(--side) * var(--drift) * 0.3), -46cqh) scale(1) rotate(45deg);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(0, -84cqh) scale(0.2) rotate(90deg);
+    opacity: 0;
+  }
+}
+@keyframes spark {
+  0% {
+    transform: translate(calc(var(--side) * var(--drift)), 0) scaleY(0.5);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.85;
+  }
+  60% {
+    transform: translate(calc(var(--side) * var(--drift) * 0.25), -58cqh) scaleY(1.1);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(0, -92cqh) scaleY(0.2);
+    opacity: 0;
+  }
+}
+.one[data-kind="launch"] .corner > svg {
+  animation: hover 0.9s ease-in-out infinite alternate;
+}
+@keyframes hover {
+  from {
+    transform: translate(-3%, 5%);
+  }
+  to {
+    transform: translate(4%, -6%);
+  }
+}
+
+/* ---- a party: a mirror ball and the light it throws ------------------------------- */
+.one > i[data-k="spot"] {
+  /* below the date, all of them */
+  top: calc(40% + var(--i) * 12%);
+  left: -22px;
+  width: calc(var(--s) * 0.5 + var(--i) * 1.5px);
+  height: calc(var(--s) * 0.32 + var(--i) * 0.8px);
+  border-radius: 50%;
+  /* light, whatever the ink; under white words only a glimmer of it */
+  background: #fff;
+  opacity: var(--spot, 0.42);
+  --t: calc(5.8s + var(--i) * 0.8s);
+  animation: spot var(--t) linear calc(var(--t) * var(--d) * -1) infinite;
+}
+.one > i[data-k="spot"]:nth-child(even) {
+  animation-direction: reverse;
+}
+@keyframes spot {
+  0% {
+    transform: translateX(0) skewX(-18deg);
+  }
+  50% {
+    transform: translate(calc(50cqw + 11px), 9px) scale(1.25);
+  }
+  100% {
+    transform: translateX(calc(100cqw + 34px)) skewX(18deg);
+  }
+}
+.one[data-kind="party"] .corner > svg {
+  transform-origin: 50% 0;
+  animation: sway 2.4s ease-in-out infinite alternate;
+}
+/* its tiles catch the light in turn, where the ball is large enough to see them */
+@container (min-width: 112.1px) {
+  .one[data-kind="party"] .corner path:nth-of-type(3n) {
+    animation: twinkle 1.5s ease-in-out infinite alternate;
+  }
+  .one[data-kind="party"] .corner path:nth-of-type(4n + 1) {
+    animation: twinkle 1.1s ease-in-out -0.6s infinite alternate;
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* ---- a deadline: a ring that runs down ------------------------------------------- */
+/* it ticks, a second at a time: a ring redrawn on every frame is the dearest thing on the page for a slow phone */
+.runsDown {
+  animation: runDown 8s steps(24) infinite;
+}
+@keyframes runDown {
+  from {
+    stroke-dashoffset: 0;
+  }
+  92%,
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.hand {
+  transform-origin: 12px 12px;
+  animation: hand 8s steps(24) infinite;
+}
+@keyframes hand {
+  92%,
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- the calendar's own holidays, quieter ------------------------------------------ */
+.one > i[data-k="snow"] {
+  top: -12px;
+  left: var(--l);
+  width: calc(2px + var(--s) * 0.08);
+  height: calc(2px + var(--s) * 0.08);
+  border-radius: 50%;
+  /* white on any square: dark flakes would be soot */
+  color: #fff;
+  background: currentColor;
+  --t: calc(6.4s + var(--i) * 0.6s);
+  animation: snow var(--t) linear calc(var(--t) * var(--d) * -1) infinite;
+}
+.one > i[data-k="snow"]:nth-child(3n + 1) {
+  width: calc(3px + var(--s) * 0.28);
+  height: calc(3px + var(--s) * 0.28);
+  background: none;
+}
+@keyframes snow {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 0.8;
+  }
+  35% {
+    transform: translate(3px, 36cqh) rotate(70deg);
+  }
+  70% {
+    transform: translate(calc(var(--side) * var(--drift) * 0.7 - 3px), 72cqh) rotate(140deg);
+  }
+  100% {
+    transform: translate(calc(var(--side) * var(--drift)), calc(100cqh + 14px)) rotate(210deg);
+    opacity: 0;
+  }
+}
+.one[data-kind="snow"] .corner > svg {
+  animation: turn 24s linear infinite;
+}
+
+.one > i[data-k="burst"] {
+  left: 40%;
+  top: 56%;
+  width: 34px;
+  height: 34px;
+  opacity: 0;
+  animation: burst 3.6s cubic-bezier(0.1, 0.7, 0.3, 1) calc(var(--i) * -1.2s) infinite;
+}
+.fx .one[data-kind="fireworks"] > i[data-k="burst"]:nth-child(2) {
+  left: 52%;
+  top: 14%;
+  color: var(--art, #3ae1da);
+}
+.fx .one[data-kind="fireworks"] > i[data-k="burst"]:nth-child(3) {
+  left: 73%;
+  top: 48%;
+  color: var(--art, #ffd65c);
+}
+/* the head of the day panel is lower than a square: they go off a little higher, clear of its edge */
+.fx[data-where="head"] .one[data-kind="fireworks"] > i[data-k="burst"]:nth-child(n) {
+  top: 40%;
+}
+.fx[data-where="head"] .one[data-kind="fireworks"] > i[data-k="burst"]:nth-child(2) {
+  top: 10%;
+}
+@keyframes burst {
+  0% {
+    transform: scale(0.05);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.95;
+  }
+  45% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(1.12) translateY(4px);
+    opacity: 0;
+  }
+}
+@container (max-width: 90px) {
+  .fx .one[data-kind="fireworks"] > i[data-k="burst"] {
+    left: 6%;
+    top: 58%;
+    width: 18px;
+    height: 18px;
+  }
+  .fx .one[data-kind="fireworks"] > i[data-k="burst"]:nth-child(2) {
+    left: 34%;
+    top: 68%;
+  }
+  .fx .one[data-kind="fireworks"] > i[data-k="burst"]:nth-child(3) {
+    left: 62%;
+    top: 46%;
+  }
+}
+/* beside the day panel a computer's square is small: they stay above the number in its corner */
+@media (min-width: 911px) {
+  @container (min-width: 90.1px) and (max-width: 112px) {
+    .fx[data-where="cell"] .one > i[data-k="burst"] {
+      width: 26px;
+      height: 26px;
+    }
+    .fx[data-where="cell"] .one[data-kind="fireworks"] > i[data-k="burst"]:nth-child(3) {
+      left: 68%;
+      top: 40%;
+    }
+  }
+}
+/* on phones and tablets the date and the personal day number stand in the middle: they go off on either side (found 25 Dec: one went off on the number) */
+@media (max-width: 910px) {
+  .fx[data-where="cell"] .one[data-kind="fireworks"] > i[data-k="burst"] {
+    left: 3%;
+    top: 56%;
+    width: 30cqw;
+    height: 30cqw;
+  }
+  .fx[data-where="cell"] .one[data-kind="fireworks"] > i[data-k="burst"]:nth-child(2) {
+    left: 67%;
+    top: 62%;
+  }
+  .fx[data-where="cell"] .one[data-kind="fireworks"] > i[data-k="burst"]:nth-child(3) {
+    left: 66%;
+    top: 34%;
+  }
+}
+
+.one > i[data-k="leaf"] {
+  top: -14px;
+  left: var(--l);
+  width: calc(4px + var(--s) * 0.3);
+  height: calc(4px + var(--s) * 0.3);
+  --t: calc(5.8s + var(--i) * 0.7s);
+  animation: snow var(--t) linear calc(var(--t) * var(--d) * -1) infinite;
+}
+.one[data-kind="shamrocks"] .corner > svg {
+  animation: sway 2.2s ease-in-out infinite alternate;
+}
+
+.one[data-kind="spooks"] .corner > svg {
+  animation: float 2.4s ease-in-out infinite alternate;
+}
+@keyframes float {
+  from {
+    transform: translate(-4%, 5%) rotate(-4deg);
+  }
+  to {
+    transform: translate(4%, -7%) rotate(5deg);
+  }
+}
+.one > i[data-k="bat"] {
+  left: -24px;
+  /* the lowest stays above the personal day number in the bottom corner */
+  top: calc(45% + var(--i) * 12%);
+  width: calc(20px - var(--i) * 3px);
+  height: calc(10px - var(--i) * 1.5px);
+  opacity: 0.6;
+  animation: bat calc(6.4s + var(--i) * 1.5s) linear calc(var(--i) * -2.6s) infinite;
+}
+/* there the lowest flies above the number at the foot */
+@media (max-width: 910px) {
+  .fx[data-where="cell"] .one > i[data-k="bat"] {
+    top: calc(40% + var(--i) * 9%);
+  }
+}
+.one > i[data-k="bat"] > svg {
+  animation: flap 0.42s ease-in-out infinite alternate;
+}
+@keyframes bat {
+  30% {
+    transform: translate(34cqw, -10cqh);
+  }
+  60% {
+    transform: translate(68cqw, 7cqh);
+  }
+  100% {
+    transform: translate(calc(100cqw + 40px), -12cqh);
+  }
+}
+@keyframes flap {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
+.one > i[data-k="egg"] {
+  bottom: 5px;
+  left: calc(8% + var(--i) * 15px);
+  width: 13px;
+  height: 13px;
+  transform-origin: 50% 100%;
+  animation: rock 2.1s ease-in-out calc(var(--i) * -0.7s) infinite alternate;
+}
+.fx .one[data-kind="easter"] > i[data-k="egg"]:nth-child(2) {
+  color: var(--art, #b6f7cf);
+}
+.fx .one[data-kind="easter"] > i[data-k="egg"]:nth-child(3) {
+  color: var(--art, #bdeaff);
+}
+/* on phones and tablets the personal day number stands in the middle of the foot: an egg on either side of it (found 25 Dec) */
+@media (max-width: 910px) {
+  .fx[data-where="cell"] .one > i[data-k="egg"]:nth-child(2) {
+    left: auto;
+    right: 8%;
+  }
+  .fx[data-where="cell"] .one > i[data-k="egg"]:nth-child(3) {
+    display: none;
+  }
+}
+/* and beside it, in a computer's smallest squares, there is room for two */
+@container (max-width: 90px) {
+  .fx[data-where="cell"] .one > i[data-k="egg"]:nth-child(3) {
+    display: none;
+  }
+}
+@keyframes rock {
+  from {
+    transform: rotate(-13deg);
+  }
+  to {
+    transform: rotate(13deg);
+  }
+}
+.one[data-kind="easter"] .corner > svg {
+  transform-origin: 50% 100%;
+  animation: rock 2.1s ease-in-out infinite alternate;
+}
+
+/* ---- on a bar: the drawing travels its length -------------------------------------- */
+.run {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  pointer-events: none;
+}
+.run > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  animation: run var(--t) linear infinite;
+}
+@keyframes run {
+  from {
+    transform: translateX(var(--from));
+  }
+  to {
+    transform: translateX(var(--to));
+  }
+}
+.run svg {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  margin-top: -7.5px;
+  overflow: visible;
+}
+/* a plane and a rocket fly level along it */
+.run[data-kind="holiday"] svg {
+  transform: rotate(38deg);
+}
+.run[data-kind="launch"] svg {
+  transform: rotate(52deg);
+}
+.run b {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 54px;
+  height: 2.4px;
+  margin-top: -1.2px;
+  margin-right: 2px;
+  background: radial-gradient(circle, currentColor 1.2px, transparent 1.35px) 0 50% / 7px 100% repeat-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000);
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+/* still: it stands at the bar's end */
+.run[data-still] svg {
+  left: auto;
+  right: 6px;
+  transform: none;
+}
+/* a phone's bar is a thin line: the drawing travels over it, in the colour as it reads on the dark */
+@media (max-width: 910px) {
+  .run {
+    color: var(--lit);
+  }
+  .run svg {
+    width: 13px;
+    height: 13px;
+    margin-top: -6.5px;
+    /* a dark edge, so it stands clear of the line in its own colour */
+    filter: drop-shadow(0 0 1px #06100a) drop-shadow(0 0 1px #06100a);
+  }
+  .run b {
+    display: none;
+  }
+  .run[data-still] svg {
+    right: 0;
+  }
+}

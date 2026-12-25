@@ -40,7 +40,7 @@ export function MembershipView() {
           <Link href="/signup" className="text-ink-2 hover:text-primary">
             Make a free account
           </Link>{" "}
-          to keep your history, your Index and your reports on every device.
+          to keep your history, your numbers and your reports on every device.
         </p>
       )}
     </div>

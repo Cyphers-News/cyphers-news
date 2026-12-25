@@ -67,7 +67,7 @@ export function EntryHeader({ entry, prev, next, kind, drawers = [] }: { entry: 
         <h1 className={`${styles.big} m-0`}>{entry.n}</h1>
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="microcap m-0">Cyphers News Almanac</p>
+            <p className="microcap m-0">Cyphers News Index</p>
             <Badge>{kind}</Badge>
           </div>
           <p className="m-0 text-title font-semibold text-ink-1 leading-tight">{entry.words}</p>

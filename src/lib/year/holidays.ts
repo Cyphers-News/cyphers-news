@@ -1,3 +1,4 @@
+import { seasonOf } from "./fx";
 import { addDays, type CalItem } from "./types";
 
 /*
@@ -135,6 +136,7 @@ export function holidayItems(from: string, to: string): CalItem[] {
         short: h.name.replace(" (bank holiday)", "").replace(" bank holiday", ""),
         glyph: HOLIDAY_GLYPH,
         colour: HOLIDAY_COLOUR,
+        fx: seasonOf(h.name) ?? undefined,
         tier: 1,
         fact: h.bank ? "A bank holiday in England and Wales." : "A day many people in the UK mark. Not a bank holiday.",
         movable: false,

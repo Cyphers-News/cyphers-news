@@ -629,13 +629,39 @@ export const profile = {
 // ---- the saved history ----------------------------------------------------
 
 export const savedHistory = {
-  async load(): Promise<string[]> {
-    const { data, error } = await supabaseBrowser().from("history_entries").select("phrase, position").order("position", { ascending: true });
-    if (error) throw new Error(friendly(error.message));
-    return ((data ?? []) as { phrase: string }[]).map((r) => r.phrase).filter((p) => typeof p === "string" && p.length > 0);
+  /**
+   * Every row, in order: of two at the same place, the one put back there later comes first. The API hands out 1,000 at a
+   * time, so it is asked until all are here.
+   */
+  async rows(): Promise<{ id: string; phrase: string; position: number }[]> {
+    const rows: { id: string; phrase: string; position: number }[] = [];
+    for (;;) {
+      const { data, count, error } = await supabaseBrowser()
+        .from("history_entries")
+        .select("id, phrase, position", { count: "exact" })
+        .order("position", { ascending: true })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(rows.length, rows.length + 999);
+      if (error) throw new Error(friendly(error.message));
+      rows.push(...data);
+      if (data.length === 0 || rows.length >= (count ?? 0)) return rows;
+    }
   },
-  /** Make the saved copy exactly this list, in this order. Returns how many distinct phrases it holds. */
-  sync: (phrasesList: string[]) => rpc<number>("history_entries_sync", { phrases: phrasesList }),
+  /** Takes out these rows and touches no other. By id, so that no phrase stands in an address. */
+  async remove(ids: string[]) {
+    for (let i = 0; i < ids.length; i += 100) {
+      const { error } = await supabaseBrowser().from("history_entries").delete().in("id", ids.slice(i, i + 100));
+      if (error) throw new Error(friendly(error.message));
+    }
+  },
+  /** Puts phrases in at these places. One that is there already stays as it is. */
+  async put(userId: string, rows: { phrase: string; position: number }[]) {
+    const { error } = await supabaseBrowser()
+      .from("history_entries")
+      .upsert(rows.map(({ phrase, position }) => ({ user_id: userId, phrase, position })), { onConflict: "user_id,phrase", ignoreDuplicates: true });
+    if (error) throw new Error(friendly(error.message));
+  },
   async clear(userId: string) {
     const { error } = await supabaseBrowser().from("history_entries").delete().eq("user_id", userId);
     if (error) throw new Error(friendly(error.message));

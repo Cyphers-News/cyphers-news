@@ -170,17 +170,19 @@ export function FlipCard({ card, reversed, width, delay = 0 }: { card: Card; rev
   );
 }
 
-const DESK = "(min-width: 911px)";
-
-/** True on the desk layout (911px and wider), the same breakpoint as the `desk:` classes. */
-export function useDesk(): boolean {
+function useMedia(query: string, before: boolean): boolean {
   return useSyncExternalStore(
     (cb) => {
-      const m = window.matchMedia(DESK);
+      const m = window.matchMedia(query);
       m.addEventListener("change", cb);
       return () => m.removeEventListener("change", cb);
     },
-    () => window.matchMedia(DESK).matches,
-    () => true,
+    () => window.matchMedia(query).matches,
+    () => before,
   );
 }
+
+/** True on the desk layout (911px and wider), the same breakpoint as the `desk:` classes. */
+export const useDesk = (): boolean => useMedia("(min-width: 911px)", true);
+/** True on a phone held upright, where the cards that are down make way for the reading (SpreadTable). */
+export const usePhone = (): boolean => useMedia("(max-width: 639px)", false);

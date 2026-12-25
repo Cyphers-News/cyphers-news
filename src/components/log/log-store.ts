@@ -120,6 +120,11 @@ export function nowLocal(d = new Date()): string {
 
 export const log = {
   all: load,
+  /** The list as the browser holds it now: another tab may have written it since. */
+  reread() {
+    list = null;
+    return load();
+  },
   subscribe,
   /**
    * The merge an account sync arrives at. Not cut at LOG_MAX: two full Logs

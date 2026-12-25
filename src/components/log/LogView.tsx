@@ -76,7 +76,7 @@ export function LogView({ bare, initialNumber="" }: { bare?: boolean; initialNum
   return <Journal bare={bare} initialNumber={initialNumber} />;
 }
 
-/** `bare`: under DexTabs (the Log is a tab of the Dex), which draws the page head; the line about the Log sits at the top instead. */
+/** `bare`: in My numbers (DexTabs), whose head is Saved's own; the box is the first thing on it. */
 function Journal({ bare, initialNumber }: { bare?: boolean; initialNumber: string }) {
   const entries = useLog();
   const clock = useClock();
@@ -164,10 +164,10 @@ function Journal({ bare, initialNumber }: { bare?: boolean; initialNumber: strin
       {/* nothing to show until something is logged: no empty boxes */}
       {entries.length > 0 && (
         <section className="flex flex-col gap-4" aria-labelledby="log-title">
-          <SectionHead id="log-title" title="Your Log" caption={caption} />
+          <SectionHead id="log-title" title="Your sightings" caption={caption} />
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <input className={`${inputClass} flex-1 min-w-[180px] max-w-[420px]`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your Log" aria-label="Search your Log" />
+            <input className={`${inputClass} flex-1 min-w-[180px] max-w-[420px]`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your sightings" aria-label="Search your sightings" />
             {present.length > 1 && (
               <span className={c.tabs} role="group" aria-label="Kind">
                 {[{ id: "all" as const, label: "All" }, ...present].map((k) => (
@@ -209,7 +209,7 @@ function Journal({ bare, initialNumber }: { bare?: boolean; initialNumber: strin
           )}
 
           {shown.length === 0 ? (
-            <p className="m-0 text-small text-ink-3">Nothing in your Log matches that.</p>
+            <p className="m-0 text-small text-ink-3">None of your sightings match that.</p>
           ) : (
             <div className={d.table}>
               {groups.map((g) => (
@@ -271,7 +271,7 @@ function Calendar({ entries, today }: { entries: LogEntry[]; today: string }) {
 }
 
 /**
- * The top of the Dex: one hero card with a big
+ * The top of My numbers: one hero card with a big
  * title, a line, the box, a bright pill (Log it) and an outline pill (the
  * time now, which pulses when it is 11:11, 3:33 and the like), and on the
  * right, once there is one, the last thing you logged as a cover.
@@ -539,7 +539,7 @@ function EntryOpen({ e, facts, values, onNumber }: { e: LogEntry; facts: ReturnT
       <div className="flex flex-wrap gap-2">
         {e.n !== null && (
           <button type="button" className={miniBtn} onClick={() => onNumber(e.n!)}>
-            Every {e.n} in my Log
+            Every {e.n} I logged
           </button>
         )}
         {e.n !== null && inAlmanac(e.n) && (

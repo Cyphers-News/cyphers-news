@@ -3,15 +3,16 @@ import { Suspense } from "react";
 import { almanacIndex } from "@/lib/almanac/data";
 import { AlmanacSearch, TopicBrowser } from "./AlmanacHome";
 import { Drawers } from "./Drawers";
-import { IndexViews } from "./IndexViews";
+import { CyphersFromUrl } from "./CyphersFromUrl";
 import { DrawersFromUrl } from "./DrawersFromUrl";
 import { Societies } from "./Societies";
 import { SocietiesFromUrl } from "./SocietiesFromUrl";
-import { PersonalNumbers } from "@/components/dex/PersonalNumbers";
+import { IndexSlot } from "@/components/dex/IndexSlot";
+import { SavedPlace, WhileOnIndex } from "@/components/nav/SavedPlace";
 
 export const metadata: Metadata = {
   title: "Index",
-  description: "The Index, the Cyphers News Almanac: find any number, the Jesuit, Masonic, Skull and Bones, Project Blue Beam and CCRU numbers, and drawers of numbers on an Ulam spiral.",
+  description: "The Cyphers News Index: find any number, the Jesuit, Masonic, Skull and Bones, Project Blue Beam and CCRU numbers, and drawers of numbers on an Ulam spiral.",
 };
 
 /**
@@ -24,6 +25,11 @@ export const metadata: Metadata = {
  * (The grid of every number, the key numbers and dates, the number of the
  * day and the how-to-read panel were taken off: the
  * search and the drawers reach every entry.)
+ *
+ * Since 24 Dec it is a tab of Saved for a member (SavedPlace draws the head),
+ * with every cypher's write-up as the tab beside it; a visitor, and a search
+ * engine, still finds the Index. Built ahead of time: who is looking and what
+ * the address asks for are only known in the browser.
  */
 export default async function AlmanacPage() {
   const index = await almanacIndex();
@@ -31,10 +37,9 @@ export default async function AlmanacPage() {
   const filed = index.entries.map((e) => ({ n: e.n, kind: e.kind, phrases: e.counts.phrases, words: e.words, tagline: e.tagline }));
 
   return (
-    <div className="flex flex-col gap-5 w-full mx-auto max-w-[1360px]">
-      {/* the title, with Numbers | Ciphers beside it: Numbers is everything below, Ciphers every cypher's write-up (IndexViews.tsx) */}
-      <IndexViews>
-        <PersonalNumbers />
+    <SavedPlace page="/almanac">
+      <WhileOnIndex>
+        <IndexSlot />
         <AlmanacSearch numbers={index.entries.map((e) => e.n)} words={words} />
 
         <TopicBrowser topics={index.topics} entries={index.entries.map((e) => ({ n: e.n, topics: e.topics }))} />
@@ -48,7 +53,10 @@ export default async function AlmanacPage() {
         <Suspense fallback={<Societies />}>
           <SocietiesFromUrl />
         </Suspense>
-      </IndexViews>
-    </div>
+      </WhileOnIndex>
+      <Suspense fallback={null}>
+        <CyphersFromUrl />
+      </Suspense>
+    </SavedPlace>
   );
 }

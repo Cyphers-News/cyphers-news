@@ -5,10 +5,13 @@ import { CATEGORIES, CYPHERS, type Cypher } from "@/lib/cyphers/engine";
 import { CYPHER_TABLES } from "@/lib/cyphers/tables";
 import { CATEGORY_INTRO, CYPHER_INFO } from "@/lib/cyphers/info";
 import { SectionHead } from "@/components/dex/SectionHead";
+import { RailArrows } from "@/components/legion/RailArrows";
+import { useRail } from "@/components/legion/rail";
+import rail from "@/components/community/chart.module.css";
 import s from "./ciphers.module.css";
 
 /**
- * The Index's Ciphers view: the calculator's About › Cyphers
+ * The Cyphers tab beside the Index: the calculator's About › Cyphers
  * Info, every cypher of the site in the calculator's order and categories,
  * as lit tiles in each cypher's own colour. Pressed, a
  * tile opens across its row on the calculator's write-up (info.ts, copied
@@ -43,15 +46,7 @@ export function Ciphers() {
     <section aria-label="Every cypher" className="flex flex-col gap-7">
       <div className={s.tools}>
         <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={`Find one of ${CYPHERS.length} cyphers`} aria-label="Find a cypher" className={s.find} />
-        {!q && (
-          <nav aria-label="Cypher categories" className={s.jump}>
-            {CATEGORIES.map((cat) => (
-              <a key={cat} href={`#cat-${slug(cat)}`}>
-                {cat}
-              </a>
-            ))}
-          </nav>
-        )}
+        {!q && <Categories />}
       </div>
 
       {groups.length === 0 && <p className="m-0 text-small text-ink-3">No cypher by that name.</p>}
@@ -68,6 +63,26 @@ export function Ciphers() {
         </div>
       ))}
     </section>
+  );
+}
+
+/** The categories to jump to, in one row that swipes and slides as the Index's topics do. */
+function Categories() {
+  const { attach, edges, slide, style } = useRail<HTMLDivElement>();
+  return (
+    <nav aria-label="Cypher categories" className="flex">
+      <div className={rail.railWrap}>
+        <div ref={attach} style={style} className={`${rail.rail} ${rail.tabsRail} ${s.jump}`}>
+          {CATEGORIES.map((cat) => (
+            // a link the mouse could pick up would not let it pull the row
+            <a key={cat} href={`#cat-${slug(cat)}`} draggable={false}>
+              {cat}
+            </a>
+          ))}
+        </div>
+        <RailArrows edges={edges} slide={slide} label="categories" />
+      </div>
+    </nav>
   );
 }
 

@@ -1,8 +1,8 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import { isSpan } from "@/lib/year/items";
 import { monthKey, monthTitle, shortDay, type CalItem } from "@/lib/year/types";
+import { EntryMark } from "./EntryMark";
 import styles from "./year.module.css";
 
 /**
@@ -35,14 +35,12 @@ export function AgendaList({ from, to, byDay, onPick }: { from: string; to: stri
               <ul className="m-0 p-0 list-none flex flex-col gap-1 min-w-0">
                 {listed(d).map((i) => (
                   <li key={i.key}>
-                    <button type="button" className={styles.agendaRow} style={{ "--c": i.colour } as CSSProperties} data-faint={i.faint || undefined} onClick={() => onPick(d)}>
-                      <span aria-hidden="true" style={{ color: i.colour }} className="flex-none">
-                        {i.glyph}
-                      </span>
+                    <button type="button" className={styles.agendaRow} data-faint={i.faint || undefined} onClick={() => onPick(d)}>
+                      <EntryMark item={i} />
                       <span className="min-w-0">
                         {i.time && <span className="text-ink-4 text-tiny mr-[0.5em]">{i.time}</span>}
                         {i.title}
-                        {isSpan(i) && <span className="text-ink-4 text-tiny"> · to {shortDay(i.end)}</span>}
+                        {isSpan(i) && <> <span className="text-ink-4 text-tiny whitespace-nowrap">to {shortDay(i.end)}</span></>}
                         {i.done && <span className="text-ink-4 text-tiny"> · done</span>}
                       </span>
                     </button>

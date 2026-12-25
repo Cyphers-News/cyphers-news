@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { addDays, dateSums, dayOfYear, daysInYear, isoWeek, longDate, MONTHS, shortDate, toIso, WEEKDAYS, weekday, type Ymd } from "@/lib/dates/numerology";
 import { NOTABLE } from "@/lib/news/notable";
-import { kept, useKept } from "./kept-store";
+import { kept, KEPT_FULL, MAX_KEPT, useKept } from "./kept-store";
 import s from "./dates.module.css";
 
 /**
@@ -100,23 +100,34 @@ function plural(n: number, word: string) {
 function KeepBox({ a }: { a: Ymd }) {
   const list = useKept();
   const [label, setLabel] = useState("");
+  const [full, setFull] = useState(false);
   const iso = toIso(a);
   // the Year ahead calendar's notes ("n-"/"y-" ids) share this list; a note on the day doesn't mean the day is kept
   const already = list.some((k) => k.iso === iso && !/^[ny]-/.test(k.id));
   return (
-    <form
-      className={s.keep}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (already) return;
-        kept.add(iso, label.trim() || longDate(a));
-        setLabel("");
-      }}
-    >
-      <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} disabled={already} placeholder={already ? "Kept: in Kept dates, just below" : "Why keep it? A birthday, a sighting"} aria-label={`Why keep ${shortDate(a)}`} className={s.keepInput} />
-      <button type="submit" disabled={already} className={s.keepBtn}>
-        <span aria-hidden="true">{already ? "✓" : "◆"}</span> {already ? "Kept" : "Keep"}
-      </button>
-    </form>
+    <>
+      <form
+        className={s.keep}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (already) return;
+          // the account holds 500 rows, the calendar's notes and colours among them: say so instead of keeping one that can't be saved
+          if (kept.all().length >= MAX_KEPT) return setFull(true);
+          setFull(false);
+          kept.add(iso, label.trim() || longDate(a));
+          setLabel("");
+        }}
+      >
+        <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} disabled={already} placeholder={already ? "Kept: in Kept dates, just below" : "Why keep it? A birthday, a sighting"} aria-label={`Why keep ${shortDate(a)}`} className={s.keepInput} />
+        <button type="submit" disabled={already} className={s.keepBtn}>
+          <span aria-hidden="true">{already ? "✓" : "◆"}</span> {already ? "Kept" : "Keep"}
+        </button>
+      </form>
+      {full && (
+        <p role="alert" className={s.keepFull}>
+          {KEPT_FULL}
+        </p>
+      )}
+    </>
   );
 }

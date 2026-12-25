@@ -1,9 +1,17 @@
 /** What the calculator's page offers a page open in the panel over it (CalcTopBar.tsx). */
-export type CalcPanelHost = { draft?: () => string; take: (phrases: string[]) => void; close: () => void };
+export type CalcPanelHost = {
+  draft?: () => string;
+  take: (phrases: string[]) => void;
+  /** Takes a phrase out of the calculator's own table, and gives back what puts it where it was. */
+  forget?: (phrase: string) => (() => void) | null;
+  close: () => void;
+};
 
 declare global {
   interface Window {
     __cyphersPanel?: CalcPanelHost;
+    /** A page in that panel (MemberRuntime.tsx): whether it still has something to save. Asked with true as it is put away, so that nothing waits any longer. */
+    cyphersUnsaved?: (leaving?: boolean) => boolean;
     /** The calculator's own tools (Date Calc, Edit ciphers, the Master Decoder), set by its platform.js: true when one was opened. */
     cyphersOpenTool?: (tool: string) => boolean;
   }

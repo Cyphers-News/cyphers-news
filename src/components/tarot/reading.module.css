@@ -1,436 +1,1025 @@
-/* The written reading (ReadingSheet.tsx): on screen in the site's look, and its printed copy on plain paper. */
+/*
+ * A tarot reading as a page you can play (ReadingSheet.tsx): the hero washed in
+ * the key card's own colours with the download on it, the down low, the
+ * player's panel (player.module.css has the player), what to do next, and
+ * the foot. --c is the colour of whatever it is about: the rating in the
+ * hero, a card's tag, a side.
+ */
 
-.sheet {
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border-dark-accent);
-}
-
-.title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(1.7rem, 3.4vw, 2.4rem);
-  line-height: 1;
-  letter-spacing: 0.02em;
-  color: var(--ink-1);
-}
-
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-/* the bottom line: how the cards lean, and the key card */
-.verdict {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--border-dark-accent);
-  background: color-mix(in srgb, var(--cyphers-primary) 6%, transparent);
-}
-
-.verdictTop {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.verdictLine {
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--ink-1);
-}
-
-.keyLine {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-
-.keyLine b {
-  color: var(--ink-1);
-  font-weight: 600;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font: 600 11px/1 var(--font-mono), monospace;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  border: 1px solid currentColor;
-}
-
-/* good = lime, mixed = ice, hard = crimson (the deck's own mood lights) */
-.good {
-  color: #a2ff57;
-  background-color: rgba(162, 255, 87, 0.1);
-}
-.mixed {
-  color: #bfe6ff;
-  background-color: rgba(191, 230, 255, 0.08);
-}
-.hard {
-  color: #ff5a6e;
-  background-color: rgba(255, 90, 110, 0.1);
-}
-
-.dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  vertical-align: 2px;
-  background-color: currentColor;
-  border: 0;
-}
-
-.steps {
-  margin: 0;
-  padding-left: 1.4em;
-  list-style: decimal;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--ink-1);
-}
-
-.steps li::marker,
-.notice li::marker {
-  color: var(--cyphers-primary);
-  font-weight: 600;
-}
-
-.means {
-  margin: 4px 0 4px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-
-.todo {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  font-weight: 500;
-  color: var(--ink-1);
-}
-
-.todo span {
-  color: var(--cyphers-primary);
-}
-
-.notice {
-  margin: 0;
-  padding-left: 1.2em;
-  list-style: disc;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-
-.cards {
+.record {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line-soft);
+  min-width: 0;
 }
 
-.card {
+/* ---- the hero ----
+   On a phone the words stand beside the card; where a long question fills
+   that place (data-under) the title goes under both, across the whole width,
+   so it never breaks round the card. On a computer all of it is beside. */
+
+.hero {
+  --w1: #7bbf3f;
+  --w2: #1f9c98;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-  scroll-margin-top: 90px;
+  grid-template-rows: auto auto 1fr auto auto;
+  grid-template-areas:
+    "cover kick"
+    "cover title"
+    "cover why"
+    "rating rating"
+    "keep keep";
+  column-gap: 14px;
+  padding: 16px;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--w1) 34%, rgba(255, 255, 255, 0.16));
+  background: #040807;
+  /* only light: a dark shadow would fall on the heading of the panel below */
+  box-shadow: 0 0 70px -34px var(--w1);
 }
-
-.cards .card + .card {
-  padding-top: 12px;
-  border-top: 1px solid var(--line-soft);
+.hero[data-under] {
+  grid-template-rows: auto 1fr auto auto auto;
+  grid-template-areas:
+    "cover kick"
+    "cover why"
+    "title title"
+    "rating rating"
+    "keep keep";
 }
-
-.pic {
+/*
+ * The key card's own two colours (washes.ts) as light from both sides, with
+ * its picture, blurred, laid over them for its light and shade only: as it
+ * is, skin and wood turned the panel brown.
+ */
+.wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  background:
+    radial-gradient(82% 170% at 0% 10%, var(--w1), transparent 80%),
+    radial-gradient(74% 170% at 100% 0%, var(--w2), transparent 82%),
+    linear-gradient(90deg, color-mix(in srgb, var(--w1) 34%, #050b09), color-mix(in srgb, var(--w2) 34%, #050b09));
+}
+.wash img {
+  object-fit: cover;
+  object-position: 50% 26%;
+  transform: scale(1.3);
+  filter: blur(26px) contrast(1.15);
+  mix-blend-mode: luminosity;
+  opacity: 0.34;
+}
+.wash::after {
+  /* dark enough for the words, whatever the picture: a white one too */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(3, 8, 6, 0.46), rgba(3, 8, 6, 0.74));
+}
+.cover {
+  grid-area: cover;
+  align-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+  cursor: pointer;
+}
+.cover:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 5px;
+}
+/* the words stand in front of the card: its shadow turned the top of a title below it grey */
+.kick,
+.title,
+.why,
+.rating,
+.keep {
+  position: relative;
+}
+.hero p {
+  margin: 0;
+  /* here and below: lines of about the same length, never a word left alone under a long one */
+  text-wrap: balance;
+}
+.kick {
+  grid-area: kick;
+  min-width: 0;
+}
+.kicker {
+  font: 500 12px/1.45 var(--font-mono), monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+.kicker time {
   display: block;
+  color: var(--color-ink-2);
 }
-
-.place {
-  margin: 0 0 4px;
-  font: 500 10px/1.2 var(--font-mono), monospace;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-4);
-}
-
-.cardName {
-  margin: 0;
-  font-size: 17px;
+.hero .called {
+  margin-top: 6px;
   font-weight: 600;
-  color: var(--ink-1);
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--color-ink-1);
+  overflow-wrap: anywhere;
 }
-
-.rev {
-  font-size: 13px;
+.hero .asked {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.36;
+  color: var(--color-ink-1);
+  overflow-wrap: anywhere;
+}
+.title {
+  /*
+   * Beside the card: as big as its longest word (--word letters) lets it be,
+   * and on two lines (--two letters in the longer one) wherever that isn't
+   * small. On a narrow phone half the titles stood on three or four, a word
+   * to each.
+   */
+  grid-area: title;
+  margin: 9px 0 0;
+  font-family: var(--font-display);
   font-weight: 400;
-  color: var(--ink-4);
+  font-size: min(54px, calc((100cqi - 134px) / (var(--word) * 0.405)), max(40px, calc((100cqi - 134px) / (var(--two) * 0.385))));
+  line-height: 0.9;
+  letter-spacing: 0.005em;
+  color: #fff;
+  text-shadow: 0 2px 26px rgba(0, 0, 0, 0.6);
+  text-wrap: balance;
 }
-
-.para {
-  margin: 0 0 8px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--ink-2);
+.hero[data-under] .title {
+  /* on its own line, or two of about the same length: as big as they fit (--line letters) */
+  margin-top: 14px;
+  font-size: min(64px, calc(100cqi / (var(--line) * 0.415)));
 }
-
-.section {
-  padding-top: 16px;
-  border-top: 1px solid var(--line-soft);
+.hero .why {
+  grid-area: why;
+  margin-top: 7px;
+  font-size: 13px;
+  line-height: 1.36;
+  color: var(--color-ink-2);
 }
-
-.sectionTitle {
-  margin: 0 0 10px;
-  font: 500 11px/1.2 var(--font-mono), monospace;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--cyphers-primary);
+.rating {
+  grid-area: rating;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
 }
-
-.small {
-  margin: 0;
-  font-size: 12px;
-  color: var(--ink-4);
+.rated {
+  min-width: 0;
 }
-
-/* a yes-or-no reading: the answer, big, before anything else */
-.answer {
-  margin: 0 0 10px;
+.ratedName {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 14px;
-  font-size: 15px;
-  color: var(--ink-1);
-}
-.answerWord {
+  gap: 0 12px;
   font-family: var(--font-display);
-  font-size: 44px;
-  line-height: 0.9;
-  letter-spacing: 0.02em;
-  padding: 2px 10px 0;
-  border-radius: 10px;
+  font-size: 28px;
+  line-height: 0.96;
+  letter-spacing: 0.015em;
+  color: color-mix(in srgb, var(--c) 82%, white);
+}
+/* a yes-or-no question: its answer, bigger than what it is rated, or the rating itself where that is the answer */
+.ratedName b,
+.ratedName[data-answer] {
+  font-weight: 400;
+  font-size: 40px;
+}
+.hero .ratedLine {
+  margin-top: 5px;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--color-ink-1);
 }
 
-/* the tea: the whole story, in the bestie voice */
-.tea {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--ink-1);
+/* the score: a small record, its rim lit as far as the score goes */
+.dial {
+  --size: 74px;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: conic-gradient(var(--c) calc(var(--score) * 10%), rgba(255, 255, 255, 0.16) 0);
+  box-shadow: 0 0 30px -8px var(--c);
+}
+.dial::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--size) * 0.065);
+  border-radius: 50%;
+  background:
+    conic-gradient(from 24deg, transparent 0 6%, rgba(255, 255, 255, 0.2) 11%, transparent 17% 50%, transparent 56%, rgba(255, 255, 255, 0.16) 61%, transparent 67%),
+    repeating-radial-gradient(circle, #050807 0 1.4px, #131b17 1.4px 2.8px);
+}
+.dial > span {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 64%;
+  height: 64%;
+  border-radius: 50%;
+  background: #050907;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
+  text-align: center;
+  line-height: 1;
+}
+.dial b {
+  font: 500 calc(var(--size) * 0.25) / 1 var(--font-mono), monospace;
+  color: #fff;
+}
+.dial small {
+  margin-top: 2px;
+  font: 500 calc(var(--size) * 0.125) / 1 var(--font-mono), monospace;
+  color: var(--color-ink-2);
+}
+.dial[data-small] {
+  --size: 46px;
+}
+.dial[data-small] b {
+  font-size: 14px;
+}
+.dial[data-small] small {
+  display: none;
 }
 
-/* just for you: the member's Sun sign and their recent readings, a light touch with a lime edge */
-.forYouList {
-  margin: 0;
-  padding: 0 0 0 14px;
-  list-style: none;
+/* ---- the download: nothing on the page is brighter ---- */
+
+.keep {
+  grid-area: keep;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  /* room for the little picture, which stands up out of the button */
+  margin-top: 30px;
+}
+.download,
+.slim {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border-left: 2px solid color-mix(in srgb, var(--cyphers-primary) 55%, transparent);
+  align-items: center;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  color: var(--color-on-primary);
+  background: linear-gradient(102deg, #d6ff9f, var(--color-primary) 42%, #5dffb4);
+  cursor: pointer;
+}
+.download:last-child {
+  /* nothing beside it, or under it (a kept reading): it takes the whole row */
+  grid-column: 1 / -1;
+  scroll-margin-bottom: 84px;
+}
+.download {
+  gap: 14px;
+  min-height: 82px;
+  padding: 8px 14px 8px 98px;
+  border-radius: 22px;
+  /* brought into sight, it stops clear of the phone's tab bar, with Save under it in sight too */
+  scroll-margin: 14px 0 138px;
+  box-shadow:
+    0 0 0 5px rgba(162, 255, 87, 0.16),
+    0 0 60px -6px rgba(162, 255, 87, 0.6),
+    0 18px 40px -18px #000;
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease;
+}
+.download:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 6px rgba(162, 255, 87, 0.24),
+    0 0 84px -4px rgba(162, 255, 87, 0.8),
+    0 22px 44px -18px #000;
+}
+.download:focus-visible,
+.slim:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+.downloadWords {
+  flex: 1;
+  min-width: 0;
+}
+.downloadWords b {
+  display: block;
+  text-wrap: balance;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+}
+.downloadWords small {
+  display: none;
+  margin-top: 5px;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.3;
+  color: rgba(6, 18, 10, 0.86);
+}
+/* the picture they will get, standing up out of the button */
+.peek {
+  position: absolute;
+  left: 16px;
+  bottom: 9px;
+  width: 68px;
+  height: 92px;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 2px solid #f6ffee;
+  background: #0a120e;
+  box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.65);
+  transform: rotate(-5deg);
+  transform-origin: 50% 100%;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.peek > img:last-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.download:hover .peek {
+  transform: rotate(-8deg) translateY(-7px) scale(1.06);
+}
+.arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  color: var(--color-primary);
+  background: var(--color-on-primary);
+}
+.gleam {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.gleam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.75) 50%, transparent 62%);
+  transform: translateX(-110%);
+  animation: gleam 4.6s ease-in-out infinite;
+}
+@keyframes gleam {
+  0%,
+  58% {
+    transform: translateX(-110%);
+  }
+  86%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+/* the smallest phones: the words on two lines, not three, and the date on one */
+@container (max-width: 310px) {
+  .kicker {
+    letter-spacing: 0;
+  }
+  .download {
+    gap: 10px;
+    padding: 8px 12px 8px 84px;
+  }
+  .download .peek {
+    left: 12px;
+    width: 60px;
+    height: 82px;
+  }
+  .download .arrow {
+    width: 40px;
+    height: 40px;
+  }
+  .downloadWords b {
+    font-size: 28px;
+  }
+}
+/* save, quieter, next to it */
+.save,
+.saved {
+  position: relative;
+  min-height: 46px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(5, 10, 8, 0.62);
+  color: var(--color-ink-1);
+  font: 600 15px/1.25 var(--font-sans);
+}
+.save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.save span,
+.saved p span {
+  color: var(--color-primary);
+}
+.save:hover {
+  border-color: var(--color-primary);
+  background: rgba(20, 34, 24, 0.8);
+}
+.save:focus-visible,
+.saved button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+.saved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 4px 8px 4px 16px;
+  border-color: rgba(162, 255, 87, 0.5);
+}
+.saved p {
+  margin: 0;
+}
+.saved button {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: 600 13.5px/1.25 var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(162, 255, 87, 0.45);
+  cursor: pointer;
+}
+.saved button:hover {
+  text-decoration-color: currentColor;
+}
+/* the name and the note, across the whole foot of the hero */
+.fields {
+  grid-column: 1 / -1;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(4, 8, 6, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.slim {
+  gap: 12px;
+  min-height: 58px;
+  padding: 6px 8px 6px 20px;
+  border-radius: 18px;
+  box-shadow: 0 0 34px -10px rgba(162, 255, 87, 0.7);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.slim:hover {
+  transform: translateY(-1px);
+}
+.slim b {
+  flex: 1;
+  font-family: var(--font-display);
+  font-weight: 400;
+  /* on one line on the smallest phone too */
+  font-size: clamp(20px, 6.2vw, 25px);
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+}
+
+/* ---- the panels ---- */
+
+.panel {
+  padding: 15px 16px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(170deg, rgba(20, 31, 25, 0.92), rgba(8, 13, 10, 0.94));
+  /* the top bar goes away with the page, so a little air is enough */
+  scroll-margin-top: 14px;
+}
+.lit {
+  border-color: rgba(162, 255, 87, 0.42);
+  background:
+    radial-gradient(90% 120% at 0% 0%, rgba(162, 255, 87, 0.17), transparent 58%),
+    radial-gradient(70% 90% at 100% 100%, rgba(58, 225, 218, 0.11), transparent 62%),
+    linear-gradient(170deg, #0c1711, #060b08);
+  box-shadow: 0 0 70px -34px rgba(162, 255, 87, 0.9);
+}
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 0.95;
+  letter-spacing: 0.015em;
+  color: var(--color-ink-1);
+}
+.heading span {
+  font: 500 15px/1 var(--font-mono), monospace;
+  letter-spacing: 0.02em;
+  color: var(--color-primary);
+}
+/* a kept reading's name and note, and its collections beside them */
+.yours,
+.yours > div {
+  display: grid;
+  /* never wider than the page: a link in the note pushed the whole of it sideways on a phone */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+}
+.yours textarea,
+.fields textarea {
+  /* as tall as the note is, where the browser can; a word too long for a line breaks */
+  field-sizing: content;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* ---- the down low ---- */
+
+.low p {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: var(--color-ink-1);
+  text-wrap: pretty;
+}
+.low p + p {
+  margin-top: 6px;
+}
+.low p:first-child {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+/* a card named in it: in its tag's colour, and pressed it comes forward in the player */
+.named {
+  position: relative;
+  padding: 0.08em 0.42em 0.12em;
+  border: 0;
+  border-radius: 0.5em;
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 42%, transparent);
+  color: color-mix(in srgb, var(--c) 80%, white);
+  font: inherit;
+  font-weight: 600;
+  /* no taller than the line it stands in, or the lines with a name in them lie further apart than the others */
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.named:hover {
+  background: color-mix(in srgb, var(--c) 30%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--c),
+    0 0 16px -4px var(--c);
+}
+.named:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+/* room for a finger, without pushing the lines apart */
+.named::after {
+  content: "";
+  position: absolute;
+  inset: -9px -2px;
+}
+.told {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sides,
+.forYou {
+  margin-top: 12px;
+}
+.forYou {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(58, 225, 218, 0.08);
+  box-shadow: inset 3px 0 0 var(--color-accent-teal, #3ae1da);
+}
+.forYou h4,
+.notice h4 {
+  margin: 0 0 3px;
+  font: 500 12px/1.4 var(--font-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7ff0ea;
+}
+.forYou p {
+  margin: 0;
   font-size: 15px;
   line-height: 1.5;
-  color: var(--ink-1);
+  text-wrap: balance;
+  color: var(--color-ink-1);
 }
-
-/* working for you, and watch out */
-.pc {
+/* side by side on a phone too, so for and against can be weighed at a glance */
+.sides {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
-.pcList {
+.side {
+  padding: 10px 8px 11px 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c) 7%, rgba(3, 6, 5, 0.5));
+  border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+}
+.side h4 {
+  margin: 0 0 5px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--c) 82%, white);
+}
+.side ul {
+  display: grid;
+  gap: 5px;
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--ink-1);
 }
-.pcList li {
+.side li {
   position: relative;
-  padding-left: 20px;
+  padding-left: 15px;
 }
-.pro li::before,
-.con li::before {
+.side li,
+.side p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.34;
+  text-wrap: balance;
+  color: var(--color-ink-1);
+}
+.side li::before {
+  content: attr(data-mark);
+  position: absolute;
+  left: 1px;
+  font: 500 15px/1.25 var(--font-mono), monospace;
+  color: var(--c);
+}
+
+/* ---- what to do next, and the foot ---- */
+
+.steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  position: relative;
+  padding-left: 36px;
+  border-radius: 14px;
+  counter-increment: step;
+  /* brought into sight, it stops clear of the phone's tab bar */
+  scroll-margin: 20px 0 100px;
+}
+.steps li::before {
+  content: counter(step);
   position: absolute;
   left: 0;
-  top: 0;
-  font-weight: 700;
+  top: -1px;
+  font: 500 27px/1 var(--font-mono), monospace;
+  color: var(--color-primary);
+  text-shadow: 0 0 18px rgba(162, 255, 87, 0.5);
 }
-.pro li::before {
-  content: "+";
-  color: #a2ff57;
+.steps li:only-child::before {
+  /* one thing to do is not a list to count */
+  content: "→";
+  font-size: 20px;
+  line-height: 24px;
 }
-.con li::before {
-  content: "!";
-  left: 4px;
-  color: #ff5a6e;
+/* the one the player sent you to */
+.steps li:focus {
+  outline: none;
+  background: rgba(162, 255, 87, 0.1);
+  box-shadow: 0 0 0 8px rgba(162, 255, 87, 0.1);
 }
-.conTitle {
-  color: #ff8a98;
-}
-
-/* the bestie line on each card */
-.vibe {
-  margin: 4px 0 2px;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.45;
-  color: var(--ink-1);
-}
-
-@media (max-width: 600px) {
-  .sheet {
-    padding: 16px;
-  }
-  .pc {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* the printed copy: black on white, nothing of the site */
-.paper {
-  --ink-1: #111;
-  --ink-2: #222;
-  --ink-3: #444;
-  --ink-4: #666;
-  --cyphers-primary: #2f6b00;
-  --line-soft: #ccc;
-  color: #111;
-  background: #fff;
-  font-family: Georgia, "Times New Roman", serif;
-}
-
-.paper .verdictLine,
-.paper .keyLine,
-.paper .steps,
-.paper .means,
-.paper .todo,
-.paper .notice,
-.paper .para {
-  font-size: 11pt;
-}
-
-.paper .verdict {
-  border-color: #bbb;
-  background: #f6f6f6;
-}
-
-.paper .good {
-  color: #2f6b00;
-  background-color: transparent;
-}
-.paper .mixed {
-  color: #24506e;
-  background-color: transparent;
-}
-.paper .hard {
-  color: #a3001a;
-  background-color: transparent;
-}
-
-.paper .todo span,
-.paper .steps li::marker {
-  color: #2f6b00;
-}
-
-.paper .tea,
-.paper .forYouList,
-.paper .vibe,
-.paper .pcList,
-.paper .answer {
-  font-size: 11pt;
-}
-.paper .pro li::before {
-  color: #2f6b00;
-}
-.paper .con li::before,
-.paper .conTitle {
-  color: #a3001a;
-}
-.paper .answerWord {
-  font-size: 28pt;
-}
-
-.paper .dot {
-  background-color: currentColor;
-}
-
-.paper .card,
-.paper .section {
-  break-inside: avoid;
-}
-
-.paper .pic img {
+.steps b {
   display: block;
-  width: 70px;
-  height: auto;
-  border: 1px solid #bbb;
+  font: 600 19px/1.25 var(--font-sans);
+  text-wrap: balance;
+  color: var(--color-ink-1);
 }
-
-.paperKicker {
+.steps p {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+  color: var(--color-ink-2);
+}
+.foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.lastWords {
+  display: grid;
+  gap: 6px;
+  padding: 0 4px;
+}
+/* worth noticing: a quiet line or two, no box round it */
+.notice h4 {
+  color: var(--color-ink-3);
+}
+.notice p {
   margin: 0;
-  font: 500 9pt/1.2 Arial, sans-serif;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: #666;
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: balance;
+  color: var(--color-ink-2);
+}
+.notice p + p {
+  margin-top: 3px;
+}
+.actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.actions > button {
+  min-height: 46px;
+  padding: 6px 0;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(16, 25, 20, 0.86);
+  color: var(--color-ink-2);
+  /* the longest of three stays on its one line on the smallest phone */
+  font: 600 clamp(12px, 3.35vw, 13px) / 1.2 var(--font-sans);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+.actions > button:hover:not(:disabled) {
+  border-color: rgba(162, 255, 87, 0.5);
+  color: var(--color-ink-1);
+}
+.actions > button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.actions > button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.small {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--color-ink-3);
 }
 
-.paperTitle {
-  margin: 6pt 0 2pt;
-  font-size: 22pt;
-  font-weight: 600;
-  line-height: 1.15;
+/* ---- on a computer ---- */
+
+@media (min-width: 911px) {
+  .record {
+    gap: 14px;
+  }
+  .hero,
+  .hero[data-under] {
+    /* the empty first and last rows take what is left over, so the words stand together in the middle */
+    grid-template-columns: 196px minmax(0, 1fr);
+    grid-template-rows: 1fr repeat(5, auto) 1fr;
+    grid-template-areas:
+      "cover ."
+      "cover kick"
+      "cover title"
+      "cover why"
+      "cover rating"
+      "cover keep"
+      "cover .";
+    column-gap: 28px;
+    padding: 22px;
+  }
+  .cover {
+    align-self: center;
+  }
+  .kicker time {
+    display: inline;
+    margin-left: 12px;
+  }
+  .hero .asked {
+    font-size: 16px;
+  }
+  .title,
+  .hero[data-under] .title {
+    /* fills its line: the fewer the letters (--n of them), the bigger */
+    margin-top: 8px;
+    font-size: clamp(58px, calc((100cqi - 224px) / (var(--n) * 0.415)), 88px);
+    line-height: 0.88;
+  }
+  .hero .why {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .rating {
+    margin-top: 14px;
+    gap: 16px;
+  }
+  .dial {
+    --size: 80px;
+  }
+  .ratedName {
+    font-size: 33px;
+  }
+  .ratedName b,
+  .ratedName[data-answer] {
+    font-size: 48px;
+  }
+  .hero .ratedLine {
+    font-size: 15.5px;
+  }
+  .keep {
+    margin-top: 34px;
+  }
+  .download {
+    min-height: 86px;
+    padding-left: 112px;
+    padding-right: 20px;
+    scroll-margin-bottom: 14px;
+  }
+  /* Save stands beside the download where the download still has its one line: with less room it goes under it */
+  @container (min-width: 900px) {
+    .keep {
+      grid-template-columns: minmax(0, 1fr) 176px;
+      gap: 14px;
+    }
+    .save {
+      flex-direction: column;
+      gap: 5px;
+      border-radius: 22px;
+    }
+    .save span {
+      font-size: 20px;
+      line-height: 1;
+    }
+    .saved {
+      flex-direction: column;
+      justify-content: center;
+      padding: 8px;
+      border-radius: 22px;
+      text-align: center;
+    }
+  }
+  .downloadWords b {
+    font-size: 36px;
+  }
+  .downloadWords small {
+    display: block;
+  }
+  .peek {
+    left: 22px;
+    width: 72px;
+    height: 97px;
+  }
+  .panel {
+    padding: 18px 22px 20px;
+  }
+  .heading {
+    font-size: 38px;
+  }
+  /* the heading and the words, and beside them what is for you over what is against you */
+  .told {
+    grid-template-columns: minmax(0, 1fr) 292px;
+    grid-template-rows: auto 1fr;
+    column-gap: 30px;
+  }
+  .low p {
+    font-size: 17.5px;
+  }
+  .low p:first-child {
+    margin-bottom: 10px;
+    font-size: 26px;
+  }
+  .sides {
+    grid-area: 1 / 2 / span 2;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 10px;
+    margin-top: 2px;
+  }
+  .forYou {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    margin-top: 16px;
+  }
+  .forYou h4 {
+    flex: none;
+  }
+  .side {
+    padding: 11px 14px 12px;
+  }
+  .side h4 {
+    font-size: 23px;
+  }
+  .side ul {
+    gap: 3px;
+  }
+  .side li {
+    padding-left: 22px;
+  }
+  .side li,
+  .side p {
+    font-size: 15px;
+    line-height: 1.42;
+  }
+  .side li::before {
+    left: 3px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  /* three things to do side by side, each as wide as the others */
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 26px;
+  }
+  .steps li:only-child {
+    grid-column: 1 / -1;
+  }
+  .steps b {
+    font-size: 20px;
+  }
+  .steps p {
+    margin-top: 4px;
+    font-size: 15px;
+  }
+  /* the last words in one line, then the bar with the quiet buttons beside it, all of one height */
+  .foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+  .lastWords {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 30px;
+  }
+  .small {
+    flex: none;
+  }
+  .slim:last-child {
+    grid-column: 1 / -1;
+  }
+  .actions {
+    gap: 10px;
+  }
+  .actions > button {
+    font-size: 14px;
+  }
+  .yours[data-two] {
+    grid-template-columns: minmax(0, 57fr) minmax(0, 43fr);
+    column-gap: 28px;
+  }
 }
 
-.paperWhen {
-  margin: 0 0 14pt;
-  font-size: 10pt;
-  color: #666;
-}
-
-.paperFoot {
-  margin: 18pt 0 0;
-  font: 9pt Arial, sans-serif;
-  color: #888;
+@media (prefers-reduced-motion: reduce) {
+  .gleam::after {
+    animation: none;
+  }
+  .download,
+  .download:hover,
+  .slim:hover {
+    transform: none;
+    transition: none;
+  }
+  .peek,
+  .download:hover .peek {
+    transform: rotate(-5deg);
+    transition: none;
+  }
 }

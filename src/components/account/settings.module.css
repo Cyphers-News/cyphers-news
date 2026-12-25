@@ -393,8 +393,7 @@
   background: var(--ink-4);
   box-shadow: none;
 }
-.statusDot[data-state="error"],
-.statusDot[data-state="toolarge"] {
+.statusDot[data-state="error"] {
   background: var(--danger-2);
   box-shadow: 0 0 10px var(--danger-2);
 }

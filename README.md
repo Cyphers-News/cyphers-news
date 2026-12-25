@@ -52,13 +52,13 @@ the film shop with the 136 films it opens with, Dates, the Index (with the
 sample), the astrology charts, Tarot, the Numogram, Cryptogram, Encrypt and the
 Academy.
 
-Logging in, Sync, the chats, films that members add, uploads and everything else
-that belongs to an account need a database. Without one they are switched off, the
-site says so, and nothing is sent anywhere for them.
+Logging in, Sync, the chats, the calendar, films that members add, uploads and
+everything else that belongs to an account need a database. Without one they are
+switched off, the site says so, and nothing is sent anywhere for them.
 
 ## Run a full copy of your own
 
-This takes a [Supabase](https://supabase.com) project of your own. On 24 December
+This takes a [Supabase](https://supabase.com) project of your own. On 25 December
 2026 all 104 database files ran without an error, in the order below, on an empty test
 database on one computer. **Nobody has tried it on a real Supabase project yet.** If a
 step stops, please open an issue.
@@ -163,10 +163,10 @@ pnpm start               # shows the built site on http://localhost:3000
 - `src/components/`: the pieces the pages are made of, by subject: `news`, `sync`,
   `social`, `chat`, `community`, `tarot`, `astro`, `video-store` and so on.
 - `src/lib/`: the thinking behind them. `cyphers/` counts, `astro/` works out the
-  sky, `numerology/`, `tarot/` and `reports/` write readings, `movies/` finds
-  films, `store3d/` draws the shop, `news/` reads the headlines, `links/` makes
-  link cards, `uploads/` checks and cleans pictures and videos, `supabase/` talks
-  to the database.
+  sky, `numerology/`, `tarot/` and `reports/` write readings, `year/` colours
+  the calendar, `movies/` finds films, `store3d/` draws the shop, `news/` reads the
+  headlines, `links/` makes link cards, `uploads/` checks and cleans pictures and
+  videos, `supabase/` talks to the database.
 - `src/content/`: the films and the Almanac sample.
 - `src/proxy.ts`: keeps a log-in fresh from page to page.
 - `supabase/migrations/`: the newer half of the database and its rules.
@@ -180,12 +180,14 @@ pnpm start               # shows the built site on http://localhost:3000
   still pass through the server on the way and are not stored, such as a phrase in
   a calculator link.
 - **With an account**, much of it is saved with the account so that it follows you:
-  your birth details, planner, Diary, journal, kept dates, saved reports, saved
-  phrases, the phrases you enter in the calculator, its settings, presets and custom
-  cyphers, history lists you save, and the birth charts you save there (which can be
-  another person's). Birth details are saved as you type them.
+  your birth details, planner, journal, the numbers and sightings in My numbers (the
+  Diary before), kept dates, the colours and brand names you choose for your calendar,
+  saved reports, saved phrases, the phrases you enter in the calculator, its settings,
+  presets and custom cyphers, history lists you save, and the birth charts you save
+  there (which can be another person's). Birth details are saved as you type them.
 - **Always only in the browser**: the other people you compare charts with, the
-  brand you are reading, your Akashic notebook and the settings of the other pages.
+  brand you are reading, your Akashic notebook, the collections you sort readings and
+  reports into, and the settings of the other pages.
 - Rules in the database keep other members out of your private things. The data is
   not end-to-end encrypted, so whoever runs a copy could read its database.
 - There is no advertising and no tracking code. Some other companies do see some of

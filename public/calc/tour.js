@@ -143,7 +143,7 @@ var TOUR_SECTIONS = {
 			{
 				selector: ".calcTopBarTab",
 				title: "🧭 The site menu",
-				body: "Rest the pointer on the top edge, or press this tab, and the site's menu drops down: the starterpacks (Decoder, Legion, Mystic, CCRU, Encoder, Researcher), the Log, Sync, the Dex, the calendar, Chat and your account. A page you pick drops down over the calculator, so your work stays where it is. The Master Decoder game lives in Researcher.",
+				body: "Rest the pointer on the top edge, or press this tab, and the site's menu drops down: the starterpacks (Decoder, Legion, Mystic, CCRU, Encoder, Researcher), the Log, your saved phrases and numbers, Sync, Chat, the calendar and your account. A page you pick drops down over the calculator, so your work stays where it is. The Master Decoder game lives in Researcher.",
 				before: function () { closeAllOpenedMenus(); return tourWait(150) }
 			},
 			{

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { saved } from "@/lib/reports/saved";
 
 /**
  * Collections of kept tarot readings, named by the member ("Work stuff",
@@ -8,16 +9,29 @@ import { useSyncExternalStore } from "react";
  * collection never deletes a reading, a reading can sit in several
  * collections, and a reading deleted from the log simply drops out (the log
  * calls forget(); an id whose reading went some other way is ignored).
+ *
+ * On a shared computer they go with the readings: each notes whose it is, and
+ * the next member to log in doesn't see its name.
  */
-export type TarotCollection = { id: string; name: string; readings: string[]; at: string };
+export type TarotCollection = { id: string; name: string; readings: string[]; at: string; owner?: string };
 
 const KEY = "cyphers.tarot.collections.v1";
+/** Whose saved readings this browser holds: src/lib/local-owner.ts notes it when an account's list has come in. Nobody's while no one has logged in here. */
+const OWNER = "cyphers.owner.reports.v1";
+const ownerNow = (): string => {
+  try {
+    return window.localStorage.getItem(OWNER) ?? "";
+  } catch {
+    return "";
+  }
+};
 /** The longest name a collection can have. */
 export const COLLECTION_NAME_MAX = 40;
 /** How many collections one browser keeps. */
 export const COLLECTIONS_MAX = 60;
 
-let cached: TarotCollection[] | null = null;
+/** Every collection in this browser, and the ones to show: the same lists for as long as nothing changes and the readings here are the same member's. */
+let cached: { owner: string; all: TarotCollection[]; mine: TarotCollection[] } | null = null;
 const listeners = new Set<() => void>();
 const NONE: TarotCollection[] = [];
 
@@ -26,24 +40,43 @@ function clean(raw: unknown): TarotCollection[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((c): c is TarotCollection => !!c && typeof c.id === "string" && typeof c.name === "string" && Array.isArray(c.readings))
-    .map((c) => ({ id: c.id, name: c.name.slice(0, COLLECTION_NAME_MAX), readings: [...new Set(c.readings.filter((r) => typeof r === "string"))], at: typeof c.at === "string" ? c.at : "" }));
+    .map((c) => ({ id: c.id, name: c.name.slice(0, COLLECTION_NAME_MAX), readings: [...new Set(c.readings.filter((r) => typeof r === "string"))], at: typeof c.at === "string" ? c.at : "", ...(typeof c.owner === "string" && c.owner ? { owner: c.owner } : {}) }));
 }
 
-function load(): TarotCollection[] {
-  if (cached) return cached;
-  if (typeof window === "undefined") return NONE;
+/**
+ * The collections of whoever's readings are here. One that notes nobody (made
+ * while logged out, or before owners were noted) goes where its readings are:
+ * they all belong to the member who has at least one of those readings.
+ */
+function mineOf(all: TarotCollection[], owner: string): TarotCollection[] {
+  const loose = all.filter((c) => !c.owner);
+  const here = new Set(saved.all().map((s) => s.id));
+  const ours = !owner || loose.every((c) => c.readings.length === 0) || loose.some((c) => c.readings.some((r) => here.has(r)));
+  return all.filter((c) => (c.owner ? c.owner === owner : ours));
+}
+
+function read(): NonNullable<typeof cached> {
+  const owner = ownerNow();
+  if (cached?.owner === owner) return cached;
+  let all: TarotCollection[] = [];
   try {
-    cached = clean(JSON.parse(window.localStorage.getItem(KEY) ?? "[]"));
+    all = clean(JSON.parse(window.localStorage.getItem(KEY) ?? "[]"));
   } catch {
-    cached = [];
+    // no storage, or a damaged key: none
   }
+  cached = { owner, all, mine: mineOf(all, owner) };
   return cached;
 }
+const load = (): TarotCollection[] => (typeof window === "undefined" ? NONE : read().mine);
 
+/** Keeps these as the ones on show; another member's stay as they are, out of sight. */
 function write(next: TarotCollection[]) {
-  cached = next;
+  const { owner, all, mine } = read();
+  const own = owner ? next.map((c) => ({ ...c, owner })) : next;
+  const kept = [...all.filter((c) => !mine.includes(c)), ...own];
+  cached = { owner, all: kept, mine: own };
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(next));
+    window.localStorage.setItem(KEY, JSON.stringify(kept));
   } catch {
     // the page still has them
   }
@@ -58,9 +91,12 @@ function subscribe(l: () => void) {
     cached = null;
     l();
   };
+  // another member's readings came in: theirs are shown
+  const unsave = saved.subscribe(l);
   window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(l);
+    unsave();
     window.removeEventListener("storage", onStorage);
   };
 }

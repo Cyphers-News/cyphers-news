@@ -12,11 +12,12 @@ import { HOLD_MS, useTurns } from "@/components/legion/turns";
 import s from "./boards.module.css";
 
 type Board = { key: Standing; title: string; sub: string; one: string; many: string; empty: string };
+/** In the order they come round: the posters and commenters first, everybody's Thanks last. */
 const BOARDS: Board[] = [
-  { key: "thanks", title: "Leaderboard", sub: "The most Thanks in all", one: "Thanks", many: "Thanks", empty: "Nobody is on the board yet. The first post gets ⭐ 100." },
   { key: "posts", title: "Top posters", sub: "Posts and stories that earned Thanks", one: "post or story", many: "posts and stories", empty: "No posts yet. The first one gets ⭐ 100." },
   { key: "comments", title: "Top commenters", sub: "Comments that earned Thanks", one: "comment", many: "comments", empty: "No comments yet. The first one gets ⭐ 50." },
   { key: "entries", title: "Top entries", sub: "Phrases published in the Log", one: "entry", many: "entries", empty: "No entries yet. Publish a phrase in the Log to be the first." },
+  { key: "thanks", title: "Most Thanks", sub: "The most Thanks in all", one: "Thanks", many: "Thanks", empty: "Nobody is on the board yet. The first post gets ⭐ 100." },
 ];
 const KEYS = BOARDS.map((b) => b.key);
 /** How many the strip on a narrow page slides through, and how many the card beside the feed has room for. */
@@ -24,8 +25,8 @@ const TOP = 25;
 const ROWS = 5;
 
 /**
- * The Leaderboard on Sync: everybody's Thanks, then the top posters,
- * commenters and entries on their own, one board at a time. A
+ * The leaderboards on Sync, one at a time: the top posters, the top
+ * commenters, the top entries, then everybody's Thanks. A
  * card over the people you may know, five places high with your own among
  * them; on a narrow page a strip over the feed, whose row slides. It
  * swipes, has a dot for each board and a pause, and moves on by itself

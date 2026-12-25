@@ -12,11 +12,17 @@ declare global {
   interface Window {
     /** The calculator's own (public/calc/platform.js): phrases into the box and the table, as a hand-off does. */
     cyphersTakePhrases?: (phrases: string[]) => void;
+    /** The calculator's own (public/calc/calc.js): a phrase out of its table, and what puts it back. */
+    historyTakeOut?: (phrase: string) => (() => void) | null;
+    /** The calculator's own (public/auth/history-sync.js): its table saved now, not at the next quiet moment. */
+    histSyncFlush?: () => Promise<unknown>;
   }
 }
 
-/** A page of the site dropped down over the calculator. */
-type Shown = { href: string; label: string };
+/** A page of the site dropped down over the calculator; `n` tells one opening of it from the next. */
+type Shown = { href: string; label: string; n: number };
+/** The longest a page that was put away is kept for what it still has to save. */
+const SAVING_MS = 10_000;
 
 /** How long the pointer rests on the top edge before the bar comes down, so one passing on its way to the calculator's row does not pull it over the row. */
 const REST_MS = 160;
@@ -80,6 +86,10 @@ export function CalcTopBar({ className }: { className: string }) {
   // down from the start: the arrival (see ARRIVAL_MS)
   const [open, setOpen] = useState(true);
   const [shown, setShown] = useState<Shown | null>(null);
+  // pages put away that still have something to save (see `swap`)
+  const [going, setGoing] = useState<Shown[]>([]);
+  const front = useRef<Shown | null>(null);
+  const openings = useRef(0);
   // a visitor who is not signed in gets the bar with a line asking them to log in in place of the members' buttons
   // (a member is known from the last visit until the sign-in settles: useCalcMember)
   const guest = !useCalcMember();
@@ -93,6 +103,7 @@ export function CalcTopBar({ className }: { className: string }) {
   const canReview = useCalcAuth()?.signedIn === true;
   // a page dropped down keeps the bar down with it; signing out puts the page away
   const page = guest ? null : shown;
+  const frames = guest ? [] : [...going, ...(shown ? [shown] : [])];
   const down = open || page !== null;
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -114,7 +125,7 @@ export function CalcTopBar({ className }: { className: string }) {
   const held = () => {
     const el = box.current;
     if (!el) return false;
-    if (el.querySelector("div[data-panel], .calcPagePanel")) return true;
+    if (el.querySelector("div[data-panel], .calcPagePanel:not([hidden])")) return true;
     const a = document.activeElement;
     return a instanceof HTMLElement && el.contains(a) && (a.tagName === "INPUT" || a.matches(":focus-visible"));
   };
@@ -130,16 +141,50 @@ export function CalcTopBar({ className }: { className: string }) {
   };
   const leave = () => later(picked.current ? PICK_WAIT_MS : arriving.current ? ARRIVAL_MS : LINGER_MS, goUp);
 
+  /*
+   * Another page in the panel, or none. A frame that is taken away takes its
+   * requests with it, and a press made just before that was lost (a phrase
+   * taken out was back at the next visit). So a page that still has something
+   * to save stays, out of sight, until it has.
+   */
+  const swap = (next: Omit<Shown, "n"> | null) => {
+    const old = front.current;
+    const inside = old && box.current?.querySelector<HTMLIFrameElement>(`iframe[data-n="${old.n}"]`)?.contentWindow;
+    front.current = next && { ...next, n: ++openings.current };
+    setShown(front.current);
+    const unsaved = (leaving?: boolean) => {
+      try {
+        return inside?.cyphersUnsaved?.(leaving) === true;
+      } catch {
+        return false; // a page of another site by now
+      }
+    };
+    if (!old || !unsaved(true)) return;
+    setGoing((g) => [...g, old]);
+    const until = Date.now() + SAVING_MS;
+    const look = setInterval(() => {
+      if (unsaved() && Date.now() < until) return;
+      clearInterval(look);
+      setGoing((g) => g.filter((x) => x !== old));
+    }, 200);
+  };
+
   // Keep the calculator mounted. Only the panel route belongs in browser
   // history, never the phrase, workspace or any member data.
-  const navigatePanel = (next: Shown | null) => {
+  const navigatePanel = (next: Omit<Shown, "n"> | null) => {
     if (next) {
+      // a phrase entered a moment ago is in the account before a page that shows it asks for the list
+      void window.histSyncFlush?.();
       window.history.pushState({ calcPanel: next.label }, "", next.href);
     } else if (window.history.state?.calcPanel) {
       window.history.pushState(null, "", "/");
     }
-    setShown(next);
+    swap(next);
   };
+
+  // the same, for the effects below
+  const swapNow = useEffectEvent(swap);
+  const navigateNow = useEffectEvent(navigatePanel);
 
   useEffect(() => {
     const restorePanel = (event: PopStateEvent) => {
@@ -147,9 +192,9 @@ export function CalcTopBar({ className }: { className: string }) {
       const { pathname, search, hash } = window.location;
       if (typeof label === "string" && pathname !== "/" && !pathname.startsWith("//")) {
         setOpen(true);
-        setShown({ href: pathname + search + hash, label });
+        swapNow({ href: pathname + search + hash, label });
       } else {
-        setShown(null);
+        swapNow(null);
       }
     };
     window.addEventListener("popstate", restorePanel);
@@ -175,7 +220,8 @@ export function CalcTopBar({ className }: { className: string }) {
     button.hidden = false;
     const openDraft = () => {
       setOpen(true);
-      navigatePanel({ href: "/saved", label: "Review phrase" });
+      // with the box open on a phone, where it folds (legion/SavedList.tsx)
+      navigateNow({ href: "/saved?draft=calculator", label: "Review phrase" });
     };
     button.addEventListener("click", openDraft);
     return () => {
@@ -184,7 +230,7 @@ export function CalcTopBar({ className }: { className: string }) {
     };
   }, [canReview]);
 
-  // the same two, for the effects below
+  // these two as well
   const arrivalOver = useEffectEvent(goUp);
   const putAwayNow = useEffectEvent(putAway);
 
@@ -193,10 +239,11 @@ export function CalcTopBar({ className }: { className: string }) {
     const host: CalcPanelHost = {
       draft: () => document.querySelector<HTMLInputElement>("#phraseBox")?.value.trim() ?? "",
       take: (phrases) => {
-        navigatePanel(null);
+        navigateNow(null);
         window.cyphersTakePhrases?.(phrases);
       },
-      close: () => navigatePanel(null),
+      forget: (phrase) => window.historyTakeOut?.(phrase) ?? null,
+      close: () => navigateNow(null),
     };
     window.__cyphersPanel = host;
     // the arrival: three seconds untouched and the bar goes up
@@ -283,9 +330,11 @@ export function CalcTopBar({ className }: { className: string }) {
         <TopBar calc guest={guest} account={<CalcAccount onPage={guest ? undefined : showPage} />} onPage={guest ? undefined : showPage} here={page?.href ?? null} />
       </div>
       {/* a page dropped down over the calculator: press its word in the bar again to put it away */}
-      {page && (
-        <div className="calcPagePanel" role="region" aria-label={`${page.label}, over the calculator`}>
-          <iframe key={page.href} src={page.href} title={page.label} className="calcPageFrame" />
+      {frames.length > 0 && (
+        <div className="calcPagePanel" role="region" aria-label={page ? `${page.label}, over the calculator` : undefined} hidden={!page}>
+          {frames.map((f) => (
+            <iframe key={f.n} data-n={f.n} src={f.href} title={f.label} className="calcPageFrame" hidden={f !== page} />
+          ))}
         </div>
       )}
     </div>

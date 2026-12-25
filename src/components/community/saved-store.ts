@@ -78,6 +78,11 @@ function subscribe(onChange: () => void) {
 
 export const savedPhrases = {
   all: load,
+  /** The list as the browser holds it now: another tab may have written it since. */
+  reread() {
+    list = null;
+    return load();
+  },
   subscribe,
   /** The merge an account sync arrives at; not cut at the cap (adding stops there instead). */
   replace(next: SavedPhrase[]) {

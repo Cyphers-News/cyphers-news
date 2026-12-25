@@ -690,13 +690,13 @@ function accountDelete() {
 	}).then(function () { return true })
 }
 
-// The personal copies this browser keeps (birth details, planner, Dex, kept
+// The personal copies this browser keeps (birth details, planner, numbers, kept
 // dates, saved readings, journal, phrase history) go with the account, so the
 // next person on a shared computer does not find them. Same list as the
 // site's src/lib/device-wipe.ts; change both.
 var ACCOUNT_DEVICE_KEYS = [
 	"cyphers.birth.v1", "cyphers.partner.v1", "cyphers.people.v1", "cyphers.birth.synced.v1", "cyphers.planner.v1",
-	"cyphers.calc.v1", "cyphers.calc.bridge.v1", "cyphers.dex.v1", "cyphers.dates.v1",
+	"cyphers.calc.v1", "cyphers.calc.bridge.v1", "cyphers.dex.v1", "cyphers.dates.v1", "cyphers.year.ticked.v1",
 	"cyphers.reports.v1", "cyphers.log.v1", "cyphers.saved-phrases.v1", "cyphers.akashic.v1", "cyphers.brand.v1", "cyphers.signin.intent.v1",
 	"cyphers.sync.v1", "cyphers.tarot.collections.v1", "cyphers.reports.collections.v1", "cyphers.sync.hidden.v1",
 	"cyphers.stories.seen.v1", "cyphers.academy.v1", "cyphers.encrypt.v1", "cyphers.cryptogram.v1", "cyphers.legion.combos.v1",
@@ -709,7 +709,7 @@ function accountWipeDevice() {
 		var doomed = ACCOUNT_DEVICE_KEYS.slice()
 		for (var i = 0; i < ls.length; i++) {
 			var k = ls.key(i)
-			if (k && (k.indexOf("cyphers.owner.") === 0 || k.indexOf("cyphers.dex.counts.") === 0 || k.indexOf("frSeen:") === 0)) doomed.push(k)
+			if (k && (k.indexOf("cyphers.seen.") === 0 || k.indexOf("cyphers.owner.") === 0 || k.indexOf("cyphers.dex.counts.") === 0 || k.indexOf("frSeen:") === 0)) doomed.push(k)
 		}
 		for (var j = 0; j < doomed.length; j++) ls.removeItem(doomed[j])
 		window.sessionStorage.removeItem("cyphers.calc.handoff")

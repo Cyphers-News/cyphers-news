@@ -1,15 +1,29 @@
 /*
- * The Calendar (the year ahead). Calm by design: nothing loops, the only
- * movement is a tile rising once on load, a month sliding in from the side
- * you moved towards, a lane drawing itself, a dragged note settling and a
- * key day's colour washing in. Key days fill their whole square: gold for
- * birthdays, pink for your own notes and plans, ice blue for the sky's
- * dates. Colours are the site's palette only (no purple, orange or brown).
+ * The Calendar (the year ahead). Calm by design: the only movement here is a
+ * tile rising once on load, a month sliding in from the side you moved
+ * towards, a lane drawing itself, a dragged note settling and a key day's
+ * colour washing in (the little animations of a birthday, a stream and the
+ * rest are in fx.module.css). Key days fill their whole square: gold for
+ * birthdays, your own colours for your notes and plans (a colour for each of
+ * your brands), ice blue for the sky's dates. The site's own
+ * colours hold no purple, orange or brown.
+ *
+ * --tone is the colour of the mode the member picked (YearAheadView sets it),
+ * --tone-ink what reads on it, --tone-lit itself as ink on the dark: whatever
+ * lights up on this page lights up in it. On a thing of the member's own,
+ * --c, --ink and --lit are the same three for its colour (paint.ts).
  */
 
 .page {
+  --tone: #3ae1da;
+  --tone-ink: #06100a;
+  --tone-lit: #3ae1da;
   width:100%;
   margin-inline:auto;
+}
+/* the title gives way to the buttons beside it, so on a phone Colours stands on its line and the tabs under both */
+.page > header > h1 {
+  flex: 1 1 auto;
 }
 
 /* ---- the head: the title and the tabs on one line -------------------------- */
@@ -78,8 +92,54 @@
   color: var(--color-ink-1);
 }
 .tab[aria-selected="true"] {
-  background: linear-gradient(180deg, color-mix(in srgb, #a2ff57 40%, white), #a2ff57);
-  color: #06100a;
+  background: var(--tone);
+  color: var(--tone-ink);
+}
+@media (max-width: 680px) {
+  .tabs {
+    display: flex;
+    width: 100%;
+  }
+  .tab {
+    flex: 1;
+    min-height: 40px;
+  }
+}
+
+/* "Colours", with three dots of the ones in use */
+.coloursBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tone-lit) 45%, transparent);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--tone) 16%, #0a0f0c), #0a0f0c);
+  color: var(--color-ink-1);
+  font: 600 13px var(--font-sans);
+  cursor: pointer;
+}
+.coloursBtn:hover,
+.coloursBtn[aria-expanded="true"] {
+  border-color: var(--tone-lit);
+  box-shadow: 0 0 20px -8px var(--tone-lit);
+}
+.coloursDots {
+  display: inline-flex;
+}
+.coloursDots i {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--c);
+  /* the ring keeps a black one in sight, and one dot apart from the next */
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent),
+    0 0 0 2px #0b110d;
+}
+.coloursDots i + i {
+  margin-left: -4px;
 }
 
 .chip {
@@ -196,6 +256,10 @@
   justify-content: space-between;
   gap: 10px;
 }
+/* Colours brings the month up under the top bar when it opens on a phone */
+.monthHead h2 {
+  scroll-margin-top: 72px;
+}
 .navBtn {
   width: 38px;
   height: 38px;
@@ -213,6 +277,13 @@
   color: var(--color-ink-1);
   border-color: var(--color-line-ctrl-strong);
 }
+.closeDay {
+  position: relative;
+  flex: none;
+  /* solid: the day's animation passes behind it */
+  background: #141b17;
+  font-size: 0.85rem;
+}
 
 .gridWrap {
   touch-action: pan-y;
@@ -225,9 +296,13 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--gap);
 }
-/* a week holds the bars of the notes that run across its days */
+/* a week holds the bars of the notes that run across its days; the edge inside a square and the size of its date are said here, so the bars know where the dates end */
 .week {
+  --pad: 7px;
+  --date: 0.85em;
   position: relative;
+  /* clear of the top bar when Colours brings it up */
+  scroll-margin-top: 62px;
 }
 .weekdays {
   margin-bottom: 6px;
@@ -276,7 +351,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 7px 7px 6px;
+  padding: var(--pad) var(--pad) 6px;
   border-radius: 12px;
   border: 1px solid var(--color-line-soft);
   background: rgba(8, 13, 10, 0.72);
@@ -303,30 +378,44 @@
 .cell[data-out] .date {
   color: var(--color-ink-3);
 }
-/* a key day: the whole square in its colour (two or three kinds: hard diagonal bands), dark ink on top, a glassy sheen */
+/*
+ * A key day: the whole square in its colour (--sq), the ink that reads on it
+ * (--sq-ink, dark or white: a member may pick any colour), a glassy sheen.
+ * An entry in the square brings its own --ink, which is for its own colour.
+ */
 .cell[data-fill] {
   background-color: rgba(8, 13, 10, 0.72);
   background-image: var(--fill);
   background-repeat: no-repeat;
   background-position: bottom;
   background-size: 100% 100%;
-  border-color: rgba(6, 16, 10, 0.35);
-  color: #06100a;
+  /* the colour runs out under the edge line, so the corners have one curve */
+  background-origin: border-box;
+  /* the ink's own edge, so a black or navy square still has one */
+  border-color: color-mix(in srgb, var(--sq-ink) 34%, transparent);
+  color: var(--sq-ink);
   box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.9);
+  /* the glass below lies over the colour and under the words, so it never pales the ink */
+  isolation: isolate;
   /* the colour fills the square from the bottom up, once, when the day turns key or its month comes in */
   animation: wash 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .cell[data-fill]:not([data-out])::before {
   content: "";
   position: absolute;
-  inset: 0;
+  z-index: -1;
+  inset: -1px;
   border-radius: inherit;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 42%);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0) 42%);
   pointer-events: none;
+}
+/* under white words the glass shades instead of shining: light behind them would wash them out */
+.cell[data-ink="light"]:not([data-out])::before {
+  background: linear-gradient(160deg, rgba(0, 0, 0, 0) 38%, rgba(0, 0, 0, 0.3));
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.28);
 }
 .cell[data-fill]:hover {
   filter: brightness(1.06) saturate(1.05);
-  border-color: rgba(6, 16, 10, 0.55);
 }
 /* a key day from the month before or after: its colour as a bar along the bottom, the date in the usual ink */
 .cell[data-fill][data-out] {
@@ -337,51 +426,101 @@
   box-shadow: none;
 }
 .cell[data-fill][data-out][aria-selected="true"] {
-  border-color: color-mix(in srgb, #a2ff57 70%, transparent);
+  border-color: var(--tone-lit);
 }
 .cell[data-fill]:not([data-out]) .date {
-  color: #06100a;
+  color: var(--sq-ink);
+}
+/* an animation's drawing is in the ink too (on several colours it has a disc of its own: fx.module.css) */
+.cell[data-fill]:not([data-out], [data-many]) {
+  --art: var(--sq-ink);
 }
 .cell[data-fill]:not([data-out]) .pday {
-  --n: #06100a !important;
-  opacity: 0.8;
+  --n: var(--sq-ink) !important;
+  opacity: 1;
 }
 .cell[data-fill]:not([data-out]) .pday[data-ring] {
-  box-shadow: inset 0 0 0 1.5px #06100a;
+  box-shadow: inset 0 0 0 1.5px var(--sq-ink);
 }
+/* the item's own colour is the square's: its words, glyph and edge are in the ink, on a pane of glass */
 .cell[data-fill]:not([data-out]) .mini {
-  color: #06100a;
+  color: var(--sq-ink);
   font-weight: 600;
   background: rgba(255, 255, 255, 0.3);
   border-left-color: rgba(6, 16, 10, 0.55);
 }
-/* the item's own colour is the fill's: its glyph and the carried outline go dark */
+.cell[data-ink="light"]:not([data-out]) {
+  --spot: 0.2;
+}
+.cell[data-ink="light"]:not([data-out]) .mini {
+  background: rgba(0, 0, 0, 0.24);
+  border-left-color: rgba(255, 255, 255, 0.7);
+}
 .cell[data-fill]:not([data-out]) .miniGlyph {
-  color: #06100a;
+  color: inherit;
 }
 .cell[data-fill]:not([data-out]) .mini[data-carried] {
-  outline-color: #06100a;
+  outline-color: var(--sq-ink);
 }
 .cell[data-fill]:not([data-out]) .dot {
-  background: #06100a;
-  box-shadow: none;
+  background: var(--sq-ink);
 }
 .cell[data-fill]:not([data-out]) .more {
-  color: #06100a;
+  color: var(--sq-ink);
+}
+/* where something moves behind the words, a chip is solid (the same colour as its glass): it passes behind, never through them */
+.cell[data-fx] .mini {
+  background: color-mix(in srgb, var(--lit) 10%, #0b100d);
+}
+.cell[data-fx][data-fill]:not([data-many]) .mini {
+  background: color-mix(in srgb, #fff 30%, var(--sq));
+}
+.cell[data-fx][data-ink="light"]:not([data-many]) .mini {
+  background: color-mix(in srgb, #000 24%, var(--sq));
+}
+/*
+ * Several colours on one day (diagonal bands): no ink reads on all of them, so
+ * each entry has its own dark chip with its colour as the edge and the glyph,
+ * and the date and the numbers stand on the same dark glass.
+ */
+.cell[data-many]:not([data-out]) {
+  --glass: rgba(6, 16, 10, 0.92);
+}
+.cell[data-many]:not([data-out]) .mini {
+  color: #fff;
+  background: var(--glass);
+  border-left: 3px solid var(--lit);
+}
+.cell[data-many]:not([data-out]) .miniGlyph {
+  color: var(--lit);
+}
+.cell[data-many]:not([data-out]) .mini[data-carried] {
+  outline-color: #fff;
+}
+.cell[data-many]:not([data-out]) :is(.date, .pday, .more) {
+  color: #fff;
+  background: var(--glass);
+}
+.cell[data-many]:not([data-out]) .more {
+  align-self: flex-start;
+  padding: 0 6px;
+  border-radius: 6px;
+}
+.cell[data-many]:not([data-out]) .dot {
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #06100a;
 }
 @keyframes wash {
   from {
     background-size: 100% 0%;
   }
 }
-.cell[aria-selected="true"] {
-  border-color: color-mix(in srgb, #a2ff57 70%, transparent);
-}
+/* the open day: a ring in the mode's colour, and a dark one inside it so it shows on a square of that colour too */
 .cell[data-fill]:not([data-out])[aria-selected="true"] {
-  border-color: #06100a;
+  border-color: var(--tone-lit);
   box-shadow:
-    0 0 0 2px #a2ff57,
-    0 6px 18px -10px rgba(0, 0, 0, 0.9);
+    inset 0 0 0 2px var(--tone-lit),
+    inset 0 0 0 4px rgba(6, 16, 10, 0.8);
 }
 
 /* the key under the grid */
@@ -392,17 +531,36 @@
   font-size: 0.78rem;
   color: var(--color-ink-3);
 }
+/* a web address in a note, or a long brand name in capitals, breaks where the line ends: it used to push the phone's page to 610px (found 25 Dec) */
+.keyName,
+.anyLength,
+.agendaRow > span:last-child,
+:is(.toast, .toastInline) > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .fillSwatch {
-  --c: #ff8fc8;
+  flex: none;
   width: 14px;
   height: 14px;
   border-radius: 4px;
   background: var(--c);
-  box-shadow: 0 0 10px -3px var(--c);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent),
+    0 0 10px -3px var(--lit);
 }
 .cell[data-today] .date {
   color: #06100a;
   background: #a2ff57;
+}
+/* today on a key day: its date in the square's own two inks, turned round */
+.cell[data-today][data-fill]:not([data-out]) .date {
+  color: var(--sq);
+  background: var(--sq-ink);
+}
+.cell[data-today][data-many]:not([data-out]) .date {
+  color: #a2ff57;
+  background: #06100a;
 }
 .cell[data-today]::after {
   content: "";
@@ -425,11 +583,14 @@
   }
 }
 .cell[data-drop] {
-  outline: 2px dashed #3ae1da;
+  outline: 2px dashed var(--tone-lit);
   outline-offset: -3px;
 }
 .cell[data-fill]:not([data-out])[data-drop] {
-  outline-color: #06100a;
+  outline-color: var(--sq-ink);
+}
+.cell[data-many]:not([data-out])[data-drop] {
+  outline-color: #fff;
 }
 .cellTop {
   display: flex;
@@ -444,7 +605,7 @@
   place-items: center;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 85%;
+  font-size: var(--date);
   color: var(--color-ink-1);
 }
 .pday {
@@ -477,7 +638,7 @@
   margin-top: calc(var(--lanes, 0) * (1.25em + 3px));
 }
 .mini {
-  --c: #a2ff57;
+  --lit: #a2ff57;
   display: flex;
   align-items: center;
   gap: 0.35em;
@@ -487,8 +648,8 @@
   font-size: 72%;
   line-height: 1.35;
   color: var(--color-ink-2);
-  background: color-mix(in srgb, var(--c) 10%, transparent);
-  border-left: 2px solid var(--c);
+  background: color-mix(in srgb, var(--lit) 10%, transparent);
+  border-left: 2px solid var(--lit);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -504,11 +665,11 @@
 }
 .mini[data-carried] {
   opacity: 0.4;
-  outline: 1px dashed var(--c);
+  outline: 1px dashed var(--lit);
 }
 .miniGlyph {
   flex: none;
-  color: var(--c);
+  color: var(--lit);
 }
 .miniText {
   min-width: 0;
@@ -524,7 +685,10 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--c);
+  background: var(--lit);
+}
+.dot[data-faint] {
+  opacity: 0.5;
 }
 .more {
   font-size: 68%;
@@ -538,7 +702,7 @@
   }
   .cell {
     min-height: 54px;
-    padding: 4px 3px;
+    padding: var(--pad) 3px;
     border-radius: 10px;
     align-items: center;
   }
@@ -673,7 +837,7 @@
   border-radius: 20px 20px 0 0;
   border: 1px solid var(--color-line-soft);
   border-bottom: 0;
-  background: rgba(6, 10, 7, 0.97);
+  background: #060a07; /* solid: at 0.97 the page's headings still showed through at its foot */
   padding: 12px 10px calc(18px + env(safe-area-inset-bottom, 0px));
   box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.55);
   animation: up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -722,17 +886,102 @@
   outline: 1px dashed var(--b);
   outline-offset: 2px;
 }
-.glyph {
+/*
+ * What stands before an entry in a list or on its card: yours on its own
+ * colour (so a brand is seen there too), the sky's in its colour as ink.
+ */
+.entryMark {
   flex: none;
-  width: 2em;
-  height: 2em;
+  width: 22px;
+  height: 22px;
   display: inline-grid;
   place-items: center;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--lit);
+}
+.entryMark[data-own] {
+  background: var(--c);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent);
+}
+.entryMark > svg {
+  width: 72%;
+  height: 72%;
+}
+.entryMark[data-large] {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  font-size: 17px;
+  background: color-mix(in srgb, var(--lit) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lit) 38%, transparent);
+}
+.entryMark[data-large][data-own] {
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent);
+}
+/* what can be done with an entry: one row across its card, the buttons sharing it, so none falls onto a line of its own */
+.cardBtns,
+.cardMove {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 11px;
+}
+.cardBtns > * {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 32px;
+}
+/* one alone keeps its own size, under the words */
+.cardBtns > :only-child {
+  flex: none;
+  margin-left: 46px;
+}
+.cardMove > button {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 32px;
+}
+/* the colour and animation of a thing already there, opened under its card's buttons */
+.cardLook {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: auto;
+}
+/* on air: beside a stream's title */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  padding: 2px 7px 2px 6px;
+  border-radius: 6px;
+  background: var(--c);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent);
+  font: 700 10px/1.3 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+.live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  font-size: 90%;
-  color: var(--b);
-  background: color-mix(in srgb, var(--b) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--b) 40%, transparent);
+  background: currentColor;
+}
+/* "Style": the entry's colour as a dot in the button that changes it */
+.styleDot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent);
 }
 .label {
   font-family: var(--font-mono);
@@ -744,14 +993,36 @@
 }
 .field {
   font-size: 16px; /* 16px or more, so iOS does not zoom in on focus */
+  color-scheme: dark; /* the clock and calendar in a date box are light, and so is what they open */
+}
+/* a note's time and last day side by side, each under its name */
+.when {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 10px;
+}
+.when label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.when input {
+  /* the browser draws a time box a little taller than a date box */
+  height: 44px;
+  padding-inline: 11px;
+}
+.when p {
+  grid-column: 1 / -1;
 }
 
 /* ---- the quick note: type, Enter, done ------------------------------------ */
 
+/* in the colour the note will wear, which follows the words as they are typed (LookRows changes it) */
 .quick {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 .quickRow {
   display: flex;
@@ -759,15 +1030,17 @@
   gap: 8px;
   padding: 4px 4px 4px 12px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 143, 200, 0.35);
-  background: rgba(255, 143, 200, 0.06);
+  border: 1px solid color-mix(in srgb, var(--lit) 42%, transparent);
+  background: color-mix(in srgb, var(--lit) 7%, transparent);
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease;
 }
 .quickRow:focus-within {
-  border-color: #ff8fc8;
-  box-shadow: 0 0 0 3px rgba(255, 143, 200, 0.18), 0 0 22px -8px #ff8fc8;
+  border-color: var(--lit);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--lit) 18%, transparent),
+    0 0 22px -8px var(--lit);
 }
 .quickInput {
   flex: 1;
@@ -780,6 +1053,10 @@
   font-size: 16px; /* no zoom on iOS */
   padding: 8px 0;
 }
+/* the box round it lights up instead (the site's own ring would draw a second box inside) */
+.quickRow .quickInput:focus-visible {
+  outline: none;
+}
 .quickInput::placeholder {
   color: var(--color-ink-4);
 }
@@ -788,15 +1065,23 @@
   border: 0;
   border-radius: 10px;
   padding: 8px 14px;
-  background: #ff8fc8;
-  color: #06100a;
+  min-height: 40px;
+  background: var(--c);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent);
   font: inherit;
   font-weight: 700;
   font-size: 0.85rem;
   cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
-.quickAdd:disabled {
-  opacity: 0.35;
+/* quiet until there are words, and still readable: faded as a whole it was dark words on a dark ground (found 25 Dec) */
+.quickAdd[aria-disabled="true"] {
+  background: color-mix(in srgb, var(--c) 20%, #0b100d);
+  color: var(--lit);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lit) 30%, transparent);
   cursor: default;
 }
 .quickMeta {
@@ -808,17 +1093,45 @@
 .quickYearly {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.78rem;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 0.8rem;
   color: var(--color-ink-2);
   cursor: pointer;
 }
+.quickYearly:hover {
+  color: var(--color-ink-1);
+}
+/* a dark box with a tick in the note's own colour, like the ticks in Colours */
 .quickYearly input {
-  accent-color: #ff8fc8;
-  width: 15px;
-  height: 15px;
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.quickYearly input:checked {
+  border-color: color-mix(in srgb, var(--ink) 30%, var(--c));
+  background: var(--c);
+}
+.quickYearly input:checked::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 5px;
+  height: 10px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: translate(-50%, -50%) rotate(43deg);
 }
 .quickMore {
+  min-height: 32px;
   border: 0;
   background: none;
   padding: 0;
@@ -836,7 +1149,6 @@
 /* ---- dragging ------------------------------------------------------------- */
 
 .ghost {
-  --c: #a2ff57;
   position: fixed;
   left: 0;
   top: 0;
@@ -844,19 +1156,19 @@
   max-width: 220px;
   padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
-  background: rgba(6, 10, 7, 0.94);
-  color: var(--color-ink-1);
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  background: var(--c);
+  color: var(--ink);
   font-size: 80%;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
-  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--c) 70%, transparent);
+  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--lit) 70%, transparent);
   scale: 1.03;
 }
 .holding {
-  box-shadow: 0 0 0 2px color-mix(in srgb, #3ae1da 0%, transparent);
   animation: hold 0.35s linear both;
 }
 /* a key day keeps its finished wash while the ring grows (swapping one animation for the other would wash the colour in again) */
@@ -867,10 +1179,10 @@
 }
 @keyframes hold {
   from {
-    box-shadow: 0 0 0 0 rgba(58, 225, 218, 0);
+    box-shadow: 0 0 0 0 transparent;
   }
   to {
-    box-shadow: 0 0 0 3px rgba(58, 225, 218, 0.8);
+    box-shadow: 0 0 0 3px var(--tone-lit);
   }
 }
 .settle {
@@ -896,11 +1208,14 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  /* as wide as its words (half the screen was all it had from the middle, so a short line broke in two on a phone) */
+  width: max-content;
   max-width: calc(100vw - 24px);
   padding: 10px 12px 10px 18px;
   border-radius: 999px;
   border: 1px solid rgba(162, 255, 87, 0.3);
-  background: rgba(6, 10, 7, 0.96);
+  /* solid: it stands over a list of words */
+  background: #060a07;
   box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.9);
   font-size: 88%;
   animation: fade 0.2s ease both;
@@ -923,22 +1238,41 @@
     bottom: calc(70px + env(safe-area-inset-bottom, 0px));
   }
 }
+/* a thumb's Undo is a full button, in a line no taller than before */
+@media (max-width: 910px) {
+  .toast,
+  .toastInline {
+    padding-block: 4px;
+    padding-right: 5px;
+  }
+  .toastUndo {
+    min-height: 40px;
+    padding-inline: 18px;
+  }
+}
 
 /* ---- the agenda ----------------------------------------------------------- */
 
 .agendaDay {
+  --row: 32px;
   display: grid;
   grid-template-columns: 6.5em minmax(0, 1fr);
   gap: 12px;
   padding: 10px 0;
   border-top: 1px solid var(--color-line-soft);
 }
-.agendaRow {
-  --c: #a2ff57;
+/* the date stands on one line with its first entry */
+.agendaDay > span:first-child {
   display: flex;
-  align-items: baseline;
-  gap: 0.6em;
+  align-items: center;
+  height: var(--row);
+}
+.agendaRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
+  min-height: 32px;
   padding: 2px 0;
   border: 0;
   background: none;
@@ -974,7 +1308,7 @@
   /* no growing ring: the held day shows it straight away */
   .holding,
   .cell[data-fill].holding {
-    box-shadow: 0 0 0 3px rgba(58, 225, 218, 0.8);
+    box-shadow: 0 0 0 3px var(--tone-lit);
   }
   .tab,
   .chip,
@@ -990,7 +1324,7 @@
 /* ---- the line between two picked dates ------------------- */
 /* from the first day's dot to the last day's dot, along the top edge of the days, above their dates: the note's days, ongoing, before it is named */
 .pickLine {
-  --c: #ff8fc8;
+  --c: var(--tone-lit);
   --l: 12px;
   --r: 12px;
   --col: calc((100% - 6 * var(--gap)) / 7);
@@ -1004,7 +1338,7 @@
   display: flex;
   align-items: center;
   pointer-events: none;
-  background: linear-gradient(90deg, var(--c), #ffc4e2, var(--c)) center / 100% 3px no-repeat;
+  background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 45%, #fff), var(--c)) center / 100% 3px no-repeat;
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 75%, transparent));
 }
 .pickLine:not([data-head]) {
@@ -1037,8 +1371,8 @@
   padding: 0 7px;
   border-radius: 999px;
   border: 1px solid var(--c);
-  background: #1a0611;
-  color: #ffd6ea;
+  background: color-mix(in srgb, var(--c) 10%, #06100a);
+  color: color-mix(in srgb, var(--c) 35%, #fff);
   font-size: 66%;
   font-weight: 700;
   line-height: 1.5;
@@ -1046,9 +1380,10 @@
 }
 
 /* ---- days already gone ------------------------------------- */
-/* dimmed and faintly hatched, so today and the days ahead stand out; a past day still opens and takes notes */
-.cell[data-past] {
-  opacity: 0.42;
+/* dimmed and faintly hatched, so today and the days ahead stand out; a past day still opens and takes notes.
+   A key day's colours come here faded already (squarePaint), not see-through, so its words still read whatever the colour. */
+.cell[data-past]:not([data-fill]) {
+  opacity: 0.71;
   transition:
     opacity 0.2s ease,
     border-color 0.2s ease,
@@ -1058,15 +1393,12 @@
   background-color: rgba(5, 8, 6, 0.6);
   background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 8px);
 }
-.cell[data-past][data-fill] {
-  filter: saturate(0.45);
+.cell[data-past]:not([data-fill]):is(:hover, :focus-visible, [aria-selected="true"], [data-lit], [data-drop]) {
+  opacity: 0.9;
 }
-.cell[data-past]:hover,
-.cell[data-past]:focus-visible,
-.cell[data-past][aria-selected="true"],
-.cell[data-past][data-lit],
-.cell[data-past][data-drop] {
-  opacity: 0.85;
+/* dimmed as they are, the red and pink personal day numbers sank below reading: a little lighter there (found 25 Dec) */
+.cell[data-past]:not([data-fill]) .pday {
+  color: color-mix(in srgb, var(--n) 46%, #fff);
 }
 /* today says so in words, beside its lime date */
 .todayTag {
@@ -1076,15 +1408,42 @@
   text-transform: uppercase;
   color: #a2ff57;
 }
-.cell[data-fill]:not([data-out]) .todayTag {
-  color: #06100a;
+/* solid too where something moves behind it, and a little closer set, so it stands clear of the drawing in the corner */
+.cell[data-fx] .todayTag {
+  margin-left: -3px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: var(--sq, #0b100d);
+  letter-spacing: 0.07em;
 }
-/* only where the square has room for the word beside the date */
+.cell[data-fill]:not([data-out]) .todayTag {
+  color: var(--sq-ink);
+}
+.cell[data-many]:not([data-out]) .todayTag {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--glass);
+  color: #a2ff57;
+}
+/* beside the date, clear of the corner where an animation has its drawing */
+.cell[data-today] .cellTop {
+  justify-content: flex-start;
+  gap: 7px;
+}
+/* only where the square has room for the word */
 .cell[data-today] {
   container-type: inline-size;
 }
+.cell[data-fx="2"] .todayTag {
+  display: none;
+}
 @container (max-width: 72px) {
   .todayTag {
+    display: none;
+  }
+}
+@container (max-width: 112px) {
+  .cell[data-fx] .todayTag {
     display: none;
   }
 }
@@ -1092,7 +1451,7 @@
 /* ---- picking two dates for one note ------------------------ */
 .pickBtn {
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, #ff8fc8 45%, var(--color-line-ctrl));
+  border: 1px solid color-mix(in srgb, var(--tone-lit) 45%, var(--color-line-ctrl));
   background: var(--color-raised);
   color: var(--color-ink-2);
   font: inherit;
@@ -1103,12 +1462,16 @@
 }
 .pickBtn:hover {
   color: var(--color-ink-1);
-  border-color: #ff8fc8;
+  border-color: var(--tone-lit);
+}
+/* Today, the quiet one between the arrows */
+.todayBtn:not(:hover) {
+  border-color: var(--color-line-ctrl);
 }
 .pickBtn[aria-pressed="true"] {
-  color: #1a0611;
-  background: #ff8fc8;
-  border-color: #ff8fc8;
+  color: var(--tone-ink);
+  background: var(--tone);
+  border-color: var(--tone);
   font-weight: 600;
 }
 .pickHint {
@@ -1119,25 +1482,27 @@
   gap: 4px 10px;
   padding: 8px 12px;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, #ff8fc8 40%, transparent);
-  background: color-mix(in srgb, #ff8fc8 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone-lit) 40%, transparent);
+  background: color-mix(in srgb, var(--tone-lit) 9%, transparent);
   color: var(--color-ink-2);
   font-size: 0.86rem;
 }
 .pickHint > span[aria-hidden="true"] {
-  color: #ff8fc8;
+  color: var(--tone-lit);
 }
 .pickHint strong {
   color: var(--color-ink-1);
 }
-/* while picking, every day is a target: a pink edge under the pointer */
+/* while picking, every day is a target: a lit edge under the pointer */
 .gridWrap[data-picking] .cell:hover {
-  border-color: #ff8fc8;
+  border-color: var(--tone-lit);
 }
 
 @media print {
   /* the controls and the day's panel stay on the screen (Tailwind's print:hidden loses to this module's own display) */
   .tabs,
+  .coloursBtn,
+  .expand,
   .panel,
   .side,
   .toast,
@@ -1201,115 +1566,14 @@
   color: var(--color-ink-2);
 }
 
-/* ---- a little celebration: confetti on a birthday, hearts on a romantic date */
-.fx {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
+/* a day with an animation glows softly in its colour (the animations themselves: fx.module.css), and keeps it between its ground and its words */
+.cell[data-fx] {
+  isolation: isolate;
 }
-.panelHead > .fx {
-  inset: -16px -16px -8px;
-}
-.fx i {
-  position: absolute;
-  left: calc(6% + var(--i) * 16%);
-  font-style: normal;
-  line-height: 1;
-  opacity: 0;
-  will-change: transform, opacity;
-}
-/* confetti: little flakes falling and turning */
-.fx i[data-k="bday"] {
-  top: -10px;
-  width: 5px;
-  height: 8px;
-  border-radius: 1px;
-  background: var(--c, #fff6c9);
-  animation: fxConfetti calc(2.6s + var(--i) * 0.32s) linear calc(var(--i) * -0.7s) infinite;
-}
-.fx i[data-k="bday"]:nth-child(3n + 2) {
-  --c: #ff8fc8;
-}
-.fx i[data-k="bday"]:nth-child(3n) {
-  --c: #3ae1da;
-}
-@keyframes fxConfetti {
-  0% {
-    transform: translateY(0) rotate(0deg);
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.95;
-  }
-  85% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translateY(var(--fall)) rotate(540deg);
-    opacity: 0;
-  }
-}
-/* hearts: floating up, swaying a little */
-.fx i[data-k="love"] {
-  bottom: -12px;
-  left: calc(10% + var(--i) * 15%);
-  font-size: 11px;
-  color: #fff;
-  text-shadow:
-    0 0 6px #ff4f9e,
-    0 0 1px #ff4f9e;
-  animation: fxHearts calc(3s + var(--i) * 0.4s) ease-in calc(var(--i) * -0.8s) infinite;
-}
-.fx i[data-k="love"]:nth-child(odd) {
-  font-size: 8px;
-  color: #ffd1e8;
-}
-@keyframes fxHearts {
-  0% {
-    transform: translate(0, 0) scale(0.6);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  50% {
-    transform: translate(4px, calc(var(--fall) * -0.5)) scale(1);
-  }
-  100% {
-    transform: translate(-3px, calc(var(--fall) * -1)) scale(0.9);
-    opacity: 0;
-  }
-}
-/* and the square glows softly: gold for a birthday, pink for love */
 .cell[data-fx]:not([data-out]) {
-  --glow: #fff2a8;
-  animation:
-    wash 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both,
-    fxGlow 2.8s ease-in-out 0.5s infinite;
-}
-.cell[data-fx~="love"]:not([data-out]) {
-  --glow: #ff5fa8;
-}
-@keyframes fxGlow {
-  0%,
-  100% {
-    box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.9);
-  }
-  50% {
-    box-shadow:
-      0 6px 18px -10px rgba(0, 0, 0, 0.9),
-      0 0 18px -2px var(--glow);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fx {
-    display: none;
-  }
-  .cell[data-fx]:not([data-out]) {
-    animation: none;
-  }
+  box-shadow:
+    0 6px 18px -10px rgba(0, 0, 0, 0.9),
+    0 0 18px -5px var(--glow);
 }
 
 /* ---- notes over several days: a bar through the days ------------------------ */
@@ -1317,27 +1581,27 @@
 /* placed in the week by column: --c0 the first column, --n how many, --lane how far down;
    inset at a true first or last day, flush where it runs on into the next or last week */
 .span {
-  --c: #ff8fc8;
   --l: 5px;
   --r: 5px;
   --col: calc((100% - 6 * var(--gap)) / 7);
   position: absolute;
   z-index: 1;
-  top: calc(7px + 1.4875em + 4px + var(--lane) * (1.25em + 3px));
+  /* under the dates: a square's edge and its date, as .week says them */
+  top: calc(1px + var(--pad) + var(--date) * 1.75 + 4px + var(--lane) * (1.25em + 3px));
   left: calc(var(--col) * var(--c0) + var(--gap) * var(--c0) + var(--l));
   width: calc(var(--col) * var(--n) + var(--gap) * (var(--n) - 1) - var(--l) - var(--r));
   height: 1.25em;
   display: flex;
   align-items: center;
-  gap: 0.35em;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 0 0 8px;
   border-radius: 7px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 88%, #fff), var(--c));
+  background: var(--c);
   box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent),
     0 0 0 1px rgba(6, 16, 10, 0.5),
-    0 4px 12px -6px var(--c);
-  color: #06100a;
+    0 4px 12px -6px var(--lit);
+  color: var(--ink);
   cursor: pointer;
   overflow: hidden;
   user-select: none;
@@ -1362,10 +1626,23 @@
 }
 .span[data-carried] {
   opacity: 0.4;
-  outline: 1px dashed var(--c);
+  outline: 1px dashed var(--lit);
 }
 .span:hover {
   filter: brightness(1.08);
+}
+/* the bar's words stand on its own colour, over what runs along behind them */
+.spanLabel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-width: 0;
+  max-width: 100%;
+  height: calc(100% - 2px);
+  padding-right: 8px;
+  border-radius: 6px;
+  background: var(--c);
 }
 .spanGlyph {
   flex: none;
@@ -1383,12 +1660,7 @@
 .weeks[data-busy] .span {
   pointer-events: none;
 }
-/* days picked for one note: lit lime */
-.cell[data-lit] {
-  border-color: #a2ff57;
-  background-color: rgba(162, 255, 87, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(162, 255, 87, 0.5);
-}
+/* days picked for one note: lit lime (an empty one's rule is at the end, over the squares' own ground) */
 .cell[data-fill][data-lit] {
   outline: 2px solid #a2ff57;
   outline-offset: -2px;
@@ -1399,7 +1671,7 @@
   width: 22px;
   height: 8px;
   border-radius: 4px;
-  background: linear-gradient(90deg, #ffc4e2, #ff8fc8);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone-lit) 60%, #fff), var(--tone-lit));
 }
 .pdayKey {
   display: inline-grid;
@@ -1487,21 +1759,62 @@
 }
 
 @media (max-width: 910px) {
+  /* a finger's height for what a phone presses */
+  .monthHead :is(.navBtn, .pickBtn, .todayBtn),
+  .closeDay,
+  .cardBtns > *,
+  .cardMove > button,
+  .quickYearly,
+  .quickMore,
+  .quickInput,
+  .agendaRow,
+  .monthTrigger,
+  .chip {
+    min-height: 40px;
+  }
+  .jump {
+    margin: -11px -6px;
+    padding: 11px 6px;
+  }
+  .agendaDay {
+    --row: 40px;
+    grid-template-columns: 5.4em minmax(0, 1fr);
+    padding: 6px 0;
+  }
+  .pickHint {
+    flex-wrap: nowrap;
+  }
+  .pickHint > .jump {
+    flex: none;
+  }
+  .chip {
+    padding-inline: 1.1em;
+  }
+  .navBtn {
+    width: 40px;
+    height: 40px;
+  }
   .week {
     --gap: 4px;
+    --pad: 4px;
   }
   /* on a phone the bar is a thin line under the date, the dots and the personal number below it */
   .span {
     --l: 3px;
     --r: 3px;
-    top: calc(4px + 1.4875em + 2px + var(--lane) * 6px);
+    top: calc(1px + var(--pad) + var(--date) * 1.75 + 2px + var(--lane) * 6px);
     height: 4px;
     padding: 0;
     border-radius: 2px;
+    /* a black brand's line stays black, between two light edges: lightened it was the same grey as a grey brand's (found 25 Dec) */
+    border-block: 1px solid var(--lit);
+    background: var(--c);
     box-shadow: 0 0 0 1px rgba(6, 16, 10, 0.45);
+    /* what runs along it is taller than the line: room for it above and below, none past the ends */
+    overflow: visible;
+    clip-path: inset(-6px 0);
   }
-  .spanGlyph,
-  .spanText {
+  .spanLabel {
     display: none;
   }
   .pickLine {
@@ -1531,6 +1844,10 @@
   .cell > .pday {
     align-self: center;
   }
+  /* a square of several colours has its drawing at the left of the foot */
+  .cell[data-many][data-fx]:not([data-out]) > .pday {
+    align-self: flex-end;
+  }
   .holidays {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
@@ -1540,12 +1857,23 @@
   }
 }
 
+/* the narrowest phones: a card's four buttons still in one row */
+@media (max-width: 380px) {
+  .cardBtns {
+    gap: 4px;
+  }
+  .cardBtns > * {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+}
+
 .layout[data-wide] {grid-template-columns:minmax(0,1fr)}
 @media screen and (min-width:911px) {
- .sheet {left:auto;right:18px;bottom:18px;max-height:calc(100dvh - 106px);width:410px;padding:18px;border:1px solid #c7b6ff42;border-radius:24px;box-shadow:0 20px 80px #000a}
+ .sheet {left:auto;right:18px;bottom:18px;max-height:calc(100dvh - 106px);width:410px;padding:18px;border:1px solid color-mix(in srgb,var(--tone-lit) 28%,transparent);border-radius:24px;box-shadow:0 20px 80px #000a}
  .sheet .grab{display:none}
- .layout[data-wide] .cell {min-height:clamp(106px,9vw,168px);padding:clamp(8px,1vw,16px);border-radius:15px}
- .layout[data-wide] .date{font-size:clamp(18px,1.55vw,28px)}
+ .layout[data-wide] .week {--pad:clamp(8px,1vw,16px);--date:clamp(18px,1.55vw,28px)}
+ .layout[data-wide] .cell {min-height:clamp(106px,9vw,168px);padding-bottom:var(--pad);border-radius:15px}
 }
 @media screen and (max-width:910px) {
  .layout .cell{min-height:clamp(66px,14vw,100px)}
@@ -1553,30 +1881,32 @@
 }
 @media screen{
  .layout .cell:not([data-fill]){background:linear-gradient(135deg,#151619fa,#0a0b0ef5);border-color:#ffffff17}
- .layout .cell:hover,.layout .cell[aria-selected=true]{border-color:#d2c0ff99;box-shadow:inset 0 0 0 1px #c7b6ff66}
+ /* a coloured day of the month before or after: the same ground as the squares beside it, its colour along the foot */
+ .layout .cell[data-fill][data-out]{background-image:var(--fill),linear-gradient(135deg,#151619fa,#0a0b0ef5);background-size:100% 6px,100% 100%}
+ .layout .cell:hover,.layout .cell[aria-selected=true]{border-color:color-mix(in srgb,var(--tone-lit) 70%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone-lit) 45%,transparent)}
  .layout .cell[data-today]{border-color:#baff80;box-shadow:0 0 18px #baff801c}
+ .layout .cell[data-lit]:not([data-fill]){background:linear-gradient(135deg,#1c2c15,#10180d);border-color:#a2ff57;box-shadow:inset 0 0 0 1px #a2ff5780;opacity:1}
  .monthHead h2 {font-size:clamp(35px,3.4vw,52px)}
- .page .tab[aria-selected=true]{background:#d1c4ff;color:#161020;border-color:#d1c4ff}
 }
 .layers {border-bottom:1px solid #ffffff12;padding-bottom:12px}
-.layers summary{display:flex;gap:10px;align-items:center;cursor:pointer;font-size:13px;color:#e8e5f5;font-weight:600;min-height:30px}
+.layers summary{display:flex;gap:10px;align-items:center;cursor:pointer;font-size:13px;color:var(--color-ink-1);font-weight:600;min-height:30px}
 .layers summary::-webkit-details-marker{display:none}
-.layers summary:after{content:"⌄";color:#dacaff;font-size:18px}
+.layers summary:after{content:"⌄";color:var(--tone-lit);font-size:18px}
 .layers[open] summary:after{transform:rotate(180deg)}
 .layers[open] summary{margin-bottom:12px}
-.layers summary span:last-child{margin-left:auto;font-size:12px;color:#bbb6c5;font-weight:500}
-.dots{display:flex;gap:4px}
-.dots i{width:6px;height:6px;border-radius:50%}
+.layers summary span:last-child{margin-left:auto;font-size:12px;color:var(--color-ink-3);font-weight:500}
+/* the layers that are on, as dots beside the words (not the dots on a phone's days: those are .dots) */
+.layerDots{display:flex;gap:4px}
+.layerDots i{width:6px;height:6px;border-radius:50%}
 .layers .chipRow{margin-top:12px}
 .layers .chip{flex:none;padding:9px 13px;font-size:13px}
-@media(max-width:520px){.layers summary span:last-child{display:none}.dots{margin-left:auto}}
-@media screen{.cell[data-past]{opacity:.71}}
+@media(max-width:520px){.layers summary span:last-child{display:none}.layerDots{margin-left:auto}}
 .monthTrigger{display:flex;align-items:center;gap:12px;background:transparent;border:0;font:inherit;color:inherit;cursor:pointer;padding:0}
-.monthTrigger span{font:16px var(--font-sans);color:#cfbaff}
+.monthTrigger span{font:16px var(--font-sans);color:var(--tone-lit)}
 .monthTrigger[aria-expanded=true] span{transform:rotate(180deg)}
-.monthTrigger:hover{color:#d9caff}
-.monthPicker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:12px;border-radius:18px;background:#101016ed;border:1px solid #c7b6ff29}
+.monthTrigger:hover{color:var(--tone-lit)}
+.monthPicker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:12px;border-radius:18px;background:#0d120fed;border:1px solid color-mix(in srgb,var(--tone-lit) 18%,transparent)}
 .monthPicker>div{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:20px;font:18px var(--font-mono)}
-.monthPicker button {border:1px solid #ffffff13;border-radius:10px;background:#ffffff04;color:#eeeaf9;font-size:14px;min-height:40px;min-width:40px;cursor:pointer}
-.monthPicker button:hover,.monthPicker button[aria-pressed=true]{color:#d9caff;background:#c7b6ff1f;border-color:#c7b6ff44}
+.monthPicker button {border:1px solid #ffffff13;border-radius:10px;background:#ffffff04;color:var(--color-ink-1);font-size:14px;min-height:40px;min-width:40px;cursor:pointer}
+.monthPicker button:hover,.monthPicker button[aria-pressed=true]{color:var(--tone-lit);background:color-mix(in srgb,var(--tone-lit) 12%,transparent);border-color:color-mix(in srgb,var(--tone-lit) 32%,transparent)}
 @media(max-width:600px){.monthPicker{grid-template-columns:repeat(4,minmax(0,1fr))}}

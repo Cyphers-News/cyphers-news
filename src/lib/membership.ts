@@ -12,10 +12,10 @@ export const EVERYONE: string[] = [
 export const MEMBERS: string[] = [
   "A profile, an avatar, a username",
   "Every report: year ahead, love, career, compatibility, Akashic Records",
-  "Personal gematria, Brand gematria, the identity encoder, Reiki, Insights, the planner and your Index",
+  "Personal gematria, Brand gematria, the identity encoder, Reiki, Insights, the planner and your numbers",
   "Publish phrases to the shared database and react to others'",
   "Friends, chat, the lodges, notifications",
-  "Your history, Index, kept dates, saved reports and birth details on every device you log in on",
+  "Your history, numbers, kept dates, saved reports and birth details on every device you log in on",
   "Your privacy switches: online, last active, mutuals, public profile",
 ];
 

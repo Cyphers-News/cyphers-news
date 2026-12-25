@@ -21,6 +21,7 @@
 .body {
   position: relative;
   display: block;
+  border-radius: inherit;
   transform: rotateX(var(--rx)) rotateY(var(--ry));
   transition:
     transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -47,6 +48,7 @@
 .rim {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   pointer-events: none;
   opacity: 0;
   transition: opacity 350ms ease;
@@ -287,6 +289,47 @@
 }
 
 /* an empty place in the spread, waiting for a card */
+/* the name of a place, over its card */
+.placeName {
+  text-align: center;
+  text-wrap: balance;
+}
+.three {
+  --col: 160px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, var(--col)));
+  justify-content: center;
+}
+.three[data-long] {
+  --col: 208px;
+}
+/* the names of the places share a row, and so do the cards: a name over two lines never pushes its card down */
+.three > * {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: start;
+  justify-items: center;
+}
+.three .placeName {
+  align-self: end;
+}
+.three[data-slim] {
+  grid-template-columns: repeat(3, auto);
+  column-gap: 6px;
+}
+.three[data-slim] > * {
+  display: flex;
+  grid-row: auto;
+}
+@media (max-width: 910px) {
+  .three[data-long] .placeName {
+    font-size: 10.5px;
+    line-height: 1.25;
+    letter-spacing: 0.04em;
+  }
+}
+
 .empty {
   display: flex;
   flex-direction: column;
@@ -315,6 +358,8 @@
 
 .railWrap {
   position: relative;
+  /* its layers stay its own: the round arrows lay on top of the site's bar at the foot of a phone */
+  isolation: isolate;
 }
 
 .rail {
@@ -425,10 +470,11 @@
     radial-gradient(120% 70% at 50% -10%, rgba(162, 255, 87, 0.13), transparent 60%),
     radial-gradient(90% 60% at 50% 115%, rgba(58, 225, 218, 0.1), transparent 60%),
     linear-gradient(180deg, #08100c, #040706);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 30px 80px -40px rgba(0, 0, 0, 0.9);
+  /* no dark shadow below it: it would fall on the heading of whatever follows */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  /* clip, not hidden: the ring reaches past the box, and with hidden the box could be scrolled inside (Enter in the question did, and the topics were gone) */
   overflow: hidden;
+  overflow: clip;
 }
 .stage::before {
   /* a faint ring on the table, where the cards land */
@@ -448,10 +494,223 @@
   position: relative;
 }
 
+/* the choices, and the one line they fold into once a reading is down */
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.choices[hidden] {
+  display: none;
+}
+.asked {
+  --c: #a2ff57;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 6px 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-ink-1);
+  font: 600 13.5px/1.2 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.asked > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.asked i {
+  font-style: normal;
+}
+.asked small {
+  font-size: inherit;
+  color: var(--color-ink-2);
+}
+.asked b {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-ink-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+.asked b::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--color-primary);
+  border-bottom: 2px solid var(--color-primary);
+  transform: translateY(-2px) rotate(45deg);
+}
+.asked[aria-expanded="true"] b::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.asked:hover {
+  border-color: rgba(162, 255, 87, 0.45);
+  background: rgba(162, 255, 87, 0.06);
+}
+.asked:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+/* over a kept reading's cards: whose deal it is, and the button that deals them again */
+.again {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.again i {
+  font-style: normal;
+}
+@media (max-width: 639px) {
+  /* beside the strip there is room for "Deal again"; a screen reader gets all of it */
+  .stage[data-beside] .again i {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+/*
+ * The cards are down, and what was asked stands beside them (useBeside in
+ * SpreadTable.tsx). On a computer they spread out over the rest: in the middle
+ * of an empty table, under a bar across the whole width, half of it held
+ * nothing. On a phone they make a slim strip.
+ */
+.asked small {
+  margin-left: -4px;
+}
+.asked small::before {
+  content: "· ";
+}
+.stage[data-beside] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 14px;
+}
+.stage[data-beside] :is(.asked, .again) {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 9px;
+}
+.stage[data-beside] .asked {
+  align-self: stretch;
+  padding: 8px 10px;
+  border-radius: 16px;
+}
+.stage[data-beside] .asked b {
+  padding: 0 11px;
+}
+.stage[data-beside] .asked > span {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 7px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 0.95;
+  letter-spacing: 0.015em;
+}
+.stage[data-beside] .asked small {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: 500 13px/1.3 var(--font-sans);
+  letter-spacing: 0;
+}
+.stage[data-beside] .asked small::before {
+  content: none;
+}
+@media (max-width: 639px) {
+  /* beside one card there is room for the button on the same line */
+  .stage[data-beside="one"] .asked {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+@media (min-width: 640px) {
+  .stage[data-beside] {
+    grid-template-columns: 206px minmax(0, 1fr);
+    column-gap: 26px;
+    padding: 16px 22px;
+  }
+  /* one card doesn't fill the rest: the two stand together in the middle */
+  .stage[data-beside="one"] {
+    grid-template-columns: 206px auto;
+    justify-content: center;
+    column-gap: 56px;
+  }
+  .stage[data-beside] :is(.asked, .again) {
+    gap: 16px;
+  }
+  .stage[data-beside] .asked {
+    align-self: center;
+    padding: 18px;
+    border-radius: 18px;
+  }
+  .stage[data-beside] .asked > span {
+    gap: 3px 10px;
+    font-size: 32px;
+  }
+  .stage[data-beside] .asked i {
+    font-size: 24px;
+  }
+  /* a line runs through the names of the places, from the first to the last */
+  .stage[data-beside] .three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stage[data-beside] .three .placeName {
+    display: flex;
+    align-items: center;
+    justify-self: stretch;
+    gap: 12px;
+    /* past the button's own padding and rim, to meet the next one's */
+    margin: 0 -9px;
+  }
+  .stage[data-beside] .three .placeName::before,
+  .stage[data-beside] .three .placeName::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(162, 255, 87, 0.24);
+  }
+  .stage[data-beside] .three > :first-child .placeName::before,
+  .stage[data-beside] .three > :last-child .placeName::after {
+    background: none;
+  }
+}
+@media (min-width: 640px) and (max-width: 910px) {
+  /* love's long names leave no room for the line on a tablet: only a speck of it was left between them */
+  .stage[data-beside] .three[data-long] .placeName {
+    justify-content: center;
+  }
+  .stage[data-beside] .three[data-long] .placeName::before,
+  .stage[data-beside] .three[data-long] .placeName::after {
+    display: none;
+  }
+}
+
 .stageInput {
   background: rgba(255, 255, 255, 0.04);
   border-color: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(6px);
+  /* a question longer than the field ends in dots, not in half a letter */
+  text-overflow: ellipsis;
 }
 
 /* the intention chips: one row, sliding sideways where the screen is narrow */
@@ -460,8 +719,9 @@
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
-  margin: 0 -4px;
-  padding: 2px 4px;
+  /* room round the row, or the glow of the lit one is cut off square */
+  margin: -14px -18px;
+  padding: 14px 18px;
 }
 .chipRow::-webkit-scrollbar {
   display: none;
@@ -518,7 +778,8 @@
   color: #06100a;
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 55%, white), var(--c));
   border-color: var(--c);
-  box-shadow: 0 0 24px -4px var(--c);
+  /* it has to fit in the room round the row (chipRow, wall.module.css): any wider showed as a straight edge */
+  box-shadow: 0 0 16px -3px var(--c);
 }
 .chipOn .chipGlyph {
   color: #06100a;
@@ -651,7 +912,26 @@
   }
 }
 
-/* pick or deal */
+/* pick or deal, and whether cards may fall reversed: one line on a phone too */
+.how {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.turned {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px;
+  color: var(--color-ink-2);
+  font: 500 12px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.turned i {
+  font-style: normal;
+}
 .toggle {
   --c: #3ae1da;
   transition:
@@ -679,6 +959,48 @@
   border-color: color-mix(in srgb, var(--c) 80%, transparent);
   background: color-mix(in srgb, var(--c) 12%, transparent);
   box-shadow: 0 0 18px -6px var(--c);
+}
+
+/* under a thumb everything you press is 40 px high (it stands below the rules it changes: above them, .toggle's own height won) */
+@media (max-width: 910px), (pointer: coarse) {
+  .chip,
+  .toggle,
+  .turned {
+    height: 40px;
+  }
+  .stageInput {
+    min-height: 40px;
+  }
+  .railBtn {
+    width: 40px;
+    height: 40px;
+    margin-top: -20px;
+  }
+  /* the tabs are the whole site's, 36 px high: here a press counts as far as the rim of their pill */
+  .page [role="tab"] {
+    position: relative;
+  }
+  .page [role="tab"]::before {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+}
+@media (max-width: 560px) {
+  .how {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) auto;
+    gap: 6px;
+    width: 100%;
+  }
+  .toggle {
+    padding: 0 4px;
+  }
+  /* "Reversed" says it where there's no room for more; a screen reader still gets the whole name */
+  .turned i {
+    position: absolute;
+    clip-path: inset(50%);
+  }
 }
 
 /* the big buttons: lift, glow and a shine across on hover */
@@ -737,7 +1059,7 @@
     ". root .";
   align-items: center;
   justify-items: center;
-  row-gap: 4px;
+  row-gap: 10px;
 }
 .cCrown {
   grid-area: crown;
@@ -759,7 +1081,7 @@
 .cCrossing {
   position: absolute;
   left: 50%;
-  top: calc(50% + 10px);
+  top: 50%;
   transform: translate(-50%, -50%) rotate(90deg);
   z-index: 2;
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.7));
@@ -767,16 +1089,23 @@
 .staff {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
 }
+/* a card's number in the spread, sitting on its top edge: over the card it made every row a line taller */
 .slotNum {
-  display: inline-grid;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -40%);
+  display: grid;
   place-items: center;
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
   border-radius: 999px;
-  border: 1px solid rgba(162, 255, 87, 0.45);
+  border: 1px solid rgba(162, 255, 87, 0.55);
+  background: #0a130e;
   color: #c6ff9a;
   font: 600 11px/1 var(--font-mono), monospace;
 }
@@ -791,13 +1120,6 @@
 
 /* ---- the reading rises onto the table ---- */
 
-.glassBar {
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(14, 22, 18, 0.7);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 18px 50px -30px rgba(0, 0, 0, 0.9);
-}
 .rise {
   animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }

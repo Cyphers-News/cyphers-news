@@ -89,21 +89,45 @@ function histSyncTableCleared() {
 	return histSyncFlush()
 }
 
+// Whose rows the table holds. On a shared computer the calculator can stay
+// open while one member logs out and another logs in, in another tab.
+var histSyncOwner = null
+
+// Every saved row, in order: of two at the same place, the one that Saved put
+// back there later comes first. The API hands out 1,000 at a time: a list cut
+// short there would be taken for the whole one, and the next save would write
+// the rest away. If it changes between two answers, it is read from the start.
+function histSyncRows(client, rows, total) {
+	return client.from("history_entries")
+		.select("phrase, position", { count: "exact" })
+		.order("position", { ascending: true })
+		.order("created_at", { ascending: false })
+		.order("id", { ascending: true })
+		.range(rows.length, rows.length + 999)
+		.then(function (res) {
+			if (res.error || !Array.isArray(res.data)) return res
+			if (rows.length > 0 && res.count !== total) return histSyncRows(client, [])
+			rows = rows.concat(res.data)
+			return res.data.length > 0 && rows.length < res.count ? histSyncRows(client, rows, res.count) : { data: rows }
+		})
+}
+
 function histSyncLoad() {
 	var version = histClearVersion
 	var client = getAuthClient()
 	if (client === null || authUser === null) return Promise.resolve()
 
 	var uid = authUser.id
+	// another member's phrases are not work in progress of this one
+	if (histSyncOwner !== null && histSyncOwner !== uid) clearHistoryTable(true)
+	histSyncOwner = uid
 	var serial = ++histLoadSerial
 	var initialMarker = histMarker(uid)
 	histGeneration = initialMarker.replace(/^!/, "")
 	histSyncLoaded = false // also gate saves while a retry is pending
 	histSyncSetStatus("Loading saved history…", "busy")
 
-	return client.from("history_entries")
-		.select("phrase, position")
-		.order("position", { ascending: true })
+	return histSyncRows(client, [])
 		.then(function (res) {
 			if (!authUser || uid !== authUser.id || serial !== histLoadSerial) return
 			histObserveClear()
@@ -211,7 +235,7 @@ function histSyncRecordFailure(hash) {
 
 function histSyncSave() {
 	var client = getAuthClient()
-	if (client === null || authUser === null || !histSyncLoaded) return Promise.resolve(false)
+	if (client === null || authUser === null || !histSyncLoaded || histSyncOwner !== authUser.id) return Promise.resolve(false)
 	if (histSyncSaving) { histSyncPending = true; return Promise.resolve(false) }
 
 	histObserveClear()
@@ -253,6 +277,7 @@ function histSyncSave() {
 		})
 		.catch(function (err) {
 			if (!authUser || authUser.id !== uid || version !== histClearVersion) return false
+			histSyncLastHash = null // it may have been saved all the same, with only the answer lost
 			var paused = histSyncRecordFailure(hash)
 			histSyncSetStatus(paused ? "Not saved — sync paused" : "Not saved — retrying", "warn")
 			console.warn("history sync save failed:", err.message || err)
@@ -279,6 +304,16 @@ function histSyncFlush() {
 	if (!histSyncEnabled || !histSyncLoaded) return Promise.resolve()
 	histSyncQuietUntil = 0
 	return histSyncSave()
+}
+
+// A change in the table that a page open over the calculator tells the account
+// itself. A table that was in step with the account stays so and is not
+// written for it: it may be older than the account, and a save sends it whole.
+function histSyncToldElsewhere(change) {
+	var inStep = histHash(histSyncSnapshot()) === histSyncLastHash
+	var result = change()
+	if (inStep) histSyncLastHash = histHash(histSyncSnapshot())
+	return result
 }
 
 function histSyncTick() {
@@ -359,7 +394,7 @@ $(document).ready(function () {
 	var client = getAuthClient()
 	if (client !== null) {
 		client.auth.onAuthStateChange(function (event) {
-			if (event === "SIGNED_IN" && !histSyncEnabled) {
+			if (event === "SIGNED_IN" && (!histSyncEnabled || (authUser && histSyncOwner !== authUser.id))) {
 				histSyncEnabled = true
 				histSyncLoad().then(histSyncStart)
 			} else if (event === "SIGNED_OUT") {

@@ -124,6 +124,26 @@
 	if (handed) {
 		takePhrases(handedAll)
 		window.history.replaceState(null, "", window.location.pathname)
+		// A member's history and settings, and the phrase database, arrive a
+		// moment later, and each draws the page afresh with nothing on show. So
+		// once they are in (or after eight seconds) the phrase is shown again,
+		// unless something has been typed or opened meanwhile.
+		var handedAt = Date.now()
+		var used = false
+		var inUse = function (e) { if (e.isTrusted) used = true }
+		document.addEventListener("keydown", inUse, true)
+		document.addEventListener("pointerdown", inUse, true)
+		var showHanded = function () {
+			if (used || authUser === null) return
+			var settled = dbDone && typeof histSyncLoaded !== "undefined" && histSyncLoaded && typeof wsSyncLoaded !== "undefined" && wsSyncLoaded
+			if (!settled && Date.now() - handedAt < 8000) { setTimeout(showHanded, 100); return }
+			if (document.getElementById("phraseBox").value !== "") return
+			// several: the others go in front of the last one again, without drawing the whole table for each
+			var add = optNewPhrasesGoFirst ? addPhraseToHistoryUnshift : addPhraseToHistory
+			handedAll.slice(0, -1).forEach(function (p) { add(p.trim(), false) })
+			takePhrases(handedAll.slice(-1))
+		}
+		if (typeof onAuthReady === "function") onAuthReady(function (user) { if (user !== null) showHanded() })
 	}
 
 	// now the $(document).ready handlers, see platform-hold.js

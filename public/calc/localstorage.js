@@ -132,7 +132,7 @@ function applyCalcSettingsString(file, silentMode = false, strictRestore = false
 
 // The calculator's own keys. A second "Reset" removes these and nothing else:
 // the rest of the site keeps its data in the same localStorage (kept dates,
-// Dex, saved reports, page choices), and a full clear() used to wipe it too.
+// caught numbers, saved reports, page choices), and a full clear() used to wipe it too.
 var CALC_OWN_STORAGE_KEYS = [
 	'userCalcSettings', 'defCalcSettings',
 	'primeNumsStorage', 'triangularNumsStorage', 'fibonacciNumsStorage', 'starNumsStorage',

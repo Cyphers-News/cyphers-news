@@ -1,0 +1,820 @@
+/*
+ * The cards of a reading as a player (Player.tsx): a crate of cards you
+ * flick through in 3D, the words of the one in front, a round play button
+ * beside the line through the cards' weights, and the numbered rows. The 3D
+ * is transforms only. --c is the colour of a card's tag.
+ */
+
+.player {
+  --c: #a2ff57;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "crate"
+    "transport"
+    "words"
+    "rows";
+}
+/* a card on its own: its words, then what to do, and no row left empty for what isn't there */
+.player[data-single] {
+  grid-template-areas:
+    "crate"
+    "words"
+    "transport";
+}
+.crate {
+  grid-area: crate;
+}
+.words {
+  grid-area: words;
+}
+.transport,
+.extra {
+  grid-area: transport;
+}
+.rows {
+  grid-area: rows;
+}
+@media (min-width: 911px) {
+  .player {
+    grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+    grid-template-rows: 1fr auto auto;
+    grid-template-areas:
+      "crate words"
+      "crate transport"
+      "rows rows";
+    column-gap: 28px;
+  }
+  .player[data-single] {
+    /* what to do next follows the words; what is left of the crate's height stays under both */
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "crate words"
+      "crate transport";
+    row-gap: 22px;
+  }
+}
+
+/* ---- the crate ---- */
+
+.crate {
+  position: relative;
+  height: 294px;
+  overflow: hidden;
+  border-radius: 18px;
+  background:
+    radial-gradient(70% 60% at 50% 38%, color-mix(in srgb, var(--c) 17%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 30%),
+    linear-gradient(180deg, #060c09, #030605);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 0 -50px 60px -40px #000;
+  cursor: grab;
+  /* fingers move the page up and down; sideways is ours */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.crate[data-drag] {
+  cursor: grabbing;
+}
+/* the light on the floor under the card in front */
+.crate::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  width: 78%;
+  height: 34px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 26%, transparent), transparent);
+  pointer-events: none;
+}
+.row {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  perspective: 1050px;
+  perspective-origin: 50% 44%;
+}
+
+/*
+ * Where a card stands, from how many places it is from the front (--k, less
+ * --d while a drag is on): --s is the side it leans to, --n how far it is out
+ * of the front place (0 to 1), --a how many places away in all.
+ */
+.card {
+  --p: calc(var(--k) - var(--d, 0));
+  --s: clamp(-1, var(--p), 1);
+  --a: max(var(--p), -1 * var(--p));
+  --n: min(var(--a), 1);
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  width: var(--w);
+  height: calc(var(--w) * 1.66);
+  margin: 0 0 0 calc(var(--w) / -2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: inherit;
+  transform: translate3d(calc((var(--s) * 0.7 + (var(--p) - var(--s)) * 0.22) * var(--w)), 0, calc(var(--n) * -110px - (var(--a) - var(--n)) * 56px)) rotateY(calc(var(--s) * -52deg));
+  transition:
+    transform 560ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 300ms ease;
+}
+.card[data-front] {
+  cursor: pointer;
+}
+.card[data-far] {
+  opacity: 0;
+  pointer-events: none;
+}
+.crate[data-drag] .card,
+.crate[data-drag] .shade {
+  transition: none;
+}
+.card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 5px;
+  border-radius: 4px;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background: #020403;
+  opacity: calc(var(--n) * 0.32 + (var(--a) - var(--n)) * 0.2);
+  pointer-events: none;
+  transition: opacity 560ms ease;
+}
+
+/* turning it over */
+.flip {
+  position: relative;
+  display: block;
+  width: var(--w);
+  height: calc(var(--w) * 1.66);
+  perspective: 1000px;
+}
+.sides {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 700ms cubic-bezier(0.3, 0.75, 0.25, 1);
+}
+.sides[data-back] {
+  transform: rotateY(180deg);
+}
+.side {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.other {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px 14px 18px;
+  text-align: center;
+  background:
+    radial-gradient(120% 55% at 50% 0%, color-mix(in srgb, var(--c) 24%, transparent), transparent 75%),
+    linear-gradient(170deg, #0b1813, #040706);
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+}
+.other::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid color-mix(in srgb, var(--c) 28%, transparent);
+  pointer-events: none;
+}
+.backWords {
+  margin: auto 0;
+}
+.backWords span {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--c) 60%, white);
+}
+.backWords span + span {
+  margin-top: 7px;
+}
+.backWords span::first-letter {
+  text-transform: uppercase;
+}
+.backLine {
+  padding-top: 11px;
+  border-top: 1px solid color-mix(in srgb, var(--c) 28%, transparent);
+  font-size: 12.5px;
+  line-height: 1.42;
+  text-wrap: balance;
+  color: var(--color-ink-2);
+}
+.backLine b {
+  display: block;
+  margin-bottom: 4px;
+  font: 500 10.5px/1.2 var(--font-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+.hint {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  right: 12px;
+  bottom: 9px;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--color-ink-3);
+  pointer-events: none;
+}
+.hint b {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* ---- the words of the card in front ---- */
+
+.words {
+  display: grid;
+  align-items: start;
+}
+.say {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(calc(var(--from) * 26px));
+  transition:
+    opacity 260ms ease,
+    transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 260ms;
+}
+.say[data-on] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+.say p {
+  margin: 0;
+  text-wrap: balance;
+}
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font: 500 12px/1.3 var(--font-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}
+.place span:first-child {
+  color: var(--color-primary);
+}
+.place .tag:first-child {
+  color: color-mix(in srgb, var(--c) 82%, white);
+}
+.place .tag {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 44px;
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  color: var(--color-ink-1);
+}
+.name small {
+  font: 500 12px/1 var(--font-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+.vibe {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-ink-1);
+}
+.means,
+.todo {
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--color-ink-2);
+}
+.todo {
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+  color: var(--color-ink-1);
+}
+.todo span,
+.toStep span {
+  color: var(--c);
+  font-weight: 600;
+}
+/* a card with a step of its own under "Do this next": the way there, at the end of what it means, like the names in the down low */
+.toStep {
+  position: relative;
+  margin-left: 9px;
+  padding: 0.1em 0.55em 0.14em;
+  border: 0;
+  border-radius: 0.5em;
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 36%, transparent);
+  color: color-mix(in srgb, var(--c) 72%, white);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.todo .toStep {
+  /* in the box it is the box's own words */
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  line-height: inherit;
+}
+/* room for a finger, without pushing the lines apart */
+.toStep::after {
+  content: "";
+  position: absolute;
+  inset: -11px -4px;
+}
+.toStep:hover {
+  background: color-mix(in srgb, var(--c) 28%, transparent);
+}
+.todo .toStep:hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.toStep:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.tag {
+  flex: none;
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  background: color-mix(in srgb, var(--c) 11%, transparent);
+  color: color-mix(in srgb, var(--c) 82%, white);
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* ---- play, and the shape of the reading ---- */
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-on-primary);
+  background: radial-gradient(circle at 34% 28%, #dcffb8, var(--color-primary) 58%, #7fe03c);
+  box-shadow:
+    0 0 0 5px rgba(162, 255, 87, 0.13),
+    0 10px 30px -8px rgba(162, 255, 87, 0.7);
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.2s ease;
+}
+.play:hover {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 7px rgba(162, 255, 87, 0.18),
+    0 12px 36px -8px rgba(162, 255, 87, 0.9);
+}
+.play:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 7px;
+}
+.shape {
+  flex: 1;
+  min-width: 0;
+}
+.graph {
+  position: relative;
+  height: 50px;
+  /* a finger slides along it from dot to dot; up and down still moves the page */
+  touch-action: pan-y;
+}
+.graph svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.level,
+.wave {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.level {
+  stroke: rgba(255, 255, 255, 0.13);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+.wave {
+  stroke: rgba(162, 255, 87, 0.6);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgba(162, 255, 87, 0.5));
+}
+.stop {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: calc(100% / var(--n));
+  height: 100%;
+  transform: translateX(-50%);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+/* the whole column is the button, down past its bar */
+.stop::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0 -16px;
+}
+.stop i {
+  position: absolute;
+  left: 50%;
+  top: var(--y);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--c);
+  box-shadow:
+    0 0 0 3px #050a07,
+    0 0 12px var(--c);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stop:hover i {
+  transform: translate(-50%, -50%) scale(1.3);
+}
+.stop[aria-current] i {
+  transform: translate(-50%, -50%) scale(1.45);
+  box-shadow:
+    0 0 0 2px #050a07,
+    0 0 0 3.5px color-mix(in srgb, var(--c) 75%, white),
+    0 0 18px var(--c);
+}
+.stop:focus-visible {
+  outline: none;
+}
+.stop:focus-visible i {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 5px;
+  margin-top: 9px;
+}
+.segment {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.13);
+}
+.segment[data-done] {
+  background: rgba(162, 255, 87, 0.6);
+}
+.segment[data-here]:not([data-done]) {
+  background: rgba(162, 255, 87, 0.26);
+}
+.segment i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transform-origin: 0 50%;
+  animation: fill linear both;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ---- the numbered rows ----
+   On a phone a line each, its number, name and tag; from six cards on two
+   columns of small cells, or ten rows would push the rest of the reading a
+   whole screen down. The place is read out there; with more room it is written too. */
+
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.track {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-areas: "no name tag";
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-ink-1);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.13) 50%, transparent 65%);
+  transform: translateX(-130%);
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.track:hover::after {
+  transform: translateX(130%);
+}
+.track:hover {
+  border-color: color-mix(in srgb, var(--c) 50%, transparent);
+  background: rgba(255, 255, 255, 0.055);
+}
+.track[aria-current] {
+  border-color: color-mix(in srgb, var(--c) 70%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, transparent), color-mix(in srgb, var(--c) 4%, transparent));
+}
+.track:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.no {
+  grid-area: no;
+  text-align: center;
+  font: 500 13px/1 var(--font-mono), monospace;
+  color: color-mix(in srgb, var(--c) 82%, white);
+}
+.trackName {
+  grid-area: name;
+  font-weight: 600;
+  font-size: 14.5px;
+  line-height: 1.25;
+}
+.trackName small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+.trackSub {
+  grid-area: tag;
+  display: flex;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.trackPlace {
+  position: absolute;
+  clip-path: inset(50%);
+  color: var(--color-ink-3);
+}
+.trackTag {
+  flex: none;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--c) 82%, white);
+}
+/* a sign for "reversed" wherever a long name would need a second line for the word */
+@media (max-width: 1180px) {
+  .trackName small {
+    font-size: 0;
+  }
+  .trackName small::after {
+    content: "↺";
+    margin-left: 5px;
+    font-size: 17px;
+    line-height: 0;
+    vertical-align: -1px;
+  }
+}
+@media (max-width: 639px) {
+  .rows[data-many] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--half), auto);
+    grid-auto-flow: column;
+  }
+  .rows[data-many] .track {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "name name"
+      "no tag";
+    gap: 2px 7px;
+    min-height: 48px;
+    padding: 5px 9px;
+  }
+  .rows[data-many] .trackName {
+    font-size: 13px;
+  }
+  .rows[data-many] .no {
+    font-size: 12px;
+  }
+}
+@media (min-width: 640px) {
+  .rows {
+    gap: 6px 10px;
+  }
+  .rows[data-cols="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* down the first column, then the second, as the numbers run */
+  .rows[data-cols="2"] {
+    grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--half), auto);
+  }
+  .track {
+    grid-template-columns: 22px minmax(0, 1fr);
+    grid-template-areas:
+      "no name"
+      "no tag";
+    row-gap: 1px;
+    min-height: 48px;
+  }
+  /*
+   * The place, then the tag. A place without room beside the tag falls to a
+   * second line, which isn't shown: cut short ("What got y…") it said nothing,
+   * and the number says which card it is.
+   */
+  .trackSub {
+    flex-flow: row-reverse wrap;
+    justify-content: flex-end;
+    height: 1.35em;
+    overflow: hidden;
+  }
+  .trackPlace {
+    order: 1;
+    position: static;
+    clip-path: none;
+  }
+  .trackPlace::after {
+    content: "\00a0·\00a0";
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  /* three beside each other with long places (love's, career's): none of them, rather than one here and one there */
+  .rows[data-cols="3"][data-long] .trackPlace {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+/* the row that is playing: three small bars that move with it */
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--c);
+  transform-origin: 50% 100%;
+  animation: beat 0.9s ease-in-out infinite alternate;
+}
+.bars i:nth-child(2) {
+  animation-delay: -0.55s;
+}
+.bars i:nth-child(3) {
+  animation-delay: -0.25s;
+}
+.bars[data-still] i {
+  animation: none;
+  transform: scaleY(0.45);
+}
+.bars[data-still] i:nth-child(2) {
+  transform: scaleY(0.9);
+}
+@keyframes beat {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (min-width: 911px) {
+  .crate {
+    height: 336px;
+  }
+  .card {
+    top: 18px;
+  }
+}
+@media (max-width: 910px) {
+  .say {
+    gap: 7px;
+  }
+  .name {
+    font-size: 36px;
+  }
+  .vibe {
+    font-size: 18px;
+  }
+  .means,
+  .todo {
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .todo {
+    padding: 8px 12px;
+  }
+  .play {
+    width: 56px;
+    height: 56px;
+  }
+  .graph {
+    height: 44px;
+  }
+}
+
+/* less motion: cards change places, but nothing slides, turns or beats */
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .shade,
+  .sides,
+  .say,
+  .play,
+  .stop i {
+    transition: none;
+  }
+  .bars i {
+    animation: none;
+  }
+  .track::after {
+    display: none;
+  }
+  .play:hover {
+    transform: none;
+  }
+}

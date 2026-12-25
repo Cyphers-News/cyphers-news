@@ -3,32 +3,36 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
-import { ASK, FOOT, ME_PAGES, MY_PAGES, PACKS, PAGES, PHONE_TABS, packOf, pageIsHere, phoneTabOf, type Page, type PhoneTab } from "@/lib/nav";
+import { ASK, FOOT, ME_PAGES, MY_PAGES, PACKS, PAGES, PHONE_TABS, doorOf, packOf, pageIsHere, phoneTabOf, type Page, type PhoneTab } from "@/lib/nav";
 import { openCalcTool } from "@/lib/calculator";
 import { useBadges } from "../community/badges-store";
 import { setMode, useMode } from "../mode-store";
+import { useSession } from "../session-store";
 import { NavIcon } from "./NavIcon";
 import styles from "./PhoneTabs.module.css";
 
 /**
  * A phone's five tabs along the bottom of every site page, read from the
  * same list as the rail (lib/nav.ts): the calculator, the starterpack that
- * is on (named on its tab), Legion, Sync and Me. The pack's tab lifts a
+ * is on (named on its tab), the Log, Sync and Me. The pack's tab lifts a
  * sheet with the six packs, three over three, to turn another on, and the pages
  * of the one that is on; Me lifts Settings (first, and biggest), Ask, your
- * profile and saved reports, the Dex, Chat with its notifications, and About.
+ * profile and saved reports, then what is in every pack: Saved (your phrases,
+ * your numbers and the Index), the calendar, Chat with its notifications, and
+ * About.
  * The tab of the page you are on is lit. Hidden from 768px up, where the
  * rail does this work.
  */
 export function PhoneTabs() {
   const pathname = usePathname();
   const b = useBadges();
+  const out = useSession().status === "out";
   // a sheet belongs to the page it was lifted on, so it is gone on the next page
   const [lifted, setLifted] = useState<{ id: PhoneTab["id"]; on: string } | null>(null);
   const sheet = lifted && lifted.on === pathname ? lifted.id : null;
   const setSheet = (next: PhoneTab["id"] | null) => setLifted(next ? { id: next, on: pathname } : null);
-  const lit = phoneTabOf(pathname);
   const mode = useMode();
+  const lit = phoneTabOf(pathname, mode);
   const cur = packOf(mode);
 
   // and on Escape
@@ -66,7 +70,7 @@ export function PhoneTabs() {
         {body}
       </a>
     ) : (
-      <Link key={p.href} href={p.href as "/"} {...common} onClick={() => setSheet(null)}>
+      <Link key={p.href} href={doorOf(p, out) as "/"} {...common} onClick={() => setSheet(null)}>
         {body}
       </Link>
     );

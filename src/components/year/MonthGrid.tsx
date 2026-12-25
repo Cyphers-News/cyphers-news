@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { daysFrom, FILL_WORD, fillPaint, fillsOf, fxOf, isSpan, spanWords } from "@/lib/year/items";
-import { DayFx } from "./DayFx";
+import { artOf, bandsOf, daysFrom, FILL_WORD, isSpan, spanWords, squarePaint } from "@/lib/year/items";
+import { goneOf, litOf } from "@/lib/year/look";
 import { isMaster, NUMBER_COLOUR, numbersOn } from "@/lib/year/numbers";
 import { addDays, addMonths, daysInMonth, longDay, monthKey, sameDayIn, WEEKDAYS, type CalItem } from "@/lib/year/types";
+import { BarFx, DayFx } from "./DayFx";
+import { inkKind, paintVars } from "./paint";
 import type { Carry } from "./useDragMove";
 import styles from "./year.module.css";
 
@@ -77,6 +79,10 @@ type Props = {
   birthIso: string | null;
   lifePath: number | null;
   showNumbers: boolean;
+  /** The animations stand still: switched off in Colours, or a device that asks for less motion. */
+  still: boolean;
+  /** The phone's day sheet lies over the month: its animations wait. */
+  covered: boolean;
   dir: number;
   pulse: number;
   dropDay: string | null;
@@ -99,8 +105,14 @@ type Props = {
   pickFrom: string | null;
 };
 
+/** From this many days with an animation on, a month plays fewer pieces on each: a stream every weekday should be as light as a birthday or two. */
+const CROWD = 10;
+
 export function MonthGrid(p: Props) {
   const weeks = weeksOf(p.month);
+  // a birthday, a date, a stream… plays its little animation (this month's days only; one over several days plays along its bar)
+  const playing = new Map(weeks.flat().filter((d) => monthKey(d) === p.month).map((d) => [d, artOf((p.byDay.get(d) ?? []).filter((i) => !isSpan(i)))]));
+  const crowd = [...playing.values()].filter((art) => art.length > 0).length >= CROWD;
   const wantFocus = useRef(false);
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -246,7 +258,7 @@ export function MonthGrid(p: Props) {
             </span>
           ))}
         </div>
-        <div key={p.month} className={`${styles.weeks} ${styles.slide}`} data-dir={p.dir || undefined} data-busy={picking || p.dragging || undefined}>
+        <div key={p.month} className={`${styles.weeks} ${styles.slide}`} data-dir={p.dir || undefined} data-busy={picking || p.dragging || undefined} data-crowd={crowd || undefined} data-covered={p.covered || undefined}>
           {weeks.map((week) => {
             const segs = segmentsOf(week, p.byDay);
             const lanes = segs.reduce((m, s) => Math.max(m, s.lane + 1), 0);
@@ -262,21 +274,24 @@ export function MonthGrid(p: Props) {
                 const out = monthKey(day) !== p.month;
                 const n = p.showNumbers && p.birthIso ? numbersOn(p.birthIso, day) : null;
                 const ring = n && (isMaster(n.day) || n.day === p.lifePath);
-                // a key day fills its whole square: gold for a birthday, pink for your own, ice blue for the sky
-                const fills = fillsOf(items);
-                const paint = fillPaint(fills);
-                // a birthday or a romantic date celebrates a little: confetti, or hearts (this month's days only)
-                const fxs = out ? [] : fxOf([...items, ...spans.filter((i) => i.day === day)]);
                 const isToday = day === p.today;
                 // a day already gone is dimmed, so today and what's ahead stand out
                 const past = day < p.today;
+                // a key day fills its whole square: gold for a birthday, your own colours for yours (each brand its own), ice blue for the sky
+                const bands = bandsOf(items);
+                const kinds = [...new Set(bands.map((b) => b.kind))];
+                // on a day of the month before or after the colour is only a strip: as it reads on the dark, or a black brand would have none
+                const paint = squarePaint(out ? bands.map((b) => ({ ...b, colour: litOf(b.colour) })) : bands, past);
+                const art = playing.get(day) ?? [];
                 const notes = items.filter((i) => i.kind === "note" || i.kind === "yearly").length;
                 const plans = items.filter((i) => i.kind === "goal").length;
                 const said = items.filter((i) => i.kind !== "note" && i.kind !== "yearly" && i.kind !== "goal").map((i) => i.title);
                 const ringWhy = ring && n ? (isMaster(n.day) ? ", a master number" : ", the same as your life path") : "";
                 const across = spans.map((i) => `${i.title}, ${spanWords(i.day, i.end)}`);
+                // the colours say whose a day is: so do the words
+                const brands = [...new Set(items.flatMap((i) => i.brand ?? []))];
                 const inLit = !!lit && day >= lit[0] && day <= lit[1];
-                const label = [isToday ? `Today, ${longDay(day)}` : longDay(day), past ? "gone" : null, inLit ? "picked" : null, fills.length ? `key day: ${fills.map((f) => FILL_WORD[f].day).join(" and ")}` : null, n ? `personal day ${n.day}${ringWhy}` : null, ...said, notes ? `${notes} note${notes === 1 ? "" : "s"}` : null, plans ? `${plans} plan${plans === 1 ? "" : "s"}` : null, ...across].filter(Boolean).join(", ");
+                const label = [isToday ? `Today, ${longDay(day)}` : longDay(day), past ? "gone" : null, inLit ? "picked" : null, kinds.length ? `key day: ${kinds.map((f) => FILL_WORD[f].day).join(" and ")}` : null, n ? `personal day ${n.day}${ringWhy}` : null, ...said, notes ? `${notes} note${notes === 1 ? "" : "s"}` : null, plans ? `${plans} plan${plans === 1 ? "" : "s"}` : null, brands.length ? `for ${brands.join(" and ")}` : null, ...across].filter(Boolean).join(", ");
                 // a long press on a phone picks up the day's first note (one over several days only from its first day)
                 const firstMovable = [...items, ...spans.filter((i) => i.day === day)].map(carryOf).find(Boolean) ?? null;
                 return (
@@ -291,12 +306,14 @@ export function MonthGrid(p: Props) {
                     data-out={out || undefined}
                     data-today={isToday || undefined}
                     data-past={past || undefined}
-                    data-fill={paint ? fills.join(" ") : undefined}
-                    data-fx={fxs.length ? fxs.join(" ") : undefined}
+                    data-fill={paint ? kinds.join(" ") : undefined}
+                    data-many={paint?.many || undefined}
+                    data-ink={paint ? inkKind(paint.ink) : undefined}
+                    data-fx={art.length || undefined}
                     data-drop={p.dropDay === day || undefined}
                     data-lit={inLit || undefined}
                     className={`${styles.cell} ${isToday ? styles.breathe : ""} ${firstMovable && p.holding === firstMovable.key ? styles.holding : ""}`}
-                    style={paint ? ({ "--fill": paint } as CSSProperties) : undefined}
+                    style={{ ...(paint && { "--fill": paint.image, "--sq": paint.colour, "--sq-ink": paint.ink }), ...(art.length > 0 && { "--glow": litOf(art[0].colour) }) } as CSSProperties}
                     onClick={(e) => {
                       // Shift+click from the open day picks the days between for one note
                       if (e.shiftKey && p.selected && p.selected !== day) return p.onRange(p.selected, day);
@@ -314,7 +331,7 @@ export function MonthGrid(p: Props) {
                       else if (e.pointerType === "mouse" && e.button === 0 && !e.shiftKey && !p.holding && !p.dragging) startPick(e, day);
                     }}
                   >
-                    <DayFx kinds={fxs} />
+                    <DayFx art={art} still={p.still} glass={paint?.many} numbered={n !== null} />
                     <span className={styles.cellTop} aria-hidden="true">
                       <span className={styles.date}>{Number(day.slice(8, 10))}</span>
                       {isToday && <span className={styles.todayTag}>Today</span>}
@@ -326,7 +343,7 @@ export function MonthGrid(p: Props) {
                           <span
                             key={i.key}
                             className={styles.mini}
-                            style={{ "--c": i.colour } as CSSProperties}
+                            style={paintVars(i.colour)}
                             data-faint={i.faint || undefined}
                             data-movable={c ? "" : undefined}
                             data-carried={p.carriedKey === i.key || undefined}
@@ -341,7 +358,7 @@ export function MonthGrid(p: Props) {
                     </span>
                     <span className={styles.dots} aria-hidden="true">
                       {items.slice(0, 3).map((i) => (
-                        <span key={i.key} className={styles.dot} style={{ "--c": i.colour, opacity: i.faint ? 0.5 : 1 } as CSSProperties} />
+                        <span key={i.key} className={styles.dot} data-faint={i.faint || undefined} style={paintVars(i.colour)} />
                       ))}
                       {items.length > 3 && <span className={styles.more}>+</span>}
                     </span>
@@ -356,6 +373,9 @@ export function MonthGrid(p: Props) {
               })}
               {segs.map((s) => {
                 const c = carryOf(s.item);
+                // how much of the whole note this week's piece is, so what runs along it goes from one week on into the next
+                const days = daysFrom(s.item.day, s.item.end) + 1;
+                const from = daysFrom(s.item.day, week[s.c0]) / days;
                 return (
                   <span
                     key={s.item.key}
@@ -367,7 +387,7 @@ export function MonthGrid(p: Props) {
                     data-movable={c ? "" : undefined}
                     data-carried={p.carriedKey === s.item.key || undefined}
                     title={`${s.item.title} · ${spanWords(s.item.day, s.item.end)}`}
-                    style={{ "--c0": s.c0, "--n": s.n, "--lane": s.lane, "--c": s.item.colour } as CSSProperties}
+                    style={{ "--c0": s.c0, "--n": s.n, "--lane": s.lane, ...paintVars(s.item.end < p.today ? goneOf(s.item.colour) : s.item.colour) } as CSSProperties}
                     onPointerDown={c ? (e) => p.onPointerDown(e, c) : undefined}
                     onClick={(e) => {
                       // the bar opens the day it was clicked on
@@ -379,8 +399,11 @@ export function MonthGrid(p: Props) {
                       if (cell) p.onEnter(week[col], cell, finePointer(e.nativeEvent));
                     }}
                   >
-                    <span className={styles.spanGlyph}>{s.item.glyph}</span>
-                    <span className={styles.spanText}>{s.item.short}</span>
+                    {s.item.fx && !s.item.faint && !s.item.done && <BarFx kind={s.item.fx} still={p.still} days={days} from={from} to={from + s.n / days} />}
+                    <span className={styles.spanLabel}>
+                      <span className={styles.spanGlyph}>{s.item.glyph}</span>
+                      <span className={styles.spanText}>{s.item.short}</span>
+                    </span>
                   </span>
                 );
               })}

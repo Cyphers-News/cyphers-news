@@ -9,11 +9,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { PACKS, PAGES, SAVED, packFor, packOf, pageIsHere, type Page } from "@/lib/nav";
+import { PACKS, PAGES, doorOf, packFor, packOf, pageIsHere, type Page } from "@/lib/nav";
 import { openCalcTool } from "@/lib/calculator";
 import { RainOnContext, setMobileRain } from "./mobile-rain";
 import { useCalcRain } from "./calc-rain";
 import { cycleMode, modeNow, setMode, useMode, usePacksInCycle } from "./mode-store";
+import { useSession } from "./session-store";
 import { RainTune } from "./RainControls";
 import { rainNow, useSiteRain } from "./rain-control";
 import { useBadges } from "./community/badges-store";
@@ -33,13 +34,21 @@ const PANEL_W: Record<Panel, number> = { rain: 330, mode: 280 };
  * Encoder, Researcher, Legion), with all six behind its small arrow: the rail opens the pack
  * that is on, and the pack's own pages sit in the middle of the bar (not on
  * a phone, where the rail's drawer has them). At the right the dock, the same in every pack:
- * the Log, a bookmark for your saved phrases, Sync,
+ * the Log, a bookmark, Sync,
  * the Chat bubble (unread messages on it), the Calendar (the member's year,
- * key days and notes), Dex (the Index), then the Notifications bell (everything else
+ * key days and notes), then the Notifications bell (everything else
  * that is new); the rain, which goes
  * round when pressed with its sliders behind the small arrow, and Log in or
- * the member, whose name opens the profile. Phones keep Log and Sync beside Chat and
- * Notifications and the rain switch, even when the calculator’s pack links scroll. A page the pack that is on does not carry
+ * the member, whose name opens the profile. The bookmark is the one door to
+ * everything a member keeps, and to the Index (the word Dex
+ * stood here before): it opens Saved, whose six tabs are the phrases, the
+ * number book and the Index, and it is lit on all of them, a number's own
+ * page included. Someone who is not signed in has nothing saved, and it takes
+ * them to the Index, which is open to all (lib/nav.ts, `guest`). Phones have it
+ * too, between the Log and Sync as on a computer
+ * (it fits from 360 px with every count and the Admin bubble in the bar), and
+ * keep these beside Chat, Notifications and the rain switch even when the
+ * calculator’s pack links scroll; only the Calendar goes with those. A page the pack that is on does not carry
  * turns on the pack that does, so the rail always shows where you are.
  *
  * On the calculator's page (`calc`) the same bar drops down from the top
@@ -68,13 +77,15 @@ export function TopBar({
   here?: string | null;
 }) {
   const pathname = usePathname();
-  // the page lit in the row: the one dropped down over the calculator, else the page you are on
-  const lit = here ?? pathname;
+  // the page lit in the row: the one dropped down over the calculator (its address can carry a tab), else the page you are on
+  const lit = (here ?? pathname).split(/[?#]/)[0];
   useFeedGlow(lit);
   usePersonalGlow(lit);
+  const out = useSession().status === "out";
   // a tool of the calculator's own (the Master Decoder) opens in place over it; any other page drops down over it
   const pick = (p: Page) => {
-    if (!p.calc) return onPage ? () => onPage(p.href, p.label) : undefined;
+    // the lit one is pressed to put it away, so it goes by the address it was opened with (a tab, or a phrase to review)
+    if (!p.calc) return onPage ? () => onPage(here && pageIsHere(p, lit) ? here : p.href, p.label) : undefined;
     return () => {
       if (calc && onPage) {
         onPage("/", "Calculator");
@@ -159,13 +170,13 @@ export function TopBar({
   // the dock: the same in every pack, so drawn apart, in a pill that stays put
   const alerts = b.requests + b.phrase + b.forum + b.social;
   const dockItem = (on: boolean, tight = false) =>
-    `relative inline-flex shrink-0 items-center h-7 ${tight ? "px-[6px]" : "px-2.5 max-[767px]:px-[6px]"} rounded-full text-tiny max-[399px]:text-micro desk:text-small whitespace-nowrap no-underline transition-colors ${
+    `relative inline-flex shrink-0 items-center gap-1.5 h-7 ${tight ? "px-[6px]" : "px-2.5 max-[767px]:px-[6px]"} rounded-full text-tiny max-[399px]:text-micro desk:text-small whitespace-nowrap no-underline transition-colors ${
       on ? "bg-lime-soft text-primary" : "text-ink-2 hover:text-ink-1 hover:bg-raised"
     }`;
   const dockWord = (p: Page) => {
     const on = pageIsHere(p, lit);
     return (
-      <NavLink key={p.href} fullLoad={calc} onPick={pick(p)} href={p.href} aria-current={on ? "page" : undefined} className={dockItem(on)}>
+      <NavLink key={p.href} fullLoad={calc} onPick={pick(p)} href={doorOf(p, out)} aria-current={on ? "page" : undefined} className={dockItem(on)}>
         {p.href === PAGES.legion.href && <NavIcon name={p.icon} size={15} className="max-[1280px]:hidden" />}
         {p.label}
       </NavLink>
@@ -175,22 +186,18 @@ export function TopBar({
     const on = pageIsHere(p, lit);
     const name = n ? `${p.label}: ${n} new` : p.label;
     return (
-      <NavLink key={p.href} fullLoad={calc} onPick={pick(p)} href={p.href} aria-current={on ? "page" : undefined} aria-label={name} title={name} className={dockItem(on, tight) + (n > 0 ? " unreadShortcut" : "")}>
+      <NavLink key={p.href} fullLoad={calc} onPick={pick(p)} href={doorOf(p, out)} aria-current={on ? "page" : undefined} aria-label={name} title={name} className={dockItem(on, tight) + (n > 0 ? " unreadShortcut" : "")}>
         <Badged n={n}>{glyph}</Badged>
       </NavLink>
     );
   };
-  // the dock, left to right: Log, the saved bookmark, Sync | the bubble, the calendar | Dex (the Index's shortcut), the bell.
+  // the dock, left to right: Log, the saved bookmark, Sync | the bubble, the calendar, the bell.
   // Settings is in the menu behind the arrow by the member's picture (AccountMenu), not here.
   const chatAndCalendar = (tight = false) => [dockIcon(PAGES.messages, b.chat, <BubbleIcon />, tight), dockIcon(PAGES.calendar, 0, <CalendarIcon />, tight)];
   const bell = (tight = false) => dockIcon(PAGES.notifications, alerts, <BellIcon />, tight);
 
-  // your saved phrases: the Log's own bookmark, in white ink like the other icons (not an emoji); on a phone only in the calculator's sideways row
-  const saved = (
-    <NavLink key={SAVED.href} fullLoad={calc} onPick={pick(SAVED)} href={SAVED.href} aria-label="Saved phrases" title="Saved phrases" aria-current={lit === SAVED.href ? "page" : undefined} className={dockItem(lit === SAVED.href, true)}>
-      <BookmarkIcon />
-    </NavLink>
-  );
+  // Saved, with its six tabs: the Log's own bookmark, in white ink like the other icons (not an emoji)
+  const saved = dockIcon(PAGES.saved, 0, <BookmarkIcon />, true);
   const words = [dockWord(PAGES.legion), saved, dockWord(PAGES.sync)];
   const dockLine = <span aria-hidden="true" className="w-px h-4 mx-1 bg-line" />;
   const dockClass = design.dock + " inline-flex shrink-0 items-center gap-0.5 h-9 px-1 rounded-full border border-line bg-raised/40";
@@ -200,7 +207,7 @@ export function TopBar({
     <button type="button" role="switch" aria-label="Rain" aria-checked={raining}
       title={raining ? "Turn rain off" : "Turn rain on"}
       onClick={() => setMobileRain(raining ? "off" : "on")}
-      className={`${design.rainSwitch} inline-flex items-center justify-center rounded-full cursor-pointer`}>
+      className={`${design.rainSwitch} relative inline-flex shrink-0 items-center justify-center h-7 px-[6px] rounded-full cursor-pointer`}>
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
         <path d="M6 14a5 5 0 0 1 .2-10A6 6 0 0 1 17 7a3.6 3.6 0 1 1 1 7" />
         {raining ? <path d="m9 13-2 5m6-3-2 6m6-8-2 5" /> : <path d="M3 3l18 18" />}
@@ -210,10 +217,9 @@ export function TopBar({
 
   // Keep these shortcuts outside the calculator’s horizontal scroller.
   const mobileDock = (
-    <span role="group" aria-label="Log, Sync, Chat, Notifications and Rain"
+    <span role="group" aria-label="Log, Saved, Sync, Chat, Notifications and Rain"
       className={`${dockClass} ${design.mobileDock} desk:hidden`}>
-      {dockWord(PAGES.legion)}
-      {dockWord(PAGES.sync)}
+      {words}
       {dockIcon(PAGES.messages, b.chat, <BubbleIcon />, true)}
       {bell(true)}
       {rainSwitch}
@@ -310,7 +316,7 @@ export function TopBar({
         // not signed in: a line asking the visitor to log in, where the members' buttons would be, and the rain
         <>
           <p className="flex-1 min-w-0 m-0 px-2 desk:px-4 text-tiny desk:text-small text-ink-2 truncate">
-            <span className="max-desk:hidden">Log in for the starterpacks, the Log, Sync, your Index, chat and your alerts. </span>
+            <span className="max-desk:hidden">Log in for the starterpacks, the Log, Sync, your saved phrases and numbers, chat and your alerts. </span>
             <span className="desk:hidden">Log in for the rest of Cyphers. </span>
             <a href="/signup" className="text-primary no-underline hover:underline">
               Join free
@@ -334,17 +340,15 @@ export function TopBar({
               })}
             </span>
 
-            {/* Saved, Calendar and Dex stay with the scrolling tools on phones. */}
+            {/* the Calendar stays with the scrolling tools on phones */}
             <span role="group" aria-label="In every pack" className={`${dockClass} ml-2 desk:ml-4`}>
-              <span className="desk:hidden inline-flex">{saved}{dockIcon(PAGES.calendar, 0, <CalendarIcon />, true)}</span>
+              <span className="desk:hidden inline-flex">{dockIcon(PAGES.calendar, 0, <CalendarIcon />, true)}</span>
               <span className="max-desk:hidden inline-flex items-center gap-0.5">
                 {words}
                 {dockLine}
                 {chatAndCalendar()}
-                {dockLine}
+                {bell()}
               </span>
-              {dockWord(PAGES.dex)}
-              <span className="max-desk:hidden inline-flex">{bell()}</span>
             </span>
 
             {rain}
@@ -369,10 +373,9 @@ export function TopBar({
                 );
               })}
             </span>
-            <span className="hidden min-[768px]:max-desk:inline-flex items-center">
-              {saved}
+            {/* a tablet has room for the Calendar as well */}
+            <span role="group" aria-label="In every pack" className="hidden min-[768px]:max-desk:inline-flex items-center">
               {dockIcon(PAGES.calendar, 0, <CalendarIcon />, true)}
-              {dockWord(PAGES.dex)}
             </span>
           </nav>
           {mobileDock}
@@ -380,8 +383,6 @@ export function TopBar({
             {words}
             {dockLine}
             {chatAndCalendar()}
-            {dockLine}
-            {dockWord(PAGES.dex)}
             {bell()}
           </span>
           {rain}
@@ -464,7 +465,7 @@ function Badged({ n, children }: { n: number; children: ReactNode }) {
   );
 }
 
-/** Saved phrases: the Log's bookmark (community/SavePhrase.tsx SaveIcon), drawn like the dock's other icons. */
+/** Saved: the Log's bookmark (community/SavePhrase.tsx SaveIcon), drawn like the dock's other icons. */
 function BookmarkIcon() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true" className="block">

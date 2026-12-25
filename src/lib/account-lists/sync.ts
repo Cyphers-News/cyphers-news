@@ -4,7 +4,7 @@ import { isMissingSchema } from "@/lib/legacy/birth-sync";
 import { claimLocal, markLocalOwner, type LocalStore } from "@/lib/local-owner";
 
 /**
- * Mirrors a list kept in the browser (the Dex, kept dates, saved reports) to
+ * Mirrors a list kept in the browser (caught numbers, kept dates, saved reports) to
  * the member's own rows in a table, one row per entry under the key the
  * browser gave it. The planner's sync (src/lib/planner/sync.ts) does the
  * same for goals; this is that pattern made once for any list.
@@ -28,6 +28,8 @@ export type ListSyncState = { status: ListSyncStatus; message: string };
 
 export type ListSource<T> = {
   all(): T[];
+  /** The same, read from the browser's storage again. */
+  reread(): T[];
   subscribe(onChange: () => void): () => void;
   replace(next: T[]): void;
 };
@@ -41,11 +43,15 @@ export type ListAdapter<T, Row extends Record<string, unknown>> = {
   key(item: T): string;
   /** When the entry last changed, as an ISO time: the newer side wins the merge. */
   stamp(item: T): string;
+  /** An entry changed here that the account has too, for a list where the newer side alone would lose something; `from` is how it was here before the change, when that is known. */
+  merge?(here: T, there: T, from?: T): T;
+  /** The entry once the account has it, for a list whose stamp says "changed here since". */
+  sent?(item: T): T;
   toRow(item: T, uid: string): Row;
   /** null for a row the browser cannot use. */
   fromRow(row: Row): T | null;
   source: ListSource<T>;
-  /** For messages: "your Dex", "your kept dates". */
+  /** For messages: "your caught numbers", "your kept dates". */
   noun: string;
   /** Whether an entry can go to the table at all (its checks would refuse it otherwise); it stays in the browser. */
   pushable?(item: T): boolean;
@@ -138,7 +144,8 @@ export function createListSync<T, Row extends Record<string, unknown>>(a: ListAd
     const rows = [...byRowKey.values()];
     remote = true;
     refused.clear();
-    const held = a.source.all();
+    // read from the storage with the mark that says whose it is: this page's own copy can be from before someone logged out in another tab
+    const held = a.source.reread();
     // another account's list, or one this browser did not sign in to adopt:
     // the account's copy replaces it and none of it is pushed
     const foreign = claimLocal(a.store, uid, { hasLocal: held.length > 0 }) === "foreign";
@@ -151,14 +158,15 @@ export function createListSync<T, Row extends Record<string, unknown>>(a: ListAd
       if (!r) continue;
       const k = a.key(r);
       const l = byKey.get(k);
-      merged.push(l && stampOf(a.stamp(l)) > stampOf(a.stamp(r)) ? l : r);
+      merged.push(l && a.merge ? a.merge(l, r) : l && stampOf(a.stamp(l)) > stampOf(a.stamp(r)) ? l : r);
       byKey.delete(k);
       synced.set(k, stampOf(a.stamp(r)));
     }
     for (const l of byKey.values()) merged.push(l); // only in the browser: pushed below
     loaded = true;
-    markLocalOwner(a.store, uid);
+    // the list before the mark: another tab must never find the last member's list marked as this one's
     a.source.replace(merged);
+    markLocalOwner(a.store, uid);
     saved();
     await push();
   }
@@ -202,7 +210,19 @@ export function createListSync<T, Row extends Record<string, unknown>>(a: ListAd
     const conflict = { onConflict: `user_id,${a.keyColumn}` };
     const send = (items: T[]) => sb.from(a.table).upsert(items.map((x) => a.toRow(x, uid)), conflict);
     const settled = (items: T[]) => {
-      for (const x of items) synced.set(a.key(x), stampOf(a.stamp(x)));
+      const { sent, merge } = a;
+      for (const x of items) synced.set(a.key(x), stampOf(a.stamp(sent?.(x) ?? x)));
+      if (!sent) return;
+      const went = new Map(items.map((x) => [a.key(x), sent(x)]));
+      const before = new Map(upserts.map((x) => [a.key(x), x]));
+      const now = a.source.all();
+      const next = now.map((x) => {
+        const [there, from] = [went.get(a.key(x)), before.get(a.key(x))];
+        if (!there || !from) return x;
+        // changed again meanwhile: that goes with the next push, on top of what went now
+        return a.stamp(x) === a.stamp(from) ? there : (merge?.(x, there, from) ?? x);
+      });
+      if (next.some((x, i) => x !== now[i])) a.source.replace(next);
     };
     try {
       // removals first: they only shrink the account's copy, and make room
@@ -213,6 +233,22 @@ export function createListSync<T, Row extends Record<string, unknown>>(a: ListAd
         if (error) throw error;
         for (const k of batch) synced.delete(k);
       }
+      // changed here, and perhaps on another device too since this page read the list: what goes is both changes
+      const theirs = new Map<string, T>();
+      const known = a.merge ? upserts.map(a.key).filter((k) => synced.has(k)) : [];
+      for (let i = 0; i < known.length; i += BATCH) {
+        const { data, error } = await sb.from(a.table).select("*").eq("user_id", uid).in(a.keyColumn, known.slice(i, i + BATCH));
+        if (userId !== uid) return;
+        if (error) throw error;
+        for (const row of (data as Row[] | null) ?? []) {
+          const there = a.fromRow(row);
+          if (there) theirs.set(a.key(there), there);
+        }
+      }
+      const going = upserts.map((x) => {
+        const there = theirs.get(a.key(x));
+        return there && a.merge ? a.merge(x, there) : x;
+      });
       let full = false;
       const wait = (x: T) => refused.set(a.key(x), stampOf(a.stamp(x)));
       // the cap refused these together: one by one, a changed entry still
@@ -237,8 +273,8 @@ export function createListSync<T, Row extends Record<string, unknown>>(a: ListAd
         }
         return true;
       };
-      for (let i = 0; i < upserts.length; i += BATCH) {
-        const batch = upserts.slice(i, i + BATCH);
+      for (let i = 0; i < going.length; i += BATCH) {
+        const batch = going.slice(i, i + BATCH);
         if (!full) {
           const { error } = await send(batch);
           if (userId !== uid) return;
@@ -331,6 +367,8 @@ export function createListSync<T, Row extends Record<string, unknown>>(a: ListAd
         void push();
       }
     },
+    /** Whether something still waits to be sent, or is on its way. */
+    unsaved: () => userId !== null && (timer !== null || pushing || pending),
     subscribe(l: () => void) {
       listeners.add(l);
       return () => {

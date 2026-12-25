@@ -31,21 +31,27 @@ export function AlmanacSearch({ numbers, words }: { numbers: number[]; words: Re
           Open
         </button>
       </label>
-      {/^\d{1,16}$/.test(text.trim()) && <Link className="self-start text-small text-primary hover:underline" href={`/diary?number=${text.trim()}` as never}>＋ Log {text.trim()} in Index</Link>}
-      <p id="almanac-search-hint" className="m-0 text-tiny text-ink-3 min-h-[1.4em]">
-        {text.trim() === "" ? (
-          "This copy has a sample of three numbers: 33, 67 and 100. Type one and press Open."
-        ) : known && n !== null ? (
-          <>
-            <Link href={`/almanac/${n}` as never} className="text-primary">
-              {n}
-            </Link>{" "}
-            · {words[n]}
-          </>
-        ) : (
-          `No entry for ${text.trim()} in this edition.`
+      <div className={styles.under}>
+        <p id="almanac-search-hint" className="m-0 text-tiny text-ink-3">
+          {text.trim() === "" ? (
+            "This copy has a sample of three numbers: 33, 67 and 100. Type one and press Open."
+          ) : known && n !== null ? (
+            <>
+              <Link href={`/almanac/${n}` as never} className="text-primary">
+                {n}
+              </Link>{" "}
+              · {words[n]}
+            </>
+          ) : (
+            `No entry for ${text.trim()} in this edition.`
+          )}
+        </p>
+        {/^\d{1,16}$/.test(text.trim()) && (
+          <Link className="text-tiny text-primary hover:underline" href={`/diary?number=${text.trim()}` as never}>
+            ＋ Log {text.trim()} in My numbers
+          </Link>
         )}
-      </p>
+      </div>
     </form>
   );
 }

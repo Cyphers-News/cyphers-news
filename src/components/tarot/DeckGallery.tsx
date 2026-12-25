@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { DECK, SUIT_INFO, type Card } from "@/lib/tarot/deck";
 import { inputClass, secondaryBtn } from "@/components/form-styles";
-import c from "@/components/community/chart.module.css";
 import { CardFace } from "./CardFace";
 import { Holo, useDesk } from "./Holo";
 import { makeCardPicture } from "./share-card";
 import { DownloadPreview } from "@/components/export/DownloadPreview";
-import { glowOf } from "./suits";
+import { glowOf, tinted } from "./suits";
+import { useLitInSight } from "./useLitInSight";
+import s from "./holo.module.css";
+import wall from "./wall.module.css";
 
 const GROUPS: { key: string; title: string; cards: Card[] }[] = [
   { key: "major", title: "Major Arcana", cards: DECK.filter((d) => d.arcana === "major") },
@@ -26,6 +28,7 @@ export function DeckGallery() {
   const [query, setQuery] = useState("");
   const [pick, setPick] = useState<string | null>(null);
   const w = desk ? 116 : 98;
+  const filters = useLitInSight(group);
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -45,6 +48,7 @@ export function DeckGallery() {
   useEffect(() => {
     if (!pick) return;
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return; // the download's, over the card: Escape closes that one
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
       if (e.key === "Escape") setPick(null);
@@ -61,15 +65,22 @@ export function DeckGallery() {
   return (
     <div className="grid gap-5 desk:grid-cols-[minmax(0,1fr)_330px] items-start">
       <div className="flex flex-col gap-4 min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={c.tabs} role="group" aria-label="Show">
-            {[{ key: "all", title: "All 78" }, ...GROUPS].map((g) => (
-              <button key={g.key} type="button" aria-pressed={group === g.key} onClick={() => setGroup(g.key)} className={`${c.tab} ${c.tabSm} ${group === g.key ? c.tabOn : ""}`}>
+        <div className="flex flex-col gap-2.5">
+          {/* the chips of the other two tabs, one row of them on a phone too (six small ones left Pentacles alone on a second) */}
+          <div ref={filters} className={wall.chips} data-fill="" role="group" aria-label="Show">
+            <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")} className={`${s.chip} ${group === "all" ? s.chipOn : ""}`}>
+              All <span className="num">{DECK.length}</span>
+            </button>
+            {GROUPS.map((g) => (
+              <button key={g.key} type="button" aria-pressed={group === g.key} onClick={() => setGroup(g.key)} style={tinted(g.key === "major" ? "#a2ff57" : glowOf(g.key))} className={`${s.chip} ${group === g.key ? s.chipOn : ""}`}>
+                <span aria-hidden="true" className={s.chipGlyph}>
+                  ◆
+                </span>
                 {g.title}
               </button>
             ))}
-          </span>
-          <input className={`${inputClass} flex-1 min-w-[150px]`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a card or a meaning" aria-label="Find a card or a meaning" />
+          </div>
+          <input className={`${inputClass} min-h-[40px]`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a card or a meaning" aria-label="Find a card or a meaning" />
         </div>
         {groups.length === 0 && <p className="m-0 text-small text-ink-3">No card matches that.</p>}
         {groups.map((g) => (
@@ -125,7 +136,7 @@ export function DeckGallery() {
 function CardDetail({ card, onStep, onClose, width }: { card: Card; onStep: (dir: number) => void; onClose?: () => void; width: number }) {
   const [saving, setSaving] = useState(false);
   const suit = card.suit ? SUIT_INFO[card.suit] : null;
-  const arrow = "grid place-items-center w-9 h-9 rounded-full border border-line-ctrl bg-raised text-ink-1 cursor-pointer hover:border-primary hover:text-primary text-[18px] leading-none";
+  const arrow = "grid place-items-center w-10 h-10 rounded-full border border-line-ctrl bg-raised text-ink-1 cursor-pointer hover:border-primary hover:text-primary text-[18px] leading-none";
   return (
     <div className="flex flex-col items-center gap-3 text-small">
       <div className="w-full flex items-center justify-between gap-2">
@@ -160,7 +171,7 @@ function CardDetail({ card, onStep, onClose, width }: { card: Card; onStep: (dir
         </div>
       </div>
       {suit && <p className="m-0 text-tiny text-ink-4 text-center">{`${card.suit} are ${suit.element.toLowerCase()}: ${suit.domain}.`}</p>}
-      <button type="button" className={`${secondaryBtn} w-full`} title="See this card with its name and meanings as a picture, then download it" onClick={() => setSaving(true)}>
+      <button type="button" className={`${secondaryBtn} w-full min-h-[40px]`} title="See this card with its name and meanings as a picture, then download it" onClick={() => setSaving(true)}>
         <span aria-hidden="true">⇩</span> Download this card
       </button>
       {saving && (

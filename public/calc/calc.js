@@ -2747,10 +2747,35 @@ function historyRemovePhrases(phrases, flush) {
 	}
 	updateTables()
 	if (flush !== false && typeof histSyncFlush === "function") {
-		if (!sHistory.length && (!fullNext || !fullNext.length) && typeof histSyncTableCleared === "function") histSyncTableCleared()
+		// empty before the member's phrases ever got here is not their history cleared
+		if (!sHistory.length && (!fullNext || !fullNext.length) && typeof histSyncTableCleared === "function" && histSyncLoaded) histSyncTableCleared()
 		else histSyncFlush()
 	}
 	return exact.length
+}
+
+// Cyphers platform: a phrase taken out in the site's Saved page while that is
+// open over this one (src/components/CalcTopBar.tsx) leaves this table too, or
+// the next phrase entered here would save it back. Saved tells the account.
+// Gives back what puts it where it was, for the Undo there; null when it was
+// not in the table.
+function historyTakeOut(phrase) {
+	var toldElsewhere = typeof histSyncToldElsewhere === "function" ? histSyncToldElsewhere : function (change) { return change() }
+	var filtered = userHistory.length > 0 // a match filter keeps the whole list there, and only what matches in sHistory
+	var shownAt = sHistory.indexOf(phrase)
+	var at = filtered ? userHistory.indexOf(phrase) : shownAt
+	if (toldElsewhere(function () { return historyRemovePhrases([phrase], false) }) === 0) return null
+	return function () {
+		var stillFiltered = userHistory.length > 0
+		var whole = stillFiltered ? userHistory : sHistory
+		if (whole.indexOf(phrase) > -1 || sHistory.indexOf(phrase) > -1) return // entered again meanwhile
+		toldElsewhere(function () {
+			whole.splice(at > -1 ? at : whole.length, 0, phrase)
+			if (filtered && stillFiltered && shownAt > -1) sHistory.splice(shownAt, 0, phrase)
+		})
+		if (typeof histDisplayOrder !== "undefined") histDisplayOrder = null
+		updateTables()
+	}
 }
 
 function histRemoveSelectedClick(btn) {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { Card } from "@/lib/tarot/deck";
 import { CardBack, Holo } from "./Holo";
+import { calm } from "./fly";
 import s from "./holo.module.css";
 
 export type Face = { card: Card; reversed: boolean };
@@ -69,10 +70,12 @@ export function DeckRail({ cards, width, onPick }: { cards: Face[]; width: numbe
     setFocus(next);
     const b = el?.querySelectorAll<HTMLElement>("[data-slot]")[next];
     b?.focus({ preventScroll: true });
-    b?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    b?.scrollIntoView({ inline: "center", block: "nearest", behavior: calm() ? "auto" : "smooth" });
   }
 
   function keys(e: KeyboardEvent<HTMLDivElement>) {
+    // Alt and an arrow is the browser's Back, not ours
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (step) {
       e.preventDefault();
@@ -86,7 +89,7 @@ export function DeckRail({ cards, width, onPick }: { cards: Face[]; width: numbe
     }
   }
 
-  const page = (dir: number) => scroller.current?.scrollBy({ left: dir * scroller.current.clientWidth * 0.7, behavior: "smooth" });
+  const page = (dir: number) => scroller.current?.scrollBy({ left: dir * scroller.current.clientWidth * 0.7, behavior: calm() ? "auto" : "smooth" });
 
   return (
     <div className={s.railWrap}>

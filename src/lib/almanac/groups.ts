@@ -16,7 +16,7 @@ export const BASIS: Record<Basis, { label: string; text: string }> = {
   maths: { label: "Mathematical fact", text: "True of the number itself: anyone can check it." },
   tradition: { label: "Numerology tradition", text: "A convention of numerology, not a fact about the number." },
   modern: { label: "Modern belief", text: "A recent, popular belief: interesting, not established." },
-  almanac: { label: "From the Almanac", text: "How the Cyphers News Almanac files its entries." },
+  almanac: { label: "From the Index", text: "How the Cyphers News Index files its entries." },
 };
 
 /** What a drawer needs of an entry. */
@@ -64,7 +64,7 @@ const DRAWER_LIST: Drawer[] = [
     glyph: "✦",
     colour: "#a2ff57",
     basis: "almanac",
-    blurb: "The numbers with the most phrases in the Almanac: where the database agrees the loudest. Shown in number order.",
+    blurb: "The numbers with the most phrases in the Index: where the database agrees the loudest. Shown in number order.",
     pick: (all) => all.filter((e) => e.kind === "number").sort((a, b) => b.phrases - a.phrases || a.n - b.n).slice(0, FEATURED).sort(byN),
   },
   {
@@ -155,7 +155,7 @@ const DRAWER_LIST: Drawer[] = [
     glyph: "⚿",
     colour: "#7dff8a",
     basis: "almanac",
-    blurb: "The Almanac's key numbers past 333: 369, 444, 555… 1331.",
+    blurb: "The Index's key numbers past 333: 369, 444, 555… 1331.",
     pick: (all) => all.filter((e) => e.kind === "key").sort(byN),
   },
   {
@@ -164,7 +164,7 @@ const DRAWER_LIST: Drawer[] = [
     glyph: "⌛",
     colour: "#3ae1da",
     basis: "almanac",
-    blurb: "The years the Almanac files, from 1492 on.",
+    blurb: "The years the Index files, from 1492 on.",
     pick: (all) => all.filter((e) => e.kind === "date").sort(byN),
   },
   {

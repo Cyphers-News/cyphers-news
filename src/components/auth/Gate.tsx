@@ -91,7 +91,7 @@ const WHY: { icon: ReactNode; lead: string; rest: string }[] = [
   {
     icon: <path d="M12 3l8 4v6c0 4-3.5 7-8 8-4.5-1-8-4-8-8V7z" />,
     lead: "Catch numbers",
-    rest: " in your Index.",
+    rest: " in My numbers.",
   },
   {
     icon: (

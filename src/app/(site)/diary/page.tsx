@@ -1,20 +1,36 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DexTabs } from "@/components/dex/DexTabs";
-import { MembersOnly } from "@/components/MembersOnly";
+import { Skeleton } from "@/components/community/ui";
+import { SavedGuest } from "@/components/nav/SavedGuest";
+import { SavedPlace } from "@/components/nav/SavedPlace";
+import { supabaseServer } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Index",
-  description: "Your Index: the Log of the numbers that find you, and the numbers you have caught with what each one means to you and the phrases from your saved history that land on it. Private to you.",
+  title: "My numbers",
+  description: "Your own number book: the numbers that find you, and the ones you have caught, with what each one means to you and the phrases from your saved history that land on it. Private to you.",
 };
 
-/** The private Index in Dex remains available at its original address. */
+/**
+ * "My numbers", a tab of Saved (nav/saved-tabs.ts), at the address the
+ * private number book always had. For members: a guest gets its name, one
+ * line on what it does and the way in, from the server; the book itself is
+ * kept in the member's own browser and account, and drawn from there.
+ */
 export default function DiaryPage() {
   return (
-    <Suspense fallback={null}>
-      <MembersOnly title="Index" kicker="Your number book" blurb="Your Index keeps every number that finds you, 2:22 on the clock, a bill that comes to 333, and the numbers you have caught, with what each one means to you and the phrases from your saved history that land on it." path="/diary">
+    <SavedPlace page="/diary">
+      <Suspense fallback={null}>
+        <Guest />
+      </Suspense>
+      <Suspense fallback={<Skeleton rows={4} />}>
         <DexTabs />
-      </MembersOnly>
-    </Suspense>
+      </Suspense>
+    </SavedPlace>
   );
+}
+
+async function Guest() {
+  const { data } = await (await supabaseServer()).auth.getClaims();
+  return <SavedGuest tab="numbers" member={Boolean(data?.claims.sub)} />;
 }

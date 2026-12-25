@@ -31,7 +31,8 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
           }
         />
       </div>
-      <main className="flex-1 min-w-0 px-3 pt-4 pb-6 desk:px-8 desk:pt-6">
+      {/* on a phone nothing that swings in from the side may make the page wider than the screen */}
+      <main className="flex-1 min-w-0 max-desk:overflow-x-clip px-3 pt-4 pb-6 desk:px-8 desk:pt-6">
         <NotSetUp />
         {children}
       </main>

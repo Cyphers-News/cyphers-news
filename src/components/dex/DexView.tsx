@@ -1,41 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import { useCalc } from "@/components/calc/store";
 import { useSavedPhrases } from "@/components/community/saved-store";
 import { useEnabledCyphers } from "@/components/decode/shared";
-import { Confirm, PageHead, Skeleton } from "@/components/community/ui";
+import { Confirm, Skeleton } from "@/components/community/ui";
 import { inputClass, miniBtn, primaryBtn, secondaryBtn } from "@/components/form-styles";
+import { numberIn, whyNot } from "@/components/nav/saved-words";
+import { SavedEmpty } from "@/components/nav/SavedEmpty";
+import { UndoNote, type Undo } from "@/components/nav/UndoNote";
 import { inAlmanac } from "@/lib/almanac/href";
 import { openInCalculator } from "@/lib/calculator";
 import { dex, useDex, type DexEntry } from "./dex-store";
 import d from "./dex.module.css";
-import { ListSyncNote } from "@/components/ListSyncNote";
-import { dexSync } from "@/lib/account-lists/lists";
 
 /** Where a saved phrase lands: the phrase, and the cypher that brings it there. */
 type Hit = { phrase: string; cypher: string; colour: string };
 
 /**
- * Dex: your number book, the way a Pokédex is a book of creatures. You catch
- * a number and write what it means to you; the Dex fills in, from your saved
+ * The numbers you have caught, in My numbers (it was called the Dex, and the
+ * code still says so), the way a Pokédex is a book of creatures. You catch
+ * a number and write what it means to you; the book fills in, from your saved
  * history, every phrase that lands on it in the cyphers you have on. The
- * numbers your history lands on most that you have not caught yet wait at
- * the top. All of it is kept in this browser (dex-store.ts) and, for a
+ * numbers your history lands on most that you have not caught yet wait
+ * under them. All of it is kept in this browser (dex-store.ts) and, for a
  * member, in their account (src/lib/account-lists/): nobody else sees it.
+ * DexTabs draws the heading over it (with DexCount) and the copies to keep
+ * under it (DexBackup.tsx).
  */
-export function DexView({ bare }: { bare?: boolean } = {}) {
+export function DexView() {
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
     () => false,
   );
   if (!mounted) return <Skeleton rows={4} />;
-  return <Dex bare={bare} />;
+  return <Dex />;
 }
 
-/** How many numbers you have caught, for the Caught numbers heading (DexTabs); nothing until the browser's store is read. */
+/** How many numbers you have caught, for the Caught numbers heading (DexTabs); nothing until the browser's store is read, or with none. */
 export function DexCount() {
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -43,16 +48,28 @@ export function DexCount() {
     () => false,
   );
   const entries = useDex();
-  if (!mounted) return null;
-  return <>{entries.length} caught · only you see them</>;
+  if (!mounted || entries.length === 0) return null;
+  return <>{entries.length.toLocaleString("en-GB")} caught</>;
 }
 
 /** Each caught number's own light, from the house colours (no purple, orange or brown). */
 const LIGHTS = ["#a2ff57", "#3ae1da", "#ffd166", "#ff7ac6", "#c9d4dc", "#6fb7ff"];
 const lightOf = (n: number) => LIGHTS[n % LIGHTS.length];
 
-/** `bare`: under DexTabs, which draws the heading (with DexCount) and the backup line (DexBackup.tsx). */
-function Dex({ bare }: { bare?: boolean }) {
+/**
+ * What was pressed here often goes with what it did (a caught number leaves
+ * the rail, a page closes): the keyboard goes on from this, or it would start
+ * again at the top of the page. Never into the field on a touch screen, where
+ * that brings the keys up over it all.
+ */
+function goOn(to: HTMLElement | null | undefined) {
+  if (document.activeElement !== document.body) return;
+  if (to instanceof HTMLInputElement && window.matchMedia("(pointer: coarse)").matches) return;
+  to?.focus({ preventScroll: true });
+}
+const buttonsOf = (list: HTMLElement | null) => [...(list?.querySelectorAll("button") ?? [])];
+
+function Dex() {
   const entries = useDex();
   const { history: typedHistory } = useCalc();
   const saved = useSavedPhrases();
@@ -67,6 +84,10 @@ function Dex({ bare }: { bare?: boolean }) {
   const { cyphers, mode } = useEnabledCyphers();
   const [typed, setTyped] = useState("");
   const [open, setOpen] = useState<number | null>(null);
+  const [gone, setGone] = useState<Undo | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const covers = useRef<HTMLUListElement>(null);
+  const rail = useRef<HTMLUListElement>(null);
 
   // every value your saved history reaches, with the phrases that reach it
   const hits = useMemo(() => {
@@ -95,78 +116,104 @@ function Dex({ bare }: { bare?: boolean }) {
 
   // The box searches your numbers; a whole
   // number you have not caught yet can be caught from it too.
-  const n = Number(typed.trim());
-  const valid = /^\d{1,7}$/.test(typed.trim()) && n <= 9_999_999;
-  const canCatch = valid && !caught.has(n);
-  const catchIt = (x: number) => {
-    dex.add(x);
-    setOpen(x);
-    setTyped("");
+  const n = numberIn(typed);
+  const canCatch = n !== null && !caught.has(n);
+  const catchIt = (x: number, at?: number) => {
+    flushSync(() => {
+      dex.add(x);
+      setOpen(x);
+      setTyped("");
+    });
+    const left = at === undefined ? [] : buttonsOf(rail.current);
+    goOn(left[Math.min(at ?? 0, left.length - 1)] ?? field.current);
   };
 
   const q = typed.trim().toLowerCase();
   const shown = q ? entries.filter((e) => String(e.n).includes(q) || e.title.toLowerCase().includes(q) || e.notes.toLowerCase().includes(q)) : entries;
   const current = open !== null ? (entries.find((e) => e.n === open) ?? null) : null;
 
-  const download = () => {
-    const blob = new Blob([dex.exportJson()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "my-dex.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const close = (was: number) => {
+    const at = shown.findIndex((e) => e.n === was);
+    flushSync(() => setOpen(null));
+    goOn(buttonsOf(covers.current)[at] ?? field.current);
+  };
+  const letGo = (entry: DexEntry) => {
+    const at = shown.findIndex((e) => e.n === entry.n);
+    flushSync(() => dex.remove(entry.n));
+    const left = buttonsOf(covers.current);
+    goOn(left[Math.min(at, left.length - 1)] ?? field.current);
+    // with all that was written about it
+    const undo = () => {
+      flushSync(() => {
+        dex.replace([...dex.all().filter((e) => e.n !== entry.n), entry]);
+        setOpen(entry.n);
+      });
+      buttonsOf(covers.current)[at]?.focus({ preventScroll: true });
+    };
+    setGone({ id: Date.now(), text: `Let ${entry.n} go`, undo });
   };
 
-  return (
-    <div className="flex flex-col gap-5 max-w-[1100px]">
-      {bare ? null : (
-        <PageHead kicker="Your numbers" title="Dex">
-          <span className="text-tiny text-ink-3">
-            <b className="font-mono text-ink-1">{entries.length}</b> caught · only you can see your Index
-          </span>
-          <ListSyncNote sync={dexSync} thing="your caught numbers" className="text-tiny text-ink-4" />
-        </PageHead>
+  const none = entries.length === 0;
+  const why = whyNot(typed, none);
+  const box = (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (n === null) return;
+        if (caught.has(n)) setOpen(n);
+        else catchIt(n);
+      }}
+    >
+      <input
+        ref={field}
+        type={none ? "text" : "search"}
+        inputMode={none ? "numeric" : undefined}
+        value={typed}
+        onChange={(e) => setTyped(e.target.value.slice(0, 80))}
+        placeholder={none ? "A number" : "Search, or type a new number"}
+        aria-label={none ? "A number to catch" : "Search your numbers, or type a new number to catch it"}
+        className={`${inputClass.replace("w-full ", "")} flex-1 ${none ? "min-w-[8em] max-w-[11em]" : "min-w-[12em] max-w-[24em]"}`}
+      />
+      {(none || canCatch) && (
+        <button type="submit" className={primaryBtn} disabled={!canCatch}>
+          {none ? "Catch it" : `+ Catch ${n}`}
+        </button>
       )}
+      {why && (
+        // on a line of its own, and never what makes the form wider
+        <p role="status" className="m-0 w-0 min-w-full text-small text-ink-2">
+          {why}
+        </p>
+      )}
+    </form>
+  );
 
-      <form
-        className="flex flex-wrap items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (canCatch) catchIt(n);
-          else if (valid) setOpen(n);
-        }}
-      >
-        <input
-          type="search"
-          value={typed}
-          onChange={(e) => setTyped(e.target.value.slice(0, 80))}
-          placeholder="Search"
-          aria-label="Search your numbers, or type a new number to catch it"
-          className={`${inputClass.replace("w-full ", "")} flex-1 min-w-[12em] max-w-[24em]`}
-        />
-        {canCatch && (
-          <button type="submit" className={primaryBtn}>
-            + Catch {n}
-          </button>
-        )}
-      </form>
-      {q && !canCatch && shown.length === 0 && <p className="m-0 text-small text-ink-3">None of your numbers match that.</p>}
-
-
-      {entries.length === 0 ? (
-        <p className="m-0 text-small text-ink-3">Nothing caught yet. Type a number that keeps finding you in the box to catch it.</p>
+  return (
+    <div className="flex flex-col gap-5">
+      {none ? (
+        <SavedEmpty icon="dex" title="Catch your first number" action={box}>
+          Type one that keeps finding you: it gets a page of its own, for what it means to you and every phrase in your history that lands on it.
+        </SavedEmpty>
       ) : (
-        <div className={d.layout}>
-          <ul className={d.grid} aria-label="Your numbers">
-            {shown.map((e) => (
-              <li key={e.n}>
-                <DexCard entry={e} count={new Set((hits.get(e.n) ?? []).map((h) => h.phrase)).size} on={e.n === open} onOpen={() => setOpen(e.n === open ? null : e.n)} />
-              </li>
-            ))}
-          </ul>
-          {current && <DexPage entry={current} hits={hits.get(current.n) ?? []} onClose={() => setOpen(null)} />}
-        </div>
+        <>
+          {box}
+          {q && !canCatch && !why && shown.length === 0 && (
+            <p role="status" className="m-0 text-small text-ink-3">
+              None of your numbers match that.
+            </p>
+          )}
+          <div className={d.layout}>
+            <ul ref={covers} className={d.grid} aria-label="Your numbers">
+              {shown.map((e) => (
+                <li key={e.n}>
+                  <DexCard entry={e} count={new Set((hits.get(e.n) ?? []).map((h) => h.phrase)).size} on={e.n === open} onOpen={() => setOpen(e.n === open ? null : e.n)} />
+                </li>
+              ))}
+            </ul>
+            {current && <DexPage entry={current} hits={hits.get(current.n) ?? []} onClose={() => close(current.n)} onLetGo={() => letGo(current)} />}
+          </div>
+        </>
       )}
 
       {waiting.length > 0 && (
@@ -174,10 +221,10 @@ function Dex({ bare }: { bare?: boolean }) {
           <h3 id="dex-waiting" className="microcap m-0">
             Waiting in your history
           </h3>
-          <ul className={d.rail}>
-            {waiting.map(([v, list]) => (
+          <ul ref={rail} className={d.rail}>
+            {waiting.map(([v, list], i) => (
               <li key={v}>
-                <button type="button" onClick={() => catchIt(v)} title={`Catch ${v}: ${[...new Set(list.map((h) => h.phrase))].slice(0, 4).join(" · ")}`} aria-label={`Catch ${v}, ${new Set(list.map((h) => h.phrase)).size} phrases in your history`} className={`${d.lit} ${d.shine} ${d.seenTile}`}>
+                <button type="button" onClick={() => catchIt(v, i)} title={`Catch ${v}: ${[...new Set(list.map((h) => h.phrase))].slice(0, 4).join(" · ")}`} aria-label={`Catch ${v}, ${new Set(list.map((h) => h.phrase)).size} phrases in your history`} className={`${d.lit} ${d.shine} ${d.seenTile}`}>
                   <b>{v}</b>
                   <span>{new Set(list.map((h) => h.phrase)).size} phrases</span>
                   <span aria-hidden="true" className={d.plus}>
@@ -189,15 +236,7 @@ function Dex({ bare }: { bare?: boolean }) {
           </ul>
         </section>
       )}
-
-      {!bare && entries.length > 0 && (
-        <p className="m-0 flex flex-wrap items-center gap-3 text-tiny text-ink-3">
-          <button type="button" onClick={download} className={miniBtn}>
-            Download my caught numbers
-          </button>
-          A file of your own, to keep anywhere you like.
-        </p>
-      )}
+      {gone && <UndoNote note={gone} onClose={() => setGone(null)} />}
     </div>
   );
 }
@@ -215,18 +254,34 @@ function DexCard({ entry, count, on, onOpen }: { entry: DexEntry; count: number;
   );
 }
 
-function DexPage({ entry, hits, onClose }: { entry: DexEntry; hits: Hit[]; onClose: () => void }) {
+/** "Caught 25 Dec 2026"; only "Caught" for one kept without its day. */
+function caughtOn(added: string) {
+  const day = new Date(added);
+  return Number.isNaN(+day) ? "Caught" : `Caught ${day.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+}
+
+function DexPage({ entry, hits, onClose, onLetGo }: { entry: DexEntry; hits: Hit[]; onClose: () => void; onLetGo: () => void }) {
   const byPhrase = useMemo(() => {
     const m = new Map<string, Hit[]>();
     for (const h of hits) m.set(h.phrase, [...(m.get(h.phrase) ?? []), h]);
     return [...m.entries()];
   }, [hits]);
 
+  // on a phone the page opens under all the covers, out of sight: brought up when it is not. Once for each number:
+  // this runs again whenever My numbers is come back to, which starts at the top, with the tabs in sight
+  const page = useRef<HTMLElement>(null);
+  const broughtUp = useRef<number | null>(null);
+  useEffect(() => {
+    if (broughtUp.current === entry.n) return;
+    broughtUp.current = entry.n;
+    page.current?.scrollIntoView({ block: "nearest" });
+  }, [entry.n]);
+
   return (
-    <article className={d.page} aria-label={`Your page for ${entry.n}`}>
+    <article ref={page} className={d.page} aria-label={`Your page for ${entry.n}`}>
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="microcap m-0">Index · #{String(entry.n).padStart(3, "0")}</p>
+          <p className="microcap m-0">{caughtOn(entry.added)}</p>
           <p className={d.pageN}>{entry.n}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close this page" className={miniBtn}>
@@ -273,7 +328,7 @@ function DexPage({ entry, hits, onClose }: { entry: DexEntry; hits: Hit[]; onClo
           </Link>
         )}
         <span className="ml-auto">
-          <Confirm label="Let it go" confirm={`Remove ${entry.n}?`} danger onConfirm={() => dex.remove(entry.n)} />
+          <Confirm label="Let it go" confirm={`Remove ${entry.n}?`} danger onConfirm={onLetGo} />
         </span>
       </footer>
     </article>

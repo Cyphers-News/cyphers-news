@@ -2135,45 +2135,220 @@ button.tagChip:hover {
   color: #ffffff;
 }
 
-/* ---- the Saved tab's switch (legion/SavedList.tsx): Bookmarks | History | Published */
-.savedSwitch {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:10px;
+/* ---- Saved's lists of phrases (legion/SavedList.tsx). The box to publish stands over all three: the
+   recent phrases it offers are one row to slide, and left out over History, whose list starts with
+   the same ones and has "Use phrase" on each */
+.savedPublish [aria-label="Recent phrases"] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
-.savedSwitch button {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:9px;
-  min-height:50px;
-  border:1px solid #ffffff30;
-  border-radius:14px;
-  color:#eeeaf5;
-  font:600 15px var(--font-sans);
-  background:linear-gradient(#222327,#16161a);
-  cursor:pointer;
-  transition:color .15s,background .15s,border-color .15s;
+.savedPublish [aria-label="Recent phrases"] > * {
+  flex: none;
 }
-.savedSwitch button:hover {border-color:#ddd1ff80}
-.savedSwitch button[aria-pressed=true] {
-  background:#dac3ff;
-  border-color:#ecdfff;
-  color:#1c1328;
-  box-shadow:0 4px 22px -10px #c9a3ff70;
+.savedPublish[data-over="history"] [aria-label="Recent phrases"] {
+  display: none;
 }
-@media(max-width:540px) {
-  .savedSwitch {gap:5px}
-  .savedSwitch button {font-size:clamp(10px,3vw,13px);gap:4px;padding:0 2px;border-radius:11px;min-height:44px}
+/* the cypher's box as high as the phrase's beside it, and a button that falls under them as wide as the row */
+.savedPublish .publishFields > div > input {
+  height: 100%;
 }
-.savedCount {
-  font-family: var(--font-mono);
-  font-size: 0.8em;
-  opacity: 0.65;
+.savedPublish .publishFields > input {
+  flex-grow: 100;
 }
-@media (prefers-reduced-motion: reduce) {
-  .savedSwitch button {
-    transition: none;
+.savedPublish .publishFields > .publishGo {
+  flex: 1 1 auto;
+}
+/* a phone folds the box to its heading (SavedList.tsx, Phrases): open, it is taller than the screen's
+   upper half, and the list you came for would start under the edge. One panel, folded or open */
+.savedWrite {
+  display: none;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .savedWrite {
+    display: block;
+  }
+  .savedWrite button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 56px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: #eaffd7;
+    font: 400 25px/1 var(--font-display);
+    letter-spacing: 0.01em;
+    cursor: pointer;
+  }
+  .savedWrite button::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    margin: -5px 4px 0 0;
+    border: solid #c4ff9d;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    transition: transform 0.2s;
+  }
+  .savedPublish[data-open] .savedWrite button::after {
+    margin-top: 5px;
+    transform: rotate(225deg);
+  }
+  .log .savedPublish {
+    position: relative;
+    border-radius: 20px;
+    border: 1px solid #baff8059;
+    background: radial-gradient(ellipse at 0 0, #aaff641d, transparent 62%), linear-gradient(130deg, #141912fa, #0c100dfc);
+    box-shadow:
+      inset 0 1px #dcffbd21,
+      0 8px 34px -20px #a2ff5738;
+  }
+  .savedPublish:not([data-open]) > .savedForm {
+    display: none;
+  }
+  .log .savedPublish .publish {
+    padding: 0 16px 16px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .savedPublish .publishTitle {
+    display: none;
+  }
+  /* on the heading's line, clear of its arrow */
+  .savedPublish .rulesBtn {
+    position: absolute;
+    top: 8px;
+    right: 50px;
+    min-height: 40px;
+  }
+}
+/* on a phone the calculator's phrase does not fit beside the title: a box in line with the others, and
+   once it is in the field, its name over that */
+@media (max-width: 560px) {
+  .savedPublish .fromCalc {
+    flex: 1 1 100%;
+    justify-content: center;
+    height: 40px;
+    margin: 6px 0 0;
+    border-radius: 14px;
+  }
+  .savedPublish .draftSource {
+    flex-basis: 100%;
+    margin: 6px 0 0;
+  }
+}
+/* under it who sees the list and how it is kept, with what can be done to all of it beside that; on a
+   touch screen its rows' buttons are big enough to press */
+.savedAbout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.savedHint {
+  flex: 1 1 320px;
+  max-width: 76ch;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #c9d2cb;
+  text-wrap: pretty;
+}
+/* what a search has gone through, when there is more in the account than is here */
+.savedPart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.savedPart p {
+  margin: 0;
+  font-size: 14px;
+  color: #c9d2cb;
+}
+/* what did not go through, and the button beside it that tries again */
+.savedSorry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+/* the way back, in the pill that says what was taken out (nav/UndoNote.tsx) */
+.savedUndo {
+  flex: none;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #a2ff57;
+  color: #06120a;
+  font: 600 var(--text-small) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.savedUndo:hover {
+  background: #b4ff78;
+}
+/* (whoever it is from, however long the name) */
+.savedRows .sub > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* a tablet has the room to keep a row's buttons beside its phrase, and an emblem before them: under the
+   number it would make its row the taller one */
+@media (min-width: 640px) and (max-width: 911px) {
+  .savedRows .row {
+    grid-template-columns: 1.6em 46px minmax(0, 1fr) auto auto;
+  }
+  .savedRows .rowMarks {
+    grid-area: 1 / 4;
+  }
+  .savedRows .side {
+    grid-area: 1 / 5;
+    justify-content: flex-end;
+  }
+}
+/* what you published is the Log's own chart: here a number's way to the Index is as big as its tile */
+.savedOwn .tile a {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+@media (pointer: coarse) {
+  .savedPublish .rulesBtn,
+  .savedPublish [aria-label="Recent phrases"] button,
+  .savedPublish .tagSuggest,
+  .savedPublish .tagChip,
+  .savedAbout button,
+  .savedRows > button,
+  .savedSorry button,
+  .savedUndo,
+  .savedRows .side button,
+  .savedOwn .side > button,
+  .savedOwn .pill {
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    padding-inline: 14px;
+  }
+  /* the phrase opens in the calculator: a line of text looks right, but a finger needs the room over it too */
+  .savedRows .phrase,
+  .savedOwn .phrase {
+    position: relative;
+  }
+  .savedRows .phrase::after,
+  .savedOwn .phrase::after {
+    content: "";
+    position: absolute;
+    inset: -12px 0 -4px;
   }
 }
 
@@ -2331,5 +2506,3 @@ button.tagChip:hover {
  .publishFields > .publishGo{grid-column:1/-1;min-width:0;padding-inline:13px;white-space:normal}
  .publishFields > span[aria-label="Value"]{font-size:17px;padding:0}
 }
-.savedHint{display:grid;gap:3px;color:#d9dfe2;font-size:clamp(15px,1.1vw,17px);line-height:1.55;max-width:64ch;text-wrap:pretty}
-.meta .savedHint b{font-size:1.14em;color:#f8f8fc;font-weight:700}

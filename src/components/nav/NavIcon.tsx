@@ -1,4 +1,5 @@
 import type { IconName } from "@/lib/nav";
+import { BOOKMARK_PATH } from "../bookmark-path";
 
 /** The navigation's line drawings, one per door, drawn in currentColor on a 24 grid (the Spine board's set). */
 const PATHS: Record<IconName, string[]> = {
@@ -10,6 +11,11 @@ const PATHS: Record<IconName, string[]> = {
   dates: ["M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M4 10h16M9 3v4M15 3v4"],
   index: ["M4 4h6v16H4zM10 4h4v16h-4zM15 5l4 1-3 14-4-1z"],
   dex: ["M12 3l8 4v6c0 4-3.5 7-8 8-4.5-1-8-4-8-8V7z", "M9 12l2 2 4-4"],
+  // Saved: the bookmark on every Save button, and the one in the top bar
+  bookmark: [BOOKMARK_PATH],
+  // two of Saved's tabs (nav/saved-tabs.ts): a clock turned back, and a page sent up
+  history: ["M3.5 12a8.5 8.5 0 1 0 2.8-6.3L3.5 8", "M3.5 3.5V8H8", "M12 7.5V12l3.2 2"],
+  published: ["M12 15V4", "M7.5 8.5L12 4l4.5 4.5", "M4.5 14v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"],
   cryptogram: ["M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z", "M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8z", "M12 4v4M12 16v4M4 12h4M16 12h4"],
   encrypt: ["M4 20l4-1 11-11-3-3L5 16z", "M14 7l3 3"],
   live: ["M12 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z", "M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7", "M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"],

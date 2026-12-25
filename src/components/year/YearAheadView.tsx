@@ -7,31 +7,43 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { BirthCard } from "@/components/astro/BirthForm";
 import { birthComplete, useBirthOf, useHydrated, usePeople, type Birth } from "@/components/astro/birth-store";
 import { Skeleton } from "@/components/community/ui";
-import { kept, MAX_KEPT, useKept } from "@/components/dates/kept-store";
+import { isDateRow, kept, KEPT_FULL, MAX_KEPT, useKept } from "@/components/dates/kept-store";
 import { SyncLine } from "@/components/legacy/ui";
+import { useReducedMotion } from "@/components/legion/rail";
 import { ListSyncNote } from "@/components/ListSyncNote";
 import { ReportView } from "@/components/reports/ReportView";
 import { useSession } from "@/components/session-store";
 import type { Chart } from "@/lib/astro/chart";
+import { GOLD } from "@/lib/astro/colours";
 import { chartFor } from "@/lib/astro/from-birth";
 import { datesSync } from "@/lib/account-lists/lists";
+import { useListSync } from "@/lib/account-lists/sync";
 import { useBirthSync } from "@/lib/legacy/birth-sync";
 import { MEANING } from "@/lib/numerology/core";
 import { MAX_GOALS, MAX_TITLE, planner, usePlanner } from "@/lib/planner/store";
 import { usePlannerSync, type PlannerSyncState } from "@/lib/planner/sync";
 import { yearAhead } from "@/lib/reports/builders";
 import { ordinal } from "@/lib/reports/common";
-import { byDay, daysFrom, FILL_COLOUR, FILLS, isSpan, MAX_SPAN_DAYS, mineItems, readLabel, shows, spanEnd, spanWords, textRoom, writeLabel, type Fill } from "@/lib/year/items";
+import { byDay, daysFrom, inMonth, isSpan, MAX_SPAN_DAYS, mineItems, readLabel, shows, spanEnd, spanWords, textRoom, writeLabel, type MonthKey } from "@/lib/year/items";
 import { HOLIDAY_COLOUR, holidayItems } from "@/lib/year/holidays";
+import type { Mark } from "@/lib/year/label";
+import { baseOf, brandNamed, colourFor, inkOn, kitOf, litOf, suggestBrands, type Mode, type Paint } from "@/lib/year/look";
 import { NUMBER_COLOUR, numbersOn, yearTurns } from "@/lib/year/numbers";
-import { addDays, addMonths, dateOf, dayOf, daysInMonth, isPlainDay, longDay, monthKey, monthTitle, sameDayIn, shortDay, type Layer } from "@/lib/year/types";
+import { ICE } from "@/lib/year/sky";
+import { addDays, addMonths, dateOf, dayOf, daysInMonth, isPlainDay, longDay, monthKey, monthTitle, sameDayIn, shortDay, type CalItem, type Layer } from "@/lib/year/types";
 import { AgendaList } from "./AgendaList";
+import { ColourInvite, ColourPanel, showColours, type Worn } from "./ColourPanel";
 import { DayPanel, PlanTray } from "./DayPanel";
+import { draftsFrom, isKept, readTicked, readyDrafts, withDrafts, writeTicked, type BrandDraft } from "./drafts";
+import { EntryMark } from "./EntryMark";
 import { HolidayRow } from "./HolidayRow";
+import { calendarLook, useLook, type CalendarLook } from "./look-store";
 import { carryOf, MonthGrid } from "./MonthGrid";
 import type { Draft } from "./NoteEditor";
+import { paintVars } from "./paint";
 import { SkyLanes } from "./SkyLanes";
 import { UndoToast, type Toast } from "./UndoToast";
+import { createUnsaved, type UnsavedDays } from "./unsaved";
 import { useDragMove, type Carry } from "./useDragMove";
 import { useYearData } from "./useYearData";
 import { LAYERS, setYearView, useYearView, type YearTab, type YearView } from "./view-store";
@@ -87,7 +99,8 @@ const TABS: { id: YearTab; label: string }[] = [
   { id: "text", label: "Report" },
 ];
 
-const LAYER_LOOK: Record<Layer, { label: string; colour: string }> = {
+/** The layers by name, each with its colour (your own things have the mode's: layerColour). */
+const LAYER_LOOK: Record<Layer, { label: string; colour?: string }> = {
   // "personal" said plainly: these are the member's own day, month and year numbers
   numbers: { label: "Personal numbers", colour: "#a2ff57" },
   moon: { label: "Moon", colour: "#9cc8ff" },
@@ -95,34 +108,65 @@ const LAYER_LOOK: Record<Layer, { label: string; colour: string }> = {
   eclipses: { label: "Eclipses & seasons", colour: "#6dffb8" },
   holidays: { label: "Holidays", colour: HOLIDAY_COLOUR },
   // "My Schedule": your own notes and plans
-  mine: { label: "My Schedule", colour: "#ff8fc8" },
+  mine: { label: "My Schedule" },
 };
+const layerColour = (l: Layer, mode: Mode) => LAYER_LOOK[l].colour ?? litOf(baseOf(mode));
 
-/** A legend swatch for each kind of key day, the bar of a note over several days, and the personal day number in the corner. */
-function FillKey({ personal }: { personal: boolean }) {
+/** What the colours of this month say (a brand each): only what is in it, so nothing is explained that isn't there. */
+function FillKey({ has, mode, personal }: { has: MonthKey; mode: Mode; personal: boolean }) {
+  const colours = [
+    ...has.brands,
+    ...(has.own ? [{ name: has.brands.length ? "Your other notes" : "Your notes and plans", colour: baseOf(mode) }] : []),
+    ...(has.birthday ? [{ name: "Birthday", colour: GOLD }] : []),
+    ...(has.sky ? [{ name: "Sky date", colour: ICE }] : []),
+  ];
+  if (!colours.length && !has.bars && !personal) return null;
   return (
     <p className={`m-0 ${styles.fillKey} print:hidden`}>
-      {FILLS.map((f) => (
-        <span key={f} className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className={styles.fillSwatch} style={{ "--c": FILL_COLOUR[f] } as CSSProperties} />
-          {FILL_LABEL[f]}
+      {/* by their place: a brand can be called Birthday too */}
+      {colours.map((c, i) => (
+        <span key={i} className="inline-flex items-center gap-1.5 max-w-full">
+          <span aria-hidden="true" className={styles.fillSwatch} style={paintVars(c.colour)} />
+          <span className={styles.keyName}>{c.name}</span>
         </span>
       ))}
-      <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className={styles.barSwatch} />A note over several days
-      </span>
+      {has.bars && (
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className={styles.barSwatch} />A note over several days
+        </span>
+      )}
       {personal && (
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className={styles.pdayKey}>
             5
           </span>
-          Bottom corner: your personal day number
+          {/* not "corner": on a phone it stands in the middle (found 25 Dec) */}
+          At the bottom: your personal day number
         </span>
       )}
     </p>
   );
 }
-const FILL_LABEL: Record<Fill, string> = { birthday: "Birthdays", note: "Your notes and plans", sky: "Sky dates" };
+
+/** The words of everything the member has put on the calendar themselves, and the look each was given by hand. */
+function ownEntries(rows: { id: string; label: string }[], goals: { id: string; title: string }[], plans: Paint["plans"]): { text: string; mark?: Mark }[] {
+  return [...rows.filter((k) => isDateRow(k.id)).map((k) => readLabel(k.label)), ...goals.map((g) => ({ text: g.title, mark: plans.get(g.id) }))];
+}
+
+/** "Colours", with three dots of the ones in use. `busy`: pressed, and waiting for the account to say which are theirs already. */
+function ColoursButton({ look, open, busy, onPress }: { look: CalendarLook; open: boolean; busy: boolean; onPress: () => void }) {
+  const dots = [...new Set([baseOf(look.mode), ...look.brands.map((b) => b.colour), ...kitOf(look).colours.map((c) => c.hex)])].slice(0, 3);
+  return (
+    <button id="year-colours-open" type="button" className={styles.coloursBtn} aria-expanded={open} aria-busy={busy || undefined} aria-controls={open ? "year-colours" : undefined} onClick={onPress}>
+      Colours
+      <span aria-hidden="true" className={styles.coloursDots}>
+        {dots.map((c) => (
+          <i key={c} style={paintVars(c)} />
+        ))}
+      </span>
+    </button>
+  );
+}
 
 /**
  * Birth details first: the calendar's numbers, birthday and solar return
@@ -162,6 +206,43 @@ export function YearAheadView() {
   const desktop = useIsDesk();
   const [expanded,setExpanded]=useState(true);
   const view = useYearView();
+  const look = useLook();
+  // Colours is open while there are drafts (none is a list of its own): the brands found in their notes and the ones being added
+  const [drafts, setDrafts] = useState<BrandDraft[] | null>(null);
+  const [wanted, setWanted] = useState(false);
+  /** Colours' drafts change, or it closes (null). */
+  const changeDrafts = useCallback((next: BrandDraft[] | null) => {
+    setWanted(false);
+    setDrafts(next);
+    if (next) return;
+    writeTicked([]);
+    setYearView({ setup: false });
+  }, []);
+  // left with ticked ones it opens again after a reload, the same ones ticked, or the calendar would lose the colours it was wearing
+  useEffect(() => {
+    if (!drafts) return;
+    const ready = readyDrafts(look, drafts);
+    writeTicked(ready);
+    setYearView({ setup: ready.length > 0 });
+  }, [drafts, look]);
+  // a signed-in member's colours may still be on their way from the account: until they are here there is no telling which brands are theirs already
+  // (Colours pressed before then offered them again, and saved its own colours over theirs)
+  const listState = useListSync(datesSync);
+  const known = session.status === "out" || (session.status === "in" && listState.status !== "off" && listState.status !== "loading");
+  const opening = !drafts && (wanted || view.setup);
+  useEffect(() => {
+    if (!opening || !known) return;
+    const r = requestAnimationFrame(() => {
+      const now = calendarLook.now();
+      const next = draftsFrom(now, ownEntries(kept.all(), planner.load().goals, now.plans).map((e) => e.text), view.setup ? readTicked() : null);
+      // opening by itself with nothing left to keep (kept meanwhile on another device, or ticked by someone else who used this browser): it stays closed
+      changeDrafts(wanted || readyDrafts(now, next).length > 0 ? next : null);
+    });
+    return () => cancelAnimationFrame(r);
+  }, [opening, known, wanted, view.setup, changeDrafts]);
+  // words typed on a day and not added yet
+  const [unsaved] = useState(createUnsaved);
+  const base = baseOf(look.mode);
   const plannerState = usePlannerSync();
   const tab: YearTab = view.tab ?? "calendar";
   const desk=desktop && !(expanded && tab==="calendar");
@@ -201,9 +282,10 @@ export function YearAheadView() {
   };
 
   return (
-    <div className={`flex flex-col gap-4 ${styles.page}`}>
-      <MemberHead page="calendar">
-        {desktop && tab==="calendar" && !waiting && !first && <button type="button" className={design.jump+" print:hidden"} aria-label={expanded?"Show day panel":"Expand month"} onClick={()=>setExpanded(!expanded)}>{expanded?"Show day panel ◫":"Expand month ⤢"}</button>}
+    <div className={`flex flex-col gap-4 ${styles.page}`} style={{ "--tone": base, "--tone-ink": inkOn(base), "--tone-lit": litOf(base) } as CSSProperties}>
+      <MemberHead page="calendar" tone={litOf(base)}>
+        {!waiting && !first && tab !== "text" && <ColoursButton look={look} open={drafts !== null} busy={wanted && !known} onPress={() => (drafts ? document.getElementById("year-colours-close")?.click() : setWanted(true))} />}
+        {desktop && tab==="calendar" && !waiting && !first && <button type="button" className={`${design.jump} ${styles.expand}`} aria-label={expanded?"Show day panel":"Expand month"} onClick={()=>setExpanded(!expanded)}>{expanded?"Show day panel ◫":"Expand month ⤢"}</button>}
         {!waiting && !first && (
           <div role="tablist" aria-label="How to show the year" className={`${styles.tabs} print:hidden`} onKeyDown={onTabKey}>
             {TABS.map((t) => (
@@ -247,7 +329,25 @@ export function YearAheadView() {
             ) : tab === "text" ? (
               report ? <ReportView report={report} /> : <p className="m-0 text-small text-ink-3">Enter a date of birth to write the report.</p>
             ) : (
-              <Board today={today} tab={tab} birth={birth} natal={natal} ready={ready} desk={desk} view={view} plannerState={plannerState} editing={editing} onEditBirth={editing ? closeEdit : openEdit} />
+              <Board
+                today={today}
+                tab={tab}
+                birth={birth}
+                natal={natal}
+                ready={ready}
+                desk={desk}
+                roomy={desktop}
+                view={view}
+                look={look}
+                drafts={drafts}
+                asking={known && !opening}
+                onDrafts={changeDrafts}
+                onColours={() => setWanted(true)}
+                unsaved={unsaved}
+                plannerState={plannerState}
+                editing={editing}
+                onEditBirth={editing ? closeEdit : openEdit}
+              />
             )}
           </div>
           <p className="m-0 text-micro text-ink-4 print:hidden">Sky dates are computed. Readings are interpretation, not prediction: what you do with them is yours.</p>
@@ -259,9 +359,31 @@ export function YearAheadView() {
 
 // ---- the calendar and the agenda, with the day panel ----------------------
 
-type BoardProps = { today: string; tab: YearTab; birth: Birth; natal: Chart | null; ready: boolean; desk: boolean; view: YearView; plannerState: PlannerSyncState; editing: boolean; onEditBirth: () => void };
+type BoardProps = {
+  today: string;
+  tab: YearTab;
+  birth: Birth;
+  natal: Chart | null;
+  ready: boolean;
+  /** The day panel stands beside the month. */
+  desk: boolean;
+  /** A computer's width, whether the panel stands beside the month or not. */
+  roomy: boolean;
+  view: YearView;
+  look: CalendarLook;
+  /** The brands on their way in while Colours is open; null when it is closed. */
+  drafts: BrandDraft[] | null;
+  /** The account's colours are here, so the calendar may ask about them. */
+  asking: boolean;
+  onDrafts: (next: BrandDraft[] | null) => void;
+  onColours: () => void;
+  unsaved: UnsavedDays;
+  plannerState: PlannerSyncState;
+  editing: boolean;
+  onEditBirth: () => void;
+};
 
-function Board({ today, tab, birth, natal, ready, desk, view, plannerState, editing, onEditBirth }: BoardProps) {
+function Board({ today, tab, birth, natal, ready, desk, roomy, view, look, drafts, asking, onDrafts, onColours, unsaved, plannerState, editing, onEditBirth }: BoardProps) {
   const keptList = useKept();
   const plan = usePlanner();
   const people = usePeople();
@@ -287,8 +409,15 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
   const [carry, setCarry] = useState<{ item: Carry; day: string } | null>(null);
   // the last day of the note being written over several days (picked by dragging across the days, Shift+click, or the panel's Until)
   const [until, setUntil] = useState<string | null>(null);
+  /** The last day of the note being written on `day`, or none: it is put by with that day's words, so the day gives back both. */
+  const untilOn = (day: string, last: string | null) => {
+    setUntil(last);
+    unsaved.keep(day, { until: last });
+  };
   // two clicks on the month pick the first and last day of one note: null when not picking, first null until the first click
   const [picking, setPicking] = useState<{ first: string | null } | null>(null);
+  // the day whose note asked for Colours: it opens again when they close
+  const [backTo, setBackTo] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   // the live region: each message is a new child, so the same words said twice are read twice
   const [say, setSayState] = useState({ text: "", n: 0 });
@@ -337,7 +466,9 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
   const data = useYearData(natal, birth, years);
   const from = `${Math.min(...years)}-01-01`;
   const to = `${Math.max(...years)}-12-31`;
-  const mine = useMemo(() => mineItems(keptList, plan.goals, people, from, to), [keptList, plan.goals, people, from, to]);
+  // while Colours is open the calendar wears the ticked brands already: it is the preview
+  const paint = useMemo(() => (drafts ? { ...look, brands: withDrafts(look, readyDrafts(look, drafts)) } : look), [look, drafts]);
+  const mine = useMemo(() => mineItems(keptList, plan.goals, people, from, to, paint), [keptList, plan.goals, people, from, to, paint]);
   const holidays = useMemo(() => holidayItems(from, to), [from, to]);
   const all = useMemo(() => [...mine, ...holidays, ...data.items], [mine, holidays, data.items]);
   const shown = useMemo(() => all.filter((i) => shows(i, view.density, view.layers)), [all, view.density, view.layers]);
@@ -357,19 +488,37 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
     [all, today, view.layers],
   );
   const undated = plan.goals.filter((g) => !g.targetDate && g.doneAt === null);
+  const monthHas = useMemo(() => inMonth(visible, month, baseOf(look.mode)), [visible, month, look.mode]);
+  // how many of their entries each brand is on, for its row in Colours (the unticked ones too: that is what a tick would paint)
+  const worn = useMemo(() => {
+    const count = new Map<string, Worn>();
+    if (!drafts) return count;
+    const brands = withDrafts(look, drafts);
+    for (const { text, mark } of ownEntries(keptList, plan.goals, look.plans)) {
+      const { brand, byHand } = colourFor(text, mark, { mode: look.mode, brands });
+      const named = brand ?? (byHand ? brandNamed(text, brands) : null);
+      if (!named) continue;
+      const had = count.get(named.key) ?? { on: 0, own: 0 };
+      count.set(named.key, brand ? { ...had, on: had.on + 1 } : { ...had, own: had.own + 1 });
+    }
+    return count;
+  }, [drafts, look, keptList, plan.goals]);
+  const reduced = useReducedMotion();
+  const still = !look.fx || reduced;
 
   // ---- telling ----
+  /** `stay`: its undo leaves the focus where it is (Colours, a card's Style), `run` names what a run of presses is changing, and `button` is for a way back that isn't an Undo. */
   const notify = useCallback(
-    (text: string, undo?: () => void) => {
+    (text: string, undo?: () => void, { stay = false, run, button }: { stay?: boolean; run?: Toast["run"]; button?: string } = {}) => {
       const back = undo
         ? () => {
+            setSay(button ? "Kept." : "Undone.");
             undo();
-            setSay("Undone.");
-            setRefocus((x) => x + 1);
+            if (!stay) setRefocus((x) => x + 1);
           }
         : undefined;
-      setToast({ id: Date.now(), text, undo: back });
-      setSay(undo ? `${text}. Undo available: Ctrl or Cmd+Z.` : text);
+      setToast({ id: Date.now(), text, undo: back, run, button });
+      setSay(undo ? `${text}. ${button ? `${button}:` : "Undo available:"} Ctrl or Cmd+Z.` : text);
     },
     [setSay],
   );
@@ -394,14 +543,17 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
       const emptyQuick = t instanceof HTMLInputElement && t.dataset.quick === "fresh" && t.value === "";
       if (!emptyQuick && t?.closest("input, textarea, [contenteditable='true']")) return;
       e.preventDefault();
-      toast.undo?.();
+      // first, so what the way back has to say isn't cleared with it
       setToast(null);
+      toast.undo?.();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [toast]);
 
   // ---- moving between months and days ----
+  /** The day the panel shows. */
+  const panelDay = selected ?? today;
   /** Shows another month and leaves the focused day alone (the caller has set it). */
   const turnTo = (m: string) => {
     if (m === month) return;
@@ -417,7 +569,8 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
   };
   const focusCell = (day: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[role="gridcell"][data-day="${day}"]`)?.focus());
   const select = (day: string) => {
-    setUntil(null);
+    setUntil(unsaved.of(day).until);
+    setBackTo(null);
     setSelected(day);
     setFocusDay(day);
     turnTo(monthKey(day));
@@ -446,10 +599,10 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
       const prev = k.iso;
       const was = k.label;
       // a note over several days moves whole: its last day by as many days as its first
-      const { end, time, text } = readLabel(k.label);
+      const { end, time, text, mark } = readLabel(k.label);
       const last = spanEnd(k.iso, end);
       kept.redate(k.id, day);
-      if (last) kept.relabel(k.id, writeLabel(text, time, addDays(last, daysFrom(prev, day))));
+      if (last) kept.relabel(k.id, writeLabel(text, time, addDays(last, daysFrom(prev, day)), mark));
       notify(`Moved to ${shortDay(day)}`, () => {
         kept.redate(k.id, prev);
         if (last) kept.relabel(k.id, was);
@@ -489,33 +642,139 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
     if (d.kind === "plan") {
       if (d.text.trim().length > MAX_TITLE) return `That's ${d.text.trim().length - MAX_TITLE} too long: a plan's title holds ${MAX_TITLE} characters.`;
       if (planner.load().goals.length >= MAX_GOALS) return `${MAX_GOALS} plans is the most. Finish or remove one on the Planner.`;
+      const wrong = keepPicked(d.mark);
+      if (wrong) return wrong;
       const g = planner.addGoal(d.text, day, d.detail);
       if (!g) return "That plan could not be added.";
-      notify("Plan added", () => planner.removeGoal(g.id));
+      // a colour or an animation picked for it is kept beside it (a plan's own row has no place for one), if the list has room
+      const plain = d.mark && calendarLook.setPlan(g.id, d.mark).error !== undefined;
+      notify(plain ? "Plan added, but its colour could not be kept: your list is full" : "Plan added", () => {
+        planner.removeGoal(g.id);
+        calendarLook.dropPlan(g.id);
+      });
       return null;
     }
     // a note over several days: how many days after its first it runs (its first as shown: a yearly note's day this year)
     const len = d.end ? daysFrom(d.from ?? day, d.end) : 0;
     if (d.end && (!isPlainDay(d.end) || len < 1)) return "The last day has to come after the first.";
     if (len > MAX_SPAN_DAYS) return `A note can cover a year at most (${MAX_SPAN_DAYS} days).`;
-    const room = textRoom(d.time || undefined, len ? d.end : undefined);
+    const room = textRoom(d.time || undefined, len ? d.end : undefined, d.mark);
     if (d.text.trim().length > room) return `That's ${d.text.trim().length - room} too long: a note holds ${room} characters. Make it a plan for more room.`;
+    const wrong = keepPicked(d.mark);
+    if (wrong) return wrong;
     if (d.editing) {
       // an edit keeps the note's id and kind (a new id would leave the old one on the account's other devices)
       const k = kept.all().find((x) => x.id === d.editing!.id);
       if (!k) return "That note has gone.";
       const was = k.label;
-      kept.relabel(k.id, writeLabel(d.text, d.time || undefined, len ? addDays(k.iso, len) : undefined));
+      kept.relabel(k.id, writeLabel(d.text, d.time || undefined, len ? addDays(k.iso, len) : undefined, d.mark));
       notify("Note saved", () => kept.relabel(k.id, was));
       return null;
     }
-    if (kept.all().length >= MAX_KEPT) return `${MAX_KEPT} kept dates is the most. Remove some on the Dates page.`;
-    const id = kept.add(day, writeLabel(d.text, d.time || undefined, len ? addDays(day, len) : undefined), d.kind === "yearly" ? "y" : "n");
+    if (kept.all().length >= MAX_KEPT) return KEPT_FULL;
+    const id = kept.add(day, writeLabel(d.text, d.time || undefined, len ? addDays(day, len) : undefined, d.mark), d.kind === "yearly" ? "y" : "n");
     if (!id) return "That note could not be added.";
     setUntil(null);
     notify(len ? `Added across ${len + 1} days${d.kind === "yearly" ? ", every year" : ""}` : d.kind === "yearly" ? "Added for every year" : "Note added", () => kept.remove(id));
     return null;
   };
+
+  // ---- its colours ----
+  /** A brand Colours only offers so far, picked for a note: picking it is keeping it. Hands back what is wrong when it can't be. */
+  const keepPicked = (mark: Mark | undefined): string | null => {
+    const draft = mark?.brand ? drafts?.find((d) => d.key === mark.brand && !isKept(look, d)) : undefined;
+    return draft ? (calendarLook.addBrands([draft]).error ?? null) : null;
+  };
+  /** A colour or an animation picked for something already there: kept at once. A run of presses on one entry has one Undo, back to before the first. */
+  const dress = (i: CalItem, mark: Mark | undefined) => {
+    if (!i.source) return;
+    const wrong = keepPicked(mark);
+    if (wrong) return notify(wrong);
+    const { type, id } = i.source;
+    let undo: () => void;
+    let was: Mark | undefined;
+    if (type === "goal") {
+      was = look.plans.get(id);
+      const change = calendarLook.setPlan(id, mark);
+      if (change.error !== undefined) return notify(change.error);
+      undo = change.undo;
+    } else {
+      const k = kept.all().find((x) => x.id === id);
+      if (!k) return;
+      const { text, time, end, mark: before } = readLabel(k.label);
+      const over = text.length - textRoom(time, end, mark);
+      if (over > 0) return notify(`That note is full. Make it ${over} character${over === 1 ? "" : "s"} shorter to give it a look of its own.`);
+      was = before;
+      const label = k.label;
+      kept.relabel(id, writeLabel(text, time, end, mark));
+      undo = () => kept.relabel(id, label);
+    }
+    if (toast?.run?.key === i.key) undo = toast.run.undo;
+    notify(was?.fx !== mark?.fx ? "Animation changed" : "Colour changed", undo, { stay: true, run: { key: i.key, undo } });
+  };
+  /** One press on the invitation: the calendar takes the mode's colours, and Colours opens for the rest. */
+  const pickMode = (mode: Mode) => {
+    const change = calendarLook.set({ mode });
+    if (change.error !== undefined) return notify(change.error);
+    onColours();
+  };
+  const toColoursButton = () => requestAnimationFrame(() => document.getElementById("year-colours-open")?.focus({ preventScroll: true }));
+  /**
+   * Colours closes. `keep`, the bright button: the ticked guesses become
+   * brands. Closed any other way none does, and changing their mind is one
+   * press. Hands back what is wrong when they can't be kept, and stays open.
+   */
+  const closeColours = (keep: boolean): string | null => {
+    // one typed by hand was kept as it was typed; if it is still here it was refused, and they have been told why
+    const ready = readyDrafts(look, drafts ?? []).filter((d) => keep || d.found);
+    const keepThem = (): string | null => {
+      const change = calendarLook.addBrands(ready);
+      if (change.error !== undefined) return change.error;
+      notify("Your colours are on", change.undo, { stay: true });
+      return null;
+    };
+    if (ready.length && keep) {
+      const wrong = keepThem();
+      if (wrong) return wrong;
+    } else if (ready.length) {
+      const one = ready.length === 1;
+      notify(
+        `${one ? "1 brand colour" : `${ready.length} brand colours`} not kept`,
+        () => {
+          const wrong = keepThem();
+          if (wrong) notify(wrong);
+        },
+        { stay: true, button: one ? "Keep it" : "Keep them" },
+      );
+    }
+    // the bright button is their answer, whatever was ticked; closed another way with a mode picked, they have seen what was offered: either way it isn't offered again over the month
+    if (keep || (ready.length && look.chosen)) setYearView({ notNow: true });
+    onDrafts(null);
+    if (!backTo) toColoursButton();
+    else {
+      // back to the note it was opened from, its words still there
+      select(backTo);
+      opener.current = null;
+      if (desk) setTypeNow((x) => x + 1);
+    }
+    return null;
+  };
+  /** From a note's "give a whole brand its colour": the day steps aside for the panel. */
+  const openColours = () => {
+    setBackTo(panelDay);
+    setSheet(false);
+    opener.current = null;
+    // open already, maybe far above: it comes into sight as when it opens
+    if (drafts) requestAnimationFrame(showColours);
+    else onColours();
+  };
+  // a mode picked, and not one brand yet: the ones in their notes are still waiting for their colours
+  const waitingBrands = useMemo(
+    () => (asking && look.chosen && look.firstBrands && !view.notNow ? suggestBrands(ownEntries(keptList, plan.goals, look.plans).map((e) => e.text)).flatMap((g) => (g.sure ? [g.name] : [])) : []),
+    [asking, look, view.notNow, keptList, plan.goals],
+  );
+  // no mode picked, but brands kept: they have been to Colours and left it as it was
+  const inviting = asking && !drafts && !view.notNow && (look.chosen ? waitingBrands.length > 0 : look.firstBrands);
 
   // ---- dragging, and carrying with the keyboard ----
   const { drag, holding, ghostRef, onPointerDown } = useDragMove({
@@ -574,7 +833,7 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
     const last = daysFrom(first, last0) > MAX_SPAN_DAYS ? addDays(first, MAX_SPAN_DAYS) : last0;
     setPicking(null);
     select(first);
-    setUntil(last);
+    untilOn(first, last);
     if (desk) setTypeNow((x) => x + 1);
     setSay(`${spanWords(first, last)} picked. Name them and press Enter to add a note across them.`);
   };
@@ -585,7 +844,7 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
     if (!first) setUntil(null);
     // on a phone the day sheet covers the month: it steps aside for the clicks
     setSheet(false);
-    setSay(first ? `Now click the last day for the note from ${longDay(first)}. Escape stops.` : "Click the first day, then the last. Escape stops.");
+    setSay(first ? `Now press the last day for the note from ${longDay(first)}. Escape stops.` : "Press the first day, then the last. Escape stops.");
   };
   const stopPicking = () => {
     setPicking(null);
@@ -601,7 +860,7 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
       setSelected(day);
       setFocusDay(day);
       turnTo(monthKey(day));
-      setSay(`${longDay(day)} is the first day. Now click the last.`);
+      setSay(`${longDay(day)} is the first day. Now press the last.`);
       return;
     }
     const first = picking.first;
@@ -617,7 +876,14 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
     const b = daysFrom(a, b0) > MAX_SPAN_DAYS ? addDays(a, MAX_SPAN_DAYS) : b0;
     setPicking(null);
     setSelected(a);
-    setUntil(b);
+    // the second day pressed is the earlier one: the words typed for it come along, unless that day has words of its own
+    const words = unsaved.of(first);
+    const there = unsaved.of(a);
+    if (a !== first && words.text && !words.editor && !there.text && !there.editor) {
+      unsaved.keep(a, words);
+      unsaved.keep(first, { text: "" });
+    }
+    untilOn(a, b);
     setFocusDay(day);
     if (desk) setTypeNow((x) => x + 1);
     else {
@@ -649,7 +915,6 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
   const nStart = ready ? numbersOn(birth.date, `${month}-01`) : null;
   const nEnd = ready ? numbersOn(birth.date, last) : null;
   const turn = ready && nStart && nEnd && nStart.month !== nEnd.month ? yearTurns(birth.date, `${month}-01`, last)[0] : null;
-  const panelDay = selected ?? today;
   // the agenda runs to the last day of the twelfth month
   const agendaEnd = `${ahead[11]}-${String(daysInMonth(ahead[11])).padStart(2, "0")}`;
   const panelLanes = lanes.filter((l) => l.start <= panelDay && l.end >= panelDay);
@@ -680,24 +945,29 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
       onDone={done}
       onSave={save}
       until={until}
+      unsaved={unsaved}
       onUntil={(d) => {
-        setUntil(d);
+        untilOn(panelDay, d);
         if (d === null) setPicking(null);
       }}
       onSeveral={(on) => {
         if (on) {
-          setUntil(addDays(panelDay, 1));
+          untilOn(panelDay, addDays(panelDay, 1));
           startPicking(panelDay);
         } else {
-          setUntil(null);
+          untilOn(panelDay, null);
           setPicking(null);
         }
       }}
       onPointerDown={onPointerDown}
       onClose={desk ? undefined : closeSheet}
+      look={paint}
+      still={still}
+      onLook={dress}
+      onBrands={openColours}
     />
   );
-  const tray = <PlanTray goals={undated} holding={holding} carriedKey={carriedKey} onPointerDown={onPointerDown} onMove={move} onPickUp={pickUp} />;
+  const tray = <PlanTray goals={undated} look={paint} holding={holding} carriedKey={carriedKey} onPointerDown={onPointerDown} onMove={move} onPickUp={pickUp} />;
 
   const onSheetKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Escape") {
@@ -734,7 +1004,7 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
       <details className={styles.layers+" print:hidden"}>
         <summary>
           <span>Calendar layers</span>
-          <span className={styles.dots}>{LAYERS.filter(l=>view.layers[l]).map(l=><i key={l} title={LAYER_LOOK[l].label} style={{background:LAYER_LOOK[l].colour}}/>)}</span>
+          <span className={styles.layerDots}>{LAYERS.filter(l=>view.layers[l]).map(l=><i key={l} title={LAYER_LOOK[l].label} style={{background:layerColour(l,look.mode)}}/>)}</span>
           <span>{view.density==="key"?"Key dates":"Everything"} · {view.layers.holidays?"Holidays on":"Holidays off"}</span>
         </summary>
       {view.layers.holidays && <HolidayRow today={today} onPick={select} />}
@@ -750,7 +1020,7 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
           |
         </span>
         {LAYERS.map((l) => (
-          <button key={l} type="button" className={styles.chip} aria-pressed={view.layers[l]} style={{ "--c": LAYER_LOOK[l].colour } as CSSProperties} onClick={() => setYearView({ layers: { ...view.layers, [l]: !view.layers[l] } })}>
+          <button key={l} type="button" className={styles.chip} aria-pressed={view.layers[l]} style={{ "--c": layerColour(l, look.mode) } as CSSProperties} onClick={() => setYearView({ layers: { ...view.layers, [l]: !view.layers[l] } })}>
             {LAYER_LOOK[l].label}
           </button>
         ))}
@@ -771,6 +1041,22 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
       </div>
 
       </details>
+      {inviting && (
+        <ColourInvite
+          brands={look.chosen ? waitingBrands : null}
+          onPick={pickMode}
+          onBrands={onColours}
+          onSkip={() => {
+            setYearView({ notNow: true });
+            toColoursButton();
+          }}
+        />
+      )}
+      {drafts && (
+        <ColourPanel look={look} drafts={drafts} worn={worn} onDrafts={onDrafts} onTell={(text, undo) => notify(text, undo, { stay: true })} onClose={closeColours}>
+          {!roomy && !sheet && <UndoToast inline toast={toast} onClose={closeToast} />}
+        </ColourPanel>
+      )}
       <div className={styles.layout} data-wide={!desk||undefined}>
         <div className="flex flex-col gap-4 min-w-0">
           {tab === "calendar" ? (
@@ -810,7 +1096,7 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
                   </button>
                   <button
                     type="button"
-                    className="rounded-full border border-line-ctrl bg-raised text-ink-2 text-tiny px-[1em] py-[0.55em] cursor-pointer hover:text-ink-1"
+                    className={`${styles.pickBtn} ${styles.todayBtn}`}
                     onClick={() => {
                       goMonth(monthKey(today));
                       setFocusDay(today);
@@ -846,10 +1132,10 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
                   <span className="min-w-0">
                     {picking.first ? (
                       <>
-                        From <strong>{shortDay(picking.first)}</strong>: now click the last day.
+                        From <strong>{shortDay(picking.first)}</strong>: now press the last day.
                       </>
                     ) : (
-                      "Click the first day, then the last. The note covers both and every day between."
+                      "Press the first day, then the last. The note covers both and every day between."
                     )}
                   </span>
                   <button type="button" className={styles.jump} onClick={stopPicking}>
@@ -868,6 +1154,8 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
                   birthIso={ready ? birth.date : null}
                   lifePath={ready ? (numbersOn(birth.date, today)?.lifePath ?? null) : null}
                   showNumbers={view.layers.numbers}
+                  still={still}
+                  covered={sheet && !desk}
                   dir={dir}
                   pulse={pulse}
                   dropDay={dropDay}
@@ -889,8 +1177,7 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
                   pickFrom={picking?.first ?? null}
                 />
               </div>
-              <FillKey personal={ready && view.layers.numbers} />
-
+              <FillKey has={monthHas} mode={look.mode} personal={ready && view.layers.numbers} />
 
               <section aria-label="Slow transits this month" className="flex flex-col gap-2 print:hidden">
                 <p className="m-0 microcap">In the sky this month</p>
@@ -910,12 +1197,10 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
                       <li key={i.key}>
                         <button type="button" className={styles.agendaRow} onClick={() => select(i.day)}>
                           <span className="text-ink-4 text-tiny w-[6.5em] flex-none">{shortDay(i.day)}</span>
-                          <span aria-hidden="true" style={{ color: i.colour }}>
-                            {i.glyph}
-                          </span>
+                          <EntryMark item={i} />
                           <span className="min-w-0">
                             {i.title}
-                            {isSpan(i) && <span className="text-ink-4 text-tiny"> · to {shortDay(i.end)}</span>}
+                            {isSpan(i) && <> <span className="text-ink-4 text-tiny whitespace-nowrap">to {shortDay(i.end)}</span></>}
                           </span>
                         </button>
                       </li>
@@ -977,14 +1262,14 @@ function Board({ today, tab, birth, natal, ready, desk, view, plannerState, edit
       )}
 
       {drag && (
-        <div ref={ghostRef} className={styles.ghost} style={{ "--c": drag.item.colour } as CSSProperties} aria-hidden="true">
+        <div ref={ghostRef} className={styles.ghost} style={paintVars(drag.item.colour)} aria-hidden="true">
           {drag.item.title}
         </div>
       )}
       <p className="sr-only" aria-live="polite">
         <span key={say.n}>{say.text}</span>
       </p>
-      {!(sheet && !desk) && <UndoToast toast={toast} onClose={closeToast} />}
+      {!(sheet && !desk) && !(drafts && !roomy) && <UndoToast toast={toast} onClose={closeToast} />}
     </>
   );
 }

@@ -31,12 +31,14 @@ const BATCHES: { key: string; title: string; line: string; items: Society[] }[] 
 export function Societies({ initial, inDrawer = false }: { initial?: string; inDrawer?: boolean }) {
   const prefix = inDrawer ? "drawer-" : "";
   const [open, setOpen] = useState<Set<string>>(() => new Set(initial ? [initial] : []));
-  // every card top as tall as the tallest: measured, and again whenever the width changes
+  // every card top as tall as the tallest: measured, and again whenever the width changes,
+  // each time without the last measure, which the tops stretch to
   const box = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const fit = () => {
+      el.style.removeProperty("--soc-head");
       let tallest = 0;
       for (const head of el.querySelectorAll<HTMLElement>(`.${styles.socHead}`)) for (const part of head.children) tallest = Math.max(tallest, part.getBoundingClientRect().height);
       el.style.setProperty("--soc-head", `${Math.ceil(tallest)}px`);
@@ -61,14 +63,15 @@ export function Societies({ initial, inDrawer = false }: { initial?: string; inD
 
   return (
     <section ref={box} id={prefix + "societies"} aria-labelledby={prefix + "societies-title"} className="flex flex-col gap-3 scroll-mt-20">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id={prefix + "societies-title"} className="eyebrow m-0 flex items-center gap-[0.7em]">
+      {/* on one line at any width: the words give way, not the button */}
+      <div className="flex items-center justify-between gap-4">
+        <h2 id={prefix + "societies-title"} className="eyebrow m-0 min-w-0 flex items-center gap-[0.7em] text-balance">
           <span aria-hidden="true" className="text-primary">
             ◆
           </span>
           Societies, traditions and the CCRU
         </h2>
-        <button type="button" className={styles.socAll} aria-pressed={allOpen} onClick={() => setOpen(allOpen ? new Set() : new Set(SOCIETIES.map((s) => s.key)))}>
+        <button type="button" className={`${styles.socAll} shrink-0`} aria-pressed={allOpen} onClick={() => setOpen(allOpen ? new Set() : new Set(SOCIETIES.map((s) => s.key)))}>
           {allOpen ? "Close all" : "Open all"}
         </button>
       </div>
@@ -102,7 +105,7 @@ function Card({ prefix, s, on, flip }: { prefix: string; s: Society; on: boolean
     <article id={`${prefix}society-${s.key}`} className={`${styles.society} scroll-mt-24`} data-open={on || undefined} style={{ "--soc": s.colour } as CSSProperties} aria-labelledby={`${prefix}soc-${s.key}`}>
       <button type="button" className={styles.socHead} aria-expanded={on} aria-controls={`${prefix}soc-rows-${s.key}`} onClick={flip}>
         <Emblem mark={s.mark} className={styles.socMark} />
-        <span className="min-w-0 flex-1">
+        <span className={styles.socWords}>
           {/* the year it began, and what the year marks */}
           <span className={styles.socYear}>
             {s.since.text} · {s.since.note}
@@ -110,13 +113,13 @@ function Card({ prefix, s, on, flip }: { prefix: string; s: Society; on: boolean
           <span id={`${prefix}soc-${s.key}`} role="heading" aria-level={4} className={styles.socName}>
             {s.name}
           </span>
-          <span className="block text-tiny text-ink-3 leading-snug">{s.what}</span>
-        </span>
-        <span className={styles.socCount}>
-          {count} {count === 1 ? "number" : "numbers"}
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className={styles.socChevron}>
-            <path d="m3.5 6 4.5 4.5L12.5 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <span className="block mb-2.5 text-tiny text-ink-3 leading-snug">{s.what}</span>
+          <span className={styles.socCount}>
+            {count} {count === 1 ? "number" : "numbers"}
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" className={styles.socChevron}>
+              <path d="m3.5 6 4.5 4.5L12.5 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
         </span>
       </button>
       <ul id={`${prefix}soc-rows-${s.key}`} className={styles.socRows} hidden={!on}>

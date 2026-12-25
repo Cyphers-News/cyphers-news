@@ -7,8 +7,8 @@ import { overPage } from "../over-page";
 import { keyOf, savedPhrases, useSavedPhrases } from "./saved-store";
 import s from "./chart.module.css";
 
-/** Where a saved phrase can be found: the Saved tab on the Log, Bookmarks. */
-export const SAVED_HREF = "/saved";
+/** Where a saved phrase can be found: Saved, on its tab Bookmarks. */
+export const SAVED_HREF = "/saved?view=bookmarks";
 
 /** A bookmark, drawn (no emoji for save); filled once saved. */
 export function SaveIcon({ on = false }: { on?: boolean }) {
@@ -21,11 +21,11 @@ export function SaveIcon({ on = false }: { on?: boolean }) {
 
 /**
  * Save someone else's phrase (a member's, or one from the phrase database):
- * it goes to your saved list, the Log's Saved tab under "Bookmarks" (kept
+ * it goes to your saved list, "Bookmarks" in Saved (kept
  * on your account once saved_phrases is live, src/components/community/
- * saved-store.ts), and the Dex lists the saved phrases that land on each
+ * saved-store.ts), and My numbers lists the saved phrases that land on each
  * number you have caught. Press again to take it out. Your own phrases are
- * your calculator history, "History" on the same tab, so
+ * your calculator history, "History" in the same place, so
  * your own published phrase has no Save. Saving says where it went, with a
  * way there. `by` is whose it is, shown on the saved list; `compact` is the
  * icon alone.

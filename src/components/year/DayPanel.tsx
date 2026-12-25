@@ -1,17 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type Ref, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref, type RefObject } from "react";
 import { glowMove } from "@/components/astro/Spotlight";
 import fx from "@/components/astro/astro.module.css";
 import { miniBtn } from "@/components/form-styles";
 import type { KeptDate } from "@/components/dates/kept-store";
 import type { Goal } from "@/lib/planner/store";
-import { daysFrom, fxOf, isNote, isSpan, isYearly, MAX_SPAN_DAYS, readLabel, readQuick, spanWords, textRoom, zoneName } from "@/lib/year/items";
+import { artOf, daysFrom, isNote, isSpan, isYearly, MAX_SPAN_DAYS, readLabel, readQuick, spanWords, textRoom, zoneName } from "@/lib/year/items";
+import type { Mark } from "@/lib/year/label";
+import { colourFor, litOf } from "@/lib/year/look";
 import { addDays, dateOf, isPlainDay, longDay, type CalItem, type Lane } from "@/lib/year/types";
 import { DayFx } from "./DayFx";
+import { EntryMark } from "./EntryMark";
+import { LookRows } from "./LookRows";
+import type { CalendarLook } from "./look-store";
 import { carryOf } from "./MonthGrid";
 import { NoteEditor, type Draft } from "./NoteEditor";
+import { paintVars } from "./paint";
+import type { UnsavedDays } from "./unsaved";
 import type { Carry } from "./useDragMove";
 import styles from "./year.module.css";
 
@@ -47,6 +54,8 @@ type Props = {
   onRemove: (id: string) => void;
   onDone: (goalId: string, on: boolean) => void;
   onSave: (day: string, d: Draft) => string | null;
+  /** Where words typed and not added yet wait while the day is closed. */
+  unsaved: UnsavedDays;
   /** The last day of the note being written, when it covers several days (picked by dragging across the days, or here). */
   until: string | null;
   onUntil: (day: string | null) => void;
@@ -54,6 +63,14 @@ type Props = {
   onSeveral?: (on: boolean) => void;
   onPointerDown: (e: PointerEvent<HTMLElement>, c: Carry) => void;
   onClose?: () => void;
+  /** The calendar's mode, kit and brands (while Colours is open, the ones it only offers so far too). */
+  look: CalendarLook;
+  /** The animations stand still. */
+  still: boolean;
+  /** A colour or an animation picked for something already on the day. */
+  onLook: (i: CalItem, mark: Mark | undefined) => void;
+  /** Opens the Colours panel, to give a whole brand its colour. */
+  onBrands: () => void;
 };
 
 /**
@@ -135,31 +152,46 @@ function UntilField({ id, day, until, onUntil }: { id: string; day: string; unti
   );
 }
 
-function QuickNote({ day, until, onUntil, onSeveral, inputRef, onSave, onMore, onBack }: { day: string; until: string | null; onUntil: (day: string | null) => void; onSeveral?: (on: boolean) => void; inputRef?: RefObject<HTMLInputElement | null>; onSave: (d: Draft) => string | null; onMore: (d: Draft) => void; onBack?: () => void }) {
+/** The note box's words and what goes with them: `mark` is a colour or an animation picked by hand (without one the words decide). */
+type Quick = { text: string; yearly: boolean; mark: Mark | undefined };
+const EMPTY: Quick = { text: "", yearly: false, mark: undefined };
+
+function QuickNote({ day, until, look, busy, unsaved, onUntil, onSeveral, inputRef, onSave, onMore, onBack, onBrands }: { day: string; until: string | null; look: CalendarLook; /** A card's own colours are open: the same buttons don't stand twice in the day. */ busy: boolean; unsaved: UnsavedDays; onUntil: (day: string | null) => void; onSeveral?: (on: boolean) => void; inputRef?: RefObject<HTMLInputElement | null>; onSave: (d: Draft) => string | null; onMore: (d: Draft) => void; onBack?: () => void; onBrands: () => void }) {
   const id = useId();
-  const [text, setText] = useState("");
-  const [yearly, setYearly] = useState(false);
+  // words left here when the day last closed
+  const [{ text, yearly, mark }, setNote] = useState<Quick>(() => {
+    const was = unsaved.of(day);
+    return { text: was.text, yearly: was.yearly, mark: was.mark };
+  });
+  const change = (patch: Partial<Quick>) => {
+    const next = { text, yearly, mark, ...patch };
+    // no words, no look: one picked for a note that was rubbed out used to wait here for the next
+    if (!next.text) next.mark = undefined;
+    setNote(next);
+    unsaved.keep(day, { ...next, until });
+  };
   const [err, setErr] = useState<string | null>(null);
   // empty since it opened or since a save (not cleared by hand): there Ctrl/Cmd+Z undoes the calendar's last change, not the typing
   const [fresh, setFresh] = useState(true);
   const q = readQuick(text);
   const end = until ?? undefined;
-  const left = textRoom(q.time, end) - q.text.length;
-  const draft = (): Draft => ({ text: q.text, time: q.time ?? "", kind: yearly ? "yearly" : "note", detail: "", end: end ?? "" });
+  const room = textRoom(q.time, end, mark);
+  const left = room - q.text.length;
+  const draft = (): Draft => ({ text: q.text, time: q.time ?? "", kind: yearly ? "yearly" : "note", detail: "", end: end ?? "", mark });
   const submit = () => {
     if (!q.text) return;
-    if (left < 0) return setErr(`That's ${-left} character${left === -1 ? "" : "s"} too long: a note holds ${textRoom(q.time, end)}. Use More… for a plan with room for detail.`);
+    if (left < 0) return setErr(`That's ${-left} character${left === -1 ? "" : "s"} too long: a note holds ${room}. Use More… for a plan with room for detail.`);
     const e = onSave(draft());
     setErr(e);
     if (e) return;
-    // saved: the box empties, and Every year goes back off so the next note isn't yearly by surprise
-    setText("");
-    setYearly(false);
+    // saved: the box empties, and Every year and the colour go back so the next note isn't yearly, or pink, by surprise
+    change(EMPTY);
     setFresh(true);
   };
   return (
     <form
       className={styles.quick}
+      style={paintVars(colourFor(q.text, mark, look).colour)}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -174,7 +206,7 @@ function QuickNote({ day, until, onUntil, onSeveral, inputRef, onSave, onMore, o
           ref={inputRef}
           value={text}
           onChange={(e) => {
-            setText(e.target.value);
+            change({ text: e.target.value });
             setFresh(false);
             if (err) setErr(null);
           }}
@@ -184,7 +216,7 @@ function QuickNote({ day, until, onUntil, onSeveral, inputRef, onSave, onMore, o
             if (text) {
               e.preventDefault();
               e.stopPropagation();
-              setText("");
+              change(EMPTY);
               setErr(null);
             } else if (onBack) {
               e.preventDefault();
@@ -202,13 +234,16 @@ function QuickNote({ day, until, onUntil, onSeveral, inputRef, onSave, onMore, o
           aria-describedby={`${id}-hint${err ? ` ${id}-err` : ""}`}
           className={styles.quickInput}
         />
-        <button type="submit" className={styles.quickAdd} disabled={!q.text}>
+        {/* not disabled: that let go of the keyboard after a save, and Escape no longer closed the day */}
+        <button type="submit" className={styles.quickAdd} aria-disabled={!q.text}>
           Add
         </button>
       </div>
+      {/* once there are words to dress: an empty box is one line, and typing and Add are still enough */}
+      {q.text && !busy && <LookRows text={q.text} mark={mark} look={look} onMark={(m) => change({ mark: m })} onBrands={onBrands} />}
       <div className={styles.quickMeta}>
         <label className={styles.quickYearly}>
-          <input type="checkbox" checked={yearly} onChange={(e) => setYearly(e.target.checked)} />
+          <input type="checkbox" checked={yearly} onChange={(e) => change({ yearly: e.target.checked })} />
           Every year
         </label>
         <label className={styles.quickYearly} title="Then click the last day on the calendar (or drag across the days)">
@@ -227,8 +262,9 @@ function QuickNote({ day, until, onUntil, onSeveral, inputRef, onSave, onMore, o
           type="button"
           className={styles.quickMore}
           onClick={() => {
-            onMore(draft());
-            setText("");
+            const d = draft();
+            change(EMPTY);
+            onMore(d);
           }}
         >
           More…
@@ -246,7 +282,12 @@ function QuickNote({ day, until, onUntil, onSeveral, inputRef, onSave, onMore, o
 
 export function DayPanel({ headingRef, quickRef, ...p }: Props) {
   const [moving, setMoving] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [styling, setStyling] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(() => p.unsaved.of(p.day).editor);
+  const openEditor = (d: Draft) => {
+    setDraft(d);
+    p.unsaved.keep(p.day, { editor: d });
+  };
   // when the full editor closes, focus goes back to the note box
   const ownQuick = useRef<HTMLInputElement>(null);
   const quick = quickRef ?? ownQuick;
@@ -256,6 +297,7 @@ export function DayPanel({ headingRef, quickRef, ...p }: Props) {
   }, [closed, quick]);
   const closeEditor = () => {
     setDraft(null);
+    p.unsaved.keep(p.day, { editor: null });
     setClosed((x) => x + 1);
   };
   const zone = zoneName();
@@ -266,22 +308,31 @@ export function DayPanel({ headingRef, quickRef, ...p }: Props) {
   const startEdit = (i: CalItem) => {
     const k = i.source?.type === "kept" ? p.kept.find((x) => x.id === i.source!.id) : null;
     if (!k) return;
-    const { time, text } = readLabel(k.label);
+    const { time, text, mark } = readLabel(k.label);
+    // its colours are in the editor now: picked under Style as well, they were lost when the editor saved
+    setStyling(null);
     // a note over several days opens with its first and last day as this year shows them
-    setDraft({ text, time: time ?? "", kind: isYearly(k.id) ? "yearly" : "note", detail: "", from: i.day, end: i.end ?? "", editing: { id: k.id } });
+    openEditor({ text, time: time ?? "", kind: isYearly(k.id) ? "yearly" : "note", detail: "", from: i.day, end: i.end ?? "", mark, editing: { id: k.id } });
+  };
+  /** The words and the look of a thing of theirs; null for the sky's dates and people's birthdays, which have their own colours. */
+  const ownWords = (i: CalItem): { text: string; mark?: Mark } | null => {
+    if (i.source?.type === "goal") return { text: i.title, mark: p.look.plans.get(i.source.id) };
+    const k = i.source && p.kept.find((x) => x.id === i.source!.id);
+    return k ? readLabel(k.label) : null;
   };
 
   return (
     <div className={styles.panel}>
       {/* calm: the day, a note box, what's on it; no personal-day line or standing hints */}
       <div className={`${styles.panelHead} flex items-start justify-between gap-3`}>
-        <DayFx kinds={fxOf(p.items)} fall={110} />
+        {/* one drawing: two side by side ran under the date and the cross */}
+        <DayFx art={artOf(p.items).slice(0, 1)} still={p.still} where="head" />
         <h2 id={p.headingId} ref={headingRef} tabIndex={-1} aria-label={longDay(p.day)} className="m-0 min-w-0 flex flex-col gap-1 outline-none">
           <span className="microcap text-ink-3">{weekday}</span>
           <span className="display text-[1.7rem] leading-none">{date}</span>
         </h2>
         {p.onClose && (
-          <button type="button" className={miniBtn} onClick={p.onClose} aria-label="Close the day">
+          <button type="button" className={`${styles.navBtn} ${styles.closeDay}`} onClick={p.onClose} aria-label="Close the day">
             ✕
           </button>
         )}
@@ -292,6 +343,9 @@ export function DayPanel({ headingRef, quickRef, ...p }: Props) {
           key={JSON.stringify(draft)}
           day={p.day}
           initial={draft}
+          look={p.look}
+          onBrands={p.onBrands}
+          onChange={(d) => p.unsaved.keep(p.day, { editor: d })}
           onCancel={closeEditor}
           onSave={(d) => {
             const err = p.onSave(p.day, d);
@@ -300,25 +354,29 @@ export function DayPanel({ headingRef, quickRef, ...p }: Props) {
           }}
         />
       ) : (
-        <QuickNote day={p.day} until={p.until} onUntil={p.onUntil} onSeveral={p.onSeveral} inputRef={quick} onSave={(d) => p.onSave(p.day, d)} onMore={setDraft} onBack={p.onBack} />
+        <QuickNote day={p.day} until={p.until} look={p.look} busy={styling !== null} unsaved={p.unsaved} onUntil={p.onUntil} onSeveral={p.onSeveral} inputRef={quick} onSave={(d) => p.onSave(p.day, d)} onMore={openEditor} onBack={p.onBack} onBrands={p.onBrands} />
       )}
 
-      <ul className="m-0 p-0 list-none flex flex-col gap-2">
+      {/* an empty day ends at its note box: an empty list still took a gap below it */}
+      <ul hidden={p.items.length === 0} className="m-0 p-0 list-none flex flex-col gap-2">
         {p.items.map((i) => {
           const c = carryOf(i);
           const label = factLabel(i);
           const keptId = i.source?.type === "kept" ? i.source.id : null;
           const ownNote = keptId !== null && (isNote(keptId) || isYearly(keptId));
+          const own = ownWords(i);
+          const inEditor = keptId !== null && draft?.editing?.id === keptId;
+          const lit = litOf(i.colour);
           return (
             <li key={i.key}>
               <article
                 className={`${fx.card} ${fx.calm} ${styles.card} ${p.holding === i.key ? styles.holding : ""}`}
-                style={{ "--a": i.colour, "--b": i.colour, opacity: i.faint ? 0.88 : undefined, userSelect: c ? "none" : undefined } as CSSProperties}
+                style={{ "--a": lit, "--b": lit, opacity: i.faint ? 0.88 : undefined, userSelect: c ? "none" : undefined } as CSSProperties}
                 data-glow=""
                 data-movable={c ? "" : undefined}
                 data-carried={p.carriedKey === i.key || undefined}
                 onPointerMove={glowMove}
-                onPointerDown={c ? (e) => !(e.target as HTMLElement).closest("button,input,a,textarea") && p.onPointerDown(e, c) : undefined}
+                onPointerDown={c ? (e) => !(e.target as HTMLElement).closest("button,input,a,textarea,[data-nodrag]") && p.onPointerDown(e, c) : undefined}
                 onKeyDown={(e) => {
                   if (c && (e.key === "m" || e.key === "M") && !(e.target as HTMLElement).closest("input,textarea")) {
                     e.preventDefault();
@@ -327,13 +385,16 @@ export function DayPanel({ headingRef, quickRef, ...p }: Props) {
                 }}
               >
                 <div className="flex items-start gap-3">
-                  <span className={styles.glyph} aria-hidden="true">
-                    {i.glyph}
-                  </span>
+                  <EntryMark item={i} large />
                   <div className="min-w-0 flex flex-col gap-1">
-                    <h3 className="m-0 text-ink-1 font-semibold text-[0.95rem] leading-snug">
+                    <h3 className={`m-0 text-ink-1 font-semibold text-[0.95rem] leading-snug ${styles.anyLength}`}>
                       {plain(i.title)}
                       {i.done && <span className="text-ink-4 font-normal"> · done</span>}
+                      {i.fx === "stream" && !i.done && !i.faint && (
+                        <span className={styles.live} style={paintVars(i.colour)}>
+                          Live
+                        </span>
+                      )}
                     </h3>
                     {isSpan(i) && (
                       <p className="m-0 text-tiny text-ink-4">
@@ -357,59 +418,73 @@ export function DayPanel({ headingRef, quickRef, ...p }: Props) {
                         <p className="m-0 mt-1 text-small text-ink-3 leading-[1.45]">{i.reading}</p>
                       </details>
                     )}
-                    <div className="flex flex-wrap gap-2 mt-1">
-                      {c && (
-                        <button type="button" className={miniBtn} aria-expanded={moving === i.key} onClick={() => setMoving(moving === i.key ? null : i.key)} title="Or drag it, or press M to pick it up">
-                          Move…
-                        </button>
-                      )}
-                      {ownNote && (
-                        <>
-                          <button type="button" className={miniBtn} onClick={() => startEdit(i)}>
-                            Edit
-                          </button>
-                          <button type="button" className={miniBtn} onClick={() => p.onRemove(keptId!)}>
-                            Remove
-                          </button>
-                        </>
-                      )}
-                      {i.kind === "goal" && i.source?.type === "goal" && (
-                        <>
-                          <button type="button" className={miniBtn} aria-pressed={!!i.done} onClick={() => p.onDone(i.source!.id, !i.done)}>
-                            {i.done ? "Not done" : "Done ✓"}
-                          </button>
-                          <Link href="/planner" className={`${miniBtn} no-underline`}>
-                            Planner
-                          </Link>
-                        </>
-                      )}
-                      {i.kind === "kept" && keptId && (
-                        <Link href={`/dates?d=${i.day}` as "/dates"} className={`${miniBtn} no-underline`}>
-                          On Dates
-                        </Link>
-                      )}
-                      {!i.source && i.kind !== "person" && (
-                        <button type="button" className={miniBtn} onClick={() => setDraft({ text: i.title.replace(/your /g, "my ").slice(0, 74), time: "", kind: "note", detail: "", end: "" })}>
-                          Keep this date
-                        </button>
-                      )}
-                    </div>
-                    {c && moving === i.key && (
-                      <div className="flex flex-wrap items-center gap-2 mt-1">
-                        <DateField id={`move-${i.key}`} label={`Move ${i.title} to`} initial={i.day} action="Move" onPick={(d) => p.onMove(c, d)} />
-                        <button type="button" className={miniBtn} onClick={() => p.onMove(c, addDays(i.day, -1))}>
-                          −1 day
-                        </button>
-                        <button type="button" className={miniBtn} onClick={() => p.onMove(c, addDays(i.day, 1))}>
-                          +1 day
-                        </button>
-                        <button type="button" className={miniBtn} onClick={() => p.onMove(c, addDays(i.day, 7))}>
-                          +1 week
-                        </button>
-                      </div>
-                    )}
                   </div>
                 </div>
+                {/* a person's birthday has nothing to press */}
+                {i.kind !== "person" && (
+                  <div className={styles.cardBtns}>
+                    {own && !inEditor && (
+                      <button type="button" id={`style-${i.key}`} className={miniBtn} aria-expanded={styling === i.key} onClick={() => setStyling(styling === i.key ? null : i.key)} title="Its colour and its animation">
+                        <span aria-hidden="true" className={styles.styleDot} style={paintVars(i.colour)} />
+                        Style
+                      </button>
+                    )}
+                    {c && (
+                      <button type="button" id={`move-to-${i.key}`} className={miniBtn} aria-expanded={moving === i.key} onClick={() => setMoving(moving === i.key ? null : i.key)} title="Or drag it, or press M to pick it up">
+                        Move…
+                      </button>
+                    )}
+                    {ownNote && (
+                      <>
+                        <button type="button" className={miniBtn} onClick={() => startEdit(i)}>
+                          Edit
+                        </button>
+                        <button type="button" className={miniBtn} onClick={() => p.onRemove(keptId!)}>
+                          Remove
+                        </button>
+                      </>
+                    )}
+                    {i.kind === "goal" && i.source?.type === "goal" && (
+                      <>
+                        <button type="button" className={miniBtn} aria-pressed={!!i.done} onClick={() => p.onDone(i.source!.id, !i.done)}>
+                          {i.done ? "Not done" : "Done ✓"}
+                        </button>
+                        <Link href="/planner" className={`${miniBtn} no-underline`}>
+                          Planner
+                        </Link>
+                      </>
+                    )}
+                    {i.kind === "kept" && keptId && (
+                      <Link href={`/dates?d=${i.day}` as "/dates"} className={`${miniBtn} no-underline`}>
+                        On Dates
+                      </Link>
+                    )}
+                    {!i.source && (
+                      <button type="button" className={miniBtn} onClick={() => openEditor({ text: i.title.replace(/your /g, "my ").slice(0, 74), time: "", kind: "note", detail: "", end: "" })}>
+                        Keep this date
+                      </button>
+                    )}
+                  </div>
+                )}
+                {c && moving === i.key && (
+                  <div className={styles.cardMove} data-nodrag="" onKeyDown={fold(`move-to-${i.key}`, () => setMoving(null))}>
+                    <DateField id={`move-${i.key}`} label={`Move ${i.title} to`} initial={i.day} action="Move" onPick={(d) => p.onMove(c, d)} />
+                    <button type="button" className={miniBtn} onClick={() => p.onMove(c, addDays(i.day, -1))}>
+                      −1 day
+                    </button>
+                    <button type="button" className={miniBtn} onClick={() => p.onMove(c, addDays(i.day, 1))}>
+                      +1 day
+                    </button>
+                    <button type="button" className={miniBtn} onClick={() => p.onMove(c, addDays(i.day, 7))}>
+                      +1 week
+                    </button>
+                  </div>
+                )}
+                {own && !inEditor && styling === i.key && (
+                  <div className={styles.cardLook} data-nodrag="" onKeyDown={fold(`style-${i.key}`, () => setStyling(null))}>
+                    <LookRows text={own.text} mark={own.mark} look={p.look} onMark={(mark) => p.onLook(i, mark)} onBrands={p.onBrands} />
+                  </div>
+                )}
               </article>
             </li>
           );
@@ -437,7 +512,7 @@ export function DayPanel({ headingRef, quickRef, ...p }: Props) {
 }
 
 /** The plans with no date yet: drag one onto a day, or give it a date here. */
-export function PlanTray({ goals, holding, carriedKey, onPointerDown, onMove, onPickUp }: { goals: Goal[]; holding: string | null; carriedKey: string | null; onPointerDown: (e: PointerEvent<HTMLElement>, c: Carry) => void; onMove: (c: Carry, day: string) => void; onPickUp: (c: Carry) => void }) {
+export function PlanTray({ goals, look, holding, carriedKey, onPointerDown, onMove, onPickUp }: { goals: Goal[]; look: CalendarLook; holding: string | null; carriedKey: string | null; onPointerDown: (e: PointerEvent<HTMLElement>, c: Carry) => void; onMove: (c: Carry, day: string) => void; onPickUp: (c: Carry) => void }) {
   if (goals.length === 0) return null;
   return (
     <section aria-label="Plans with no date" className={`${styles.panel} print:hidden`}>
@@ -445,12 +520,13 @@ export function PlanTray({ goals, holding, carriedKey, onPointerDown, onMove, on
       <p className="m-0 text-micro text-ink-4">Drag one onto a day, pick it up with M, or give it a date.</p>
       <ul className="m-0 p-0 list-none flex flex-col gap-2">
         {goals.map((g) => {
-          const c: Carry = { key: `goal:${g.id}`, title: g.title, colour: "#3ae1da", source: { type: "goal", id: g.id }, day: null };
+          const { colour } = colourFor(g.title, look.plans.get(g.id), look);
+          const c: Carry = { key: `goal:${g.id}`, title: g.title, colour, source: { type: "goal", id: g.id }, day: null };
           return (
             <li
               key={g.id}
               className={`${styles.mini} ${p(holding, c.key)}`}
-              style={{ "--c": "#3ae1da", fontSize: "85%", padding: "6px 8px", whiteSpace: "normal", userSelect: "none" } as CSSProperties}
+              style={{ ...paintVars(colour), fontSize: "85%", padding: "6px 8px", whiteSpace: "normal", userSelect: "none" } as CSSProperties}
               data-movable=""
               data-carried={carriedKey === c.key || undefined}
               onPointerDown={(e) => !(e.target as HTMLElement).closest("input,button") && onPointerDown(e, c)}
@@ -458,7 +534,7 @@ export function PlanTray({ goals, holding, carriedKey, onPointerDown, onMove, on
               <span className={styles.miniGlyph} aria-hidden="true">
                 ◎
               </span>
-              <span className="min-w-0 flex-1">{g.title}</span>
+              <span className={`min-w-0 flex-1 ${styles.anyLength}`}>{g.title}</span>
               <DateField id={`tray-${g.id}`} label={`Date for ${g.title}`} initial="" action="Set" onPick={(d) => onMove(c, d)} />
               <button type="button" className={miniBtn} onClick={() => onPickUp(c)} aria-label={`Pick up ${g.title}`}>
                 M
@@ -470,4 +546,11 @@ export function PlanTray({ goals, holding, carriedKey, onPointerDown, onMove, on
     </section>
   );
 }
+/** Escape in what a card has opened folds that alone, back to the button that opened it: it used to close the whole day. */
+const fold = (button: string, close: () => void) => (e: KeyboardEvent<HTMLElement>) => {
+  if (e.key !== "Escape") return;
+  e.stopPropagation();
+  close();
+  document.getElementById(button)?.focus();
+};
 const p = (holding: string | null, key: string) => (holding === key ? styles.holding : "");

@@ -10,7 +10,7 @@ import { accountLists } from "@/lib/account-lists/lists";
 
 /**
  * What runs in the background for a signed-in member: the history sync, the
- * Dex, kept dates, saved reports and the Log saved to the account, the presence
+ * caught numbers, sightings, kept dates and saved reports saved to the account, the presence
  * heartbeat (so friends see them online) and the menu badges. All there is
  * to see of it is the pop-up when they earn Thanks. Everything stops on
  * sign-out.
@@ -37,15 +37,21 @@ export function MemberRuntime() {
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         beat();
+        historySync.back();
       }
     };
     const onLeave = () => {
       historySync.flush();
       for (const list of accountLists) list.flush();
     };
+    window.cyphersUnsaved = (leaving) => {
+      if (leaving) onLeave();
+      return historySync.unsaved() || accountLists.some((list) => list.unsaved());
+    };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("pagehide", onLeave);
     return () => {
+      delete window.cyphersUnsaved;
       badges.stop();
       clearInterval(heartbeat);
       document.removeEventListener("visibilitychange", onVisible);

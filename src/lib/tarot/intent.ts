@@ -1,4 +1,4 @@
-import type { Suit } from "./deck";
+import type { Suit } from "./deck.ts";
 
 /*
  * What a reading is for: picked from the chips before the cards are drawn.

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Log your finds" };
  * The Log (it was Legion; titled "Log your
  * finds"): the phrases members publish, charted by reaction, the leaders, the
  * contributors, and what happened to yours. The old /legion forwards here.
- * The Dex's journal of sightings, which used to sit at /log, is at /dex.
+ * The journal of sightings, which used to sit at /log, is My numbers, in Saved (/diary).
  */
 export default function LogPage({ searchParams }: PageProps<"/log">) {
   return (

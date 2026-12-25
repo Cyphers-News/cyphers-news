@@ -13,6 +13,7 @@ import { Card } from "@/components/community/ProfileCards";
 import { Confirm, PageHead } from "@/components/community/ui";
 import { fieldLabel, inputClass, miniBtn, primaryBtn } from "@/components/form-styles";
 import { SyncLine } from "@/components/legacy/ui";
+import { calendarLook } from "@/components/year/look-store";
 
 /*
  * The planner: this is where you are now, this is where you want to get. Two
@@ -39,6 +40,12 @@ function byTarget(a: Goal, b: Goal): number {
 }
 
 const fmtDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** A plan goes, and the colour or animation it was given on the calendar goes with it. */
+const removePlan = (id: string) => {
+  planner.removeGoal(id);
+  calendarLook.dropPlan(id);
+};
 
 export function PlannerView() {
   const plan = usePlanner();
@@ -133,7 +140,7 @@ export function PlannerView() {
                     <button type="button" onClick={() => planner.setDone(g.id, false)} className={miniBtn}>
                       Reopen
                     </button>
-                    <Confirm label="Remove" confirm="Remove it?" onConfirm={() => planner.removeGoal(g.id)} danger />
+                    <Confirm label="Remove" confirm="Remove it?" onConfirm={() => removePlan(g.id)} danger />
                   </span>
                 </li>
               ))}
@@ -222,7 +229,7 @@ function GoalRow({ g, today, due }: { g: Goal; today: Date; due: Due | null }) {
           <button type="button" onClick={() => planner.setDone(g.id, true)} className={miniBtn} title="Mark it reached">
             Reached
           </button>
-          <Confirm label="Remove" confirm="Remove it?" onConfirm={() => planner.removeGoal(g.id)} danger />
+          <Confirm label="Remove" confirm="Remove it?" onConfirm={() => removePlan(g.id)} danger />
         </span>
       </div>
       {g.note && <p className="m-0 text-small text-ink-3">{g.note}</p>}

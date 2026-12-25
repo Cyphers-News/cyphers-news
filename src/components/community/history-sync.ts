@@ -2,16 +2,20 @@ import { useSyncExternalStore } from "react";
 import { savedHistory } from "@/lib/community/api";
 import { calc, subscribeCalc, getCalc } from "@/components/calc/store";
 import { markLocalOwner } from "@/lib/local-owner";
+import { carry, type HistoryRow } from "./history-carry";
 
 /**
- * Keeps the calculator's history in step with the member's saved copy, the
- * same public.history_entries the original calculator writes, so a phrase
- * typed on either site is there on the other.
+ * Shows the member's calculator history on the site's other pages, and saves
+ * what is pressed there: Take out and Undo in Saved.
  *
- * The calculator writes the account history. Other pages cache it for
- * display. A cached row is never evidence of a new calculator entry.
+ * The calculator writes public.history_entries (public/auth/history-sync.js),
+ * often in another tab or on another device while a page is open here. So the
+ * list a page shows can be old at any moment, and is never sent. A page only
+ * changes the rows of the phrases pressed on it, and then reads the list
+ * again. What was pressed is remembered until the account has it, so a failed
+ * request, or one whose answer got lost, is simply made again.
  */
-export type SyncStatus = "off" | "loading" | "synced" | "saving" | "error" | "paused" | "toolarge";
+export type SyncStatus = "off" | "loading" | "synced" | "saving" | "error" | "paused";
 export type SyncState = {
   status: SyncStatus;
   message: string;
@@ -22,8 +26,8 @@ export type SyncState = {
 };
 
 const KEY = "cyphers.sync.v1";
-const MAX = 2000;
-const QUIET_MS = 900;
+/** A change on these pages is a press, not typing: it goes at once, so that leaving soon after does not lose it. */
+const SOON_MS = 50;
 const RETRIES = [5000, 30000, 120000];
 
 /* what the server renders, and what the first client render must agree with: the real state comes in right after hydration */
@@ -32,8 +36,23 @@ let state: SyncState = SERVER;
 const listeners = new Set<() => void>();
 let userId: string | null = null;
 let unsubscribe: (() => void) | null = null;
+
+/** The account's rows as last read. */
+let rows: HistoryRow[] = [];
+/** The list as this page last had it, to tell what a press changed in it. */
+let seen: readonly string[] = [];
+/** Pressed here, and not known to be in the account yet: false for a phrase taken out, true for one put back. */
+let pressed = new Map<string, boolean>();
+
+/** The next round: soon after a press, later after one that failed. */
 let timer: ReturnType<typeof setTimeout> | null = null;
-let lastHash: string | null = null;
+let failures = 0;
+/** The round under way, 0 for none: one at a time. */
+let busy = 0;
+let rounds = 0;
+/** Goes up when what is under way no longer counts: the history was cleared, or the member left. */
+let revision = 0;
+
 // Same key and Web Lock as the calculator in public/auth/history-sync.js.
 // A pending clear takes priority over old rows returned by the network.
 const clearKey = (uid: string) => "cyphers.history.clear.v1." + uid;
@@ -45,7 +64,8 @@ function marker(uid: string) {
   }
 }
 let observed = "";
-let revision = 0;
+/** Cleared in the calculator, and the account has not heard of it yet. */
+const clearing = () => observed.startsWith("!");
 function onClear(event: StorageEvent) {
   if (!userId || event.key !== clearKey(userId)) return;
   observeClear(userId);
@@ -55,20 +75,13 @@ function observeClear(uid: string) {
   if (observed === next) return;
   const changed = next.replace(/^!/, "") !== observed.replace(/^!/, "");
   observed = next;
-  if (!changed) return;
+  if (!changed) return onPress(); // the account has heard of it now, so what was pressed since can go
   revision++;
-  if (timer) clearTimeout(timer);
-  if (retryTimer) clearTimeout(retryTimer);
-  timer = retryTimer = null;
-  pending = false;
-  lastHash = hash([]);
-  if (getCalc().history.length) calc.replaceHistory([]);
+  stopTimer();
+  pressed.clear();
+  show([]);
   emit({ savedCount: 0, restored: 0, status: "synced", message: "History cleared" });
 }
-let saving = false;
-let pending = false;
-let failures = 0;
-let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
 function emit(patch: Partial<SyncState>) {
   state = { ...state, ...patch };
@@ -83,121 +96,122 @@ function readAuto(): boolean {
   }
 }
 
-function hash(list: string[]): string {
-  let h = 5381;
-  const s = list.join("\u0000");
-  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
-  return `${list.length}:${h.toString(36)}`;
+/** The page shows the account's rows, with what was pressed since. That is no press itself. */
+function show(from: HistoryRow[]) {
+  rows = from;
+  const here = getCalc().history;
+  const list = carry(rows, pressed, here).map((r) => r.phrase);
+  if (list.length === here.length && list.every((p, i) => p === here[i])) return;
+  seen = list;
+  calc.replaceHistory(list);
 }
 
-function snapshot(): string[] {
-  return getCalc()
-    .history.map((p) => p.trim())
-    .filter((p) => p.length > 0 && p.length <= 2000);
+/** Something changed in the calculator's store: if it was the list, a phrase was taken out or put back here. */
+function onCalcChange() {
+  const now = getCalc().history;
+  if (now === seen) return;
+  const had = new Set(seen);
+  const has = new Set(now);
+  had.forEach((p) => !has.has(p) && pressed.set(p, false));
+  has.forEach((p) => !had.has(p) && pressed.set(p, true));
+  seen = now;
+  onPress();
 }
 
-async function load() {
+function onPress() {
+  // while a clear is still on its way it waits: that says so itself when it has got there (observeClear)
+  if (state.auto && pressed.size > 0 && !busy) schedule(clearing() ? RETRIES[0] : SOON_MS);
+}
+
+function stopTimer() {
+  if (timer) clearTimeout(timer);
+  timer = null;
+}
+
+function schedule(ms: number) {
+  stopTimer();
+  timer = setTimeout(() => {
+    timer = null;
+    void round();
+  }, ms);
+}
+
+/** One at a time in this browser, the calculator's own writes included. */
+async function locked<T>(uid: string, work: () => Promise<T>): Promise<T> {
+  return navigator.locks ? await navigator.locks.request(clearKey(uid), work) : work();
+}
+
+/** Does what was pressed to the account's rows, as far as it is not so already. Says whether anything was left to do. */
+async function save(uid: string, from: HistoryRow[], asked: Map<string, boolean>) {
+  const next = carry(from, asked, getCalc().history);
+  const out = from.flatMap((r) => (r.id && asked.get(r.phrase) === false ? [r.id] : []));
+  const back = next.filter((r) => !r.id);
+  if (out.length) await savedHistory.remove(out);
+  if (back.length) await savedHistory.put(uid, back);
+  return out.length + back.length > 0;
+}
+
+/** What was pressed here goes to the account, and the account's list comes back. */
+async function round(write = true) {
   const uid = userId;
-  if (!uid) return;
+  if (!uid || busy) return;
   observeClear(uid);
+  stopTimer();
+  const mine = (busy = ++rounds);
   const version = revision;
-  emit({ status: "loading", message: "Loading your saved history…" });
+  const current = () => {
+    if (uid === userId) observeClear(uid);
+    return uid === userId && version === revision;
+  };
+  const saves = write && pressed.size > 0 && !clearing();
+  let asked = new Map<string, boolean>();
+  const work = async () => {
+    if (!current()) return null;
+    if (clearing()) return [];
+    if (!saves) return savedHistory.rows();
+    asked = new Map(pressed);
+    // by the rows as last read, so that the press itself is the first request to leave
+    await save(uid, rows, asked);
+    const now = await savedHistory.rows();
+    // those may have been old: the calculator can have saved the phrase anew
+    return current() && (await save(uid, now, asked)) ? savedHistory.rows() : now;
+  };
+  emit(saves ? { status: "saving", message: "Saving…" } : { status: "loading", message: "Loading your saved history…" });
   try {
-    const saved = observed.startsWith("!") ? [] : await savedHistory.load();
-    if (userId !== uid) return;
-    observeClear(uid);
-    if (version !== revision) return;
-
-    const held = getCalc().history;
-    const cached = new Set(held);
-    const restored = saved.filter((p) => !cached.has(p)).length;
+    const now = await (saves ? locked(uid, work) : work());
+    if (now === null || !current()) return;
+    const had = new Set(getCalc().history);
+    const restored = saves ? 0 : now.filter((r) => !had.has(r.phrase)).length;
     markLocalOwner("history", uid);
-    lastHash = null;
-    if (hash(held) !== hash(saved)) calc.replaceHistory(saved);
-    lastHash = hash(snapshot());
+    asked.forEach((into, p) => pressed.get(p) === into && pressed.delete(p));
+    show(now);
     failures = 0;
     emit({
       status: "synced",
-      message: restored > 0 ? `Restored ${restored} saved ${restored === 1 ? "phrase" : "phrases"}` : "Synced",
-      savedCount: saved.length,
+      message: saves ? "Saved" : restored > 0 ? `Restored ${restored} saved ${restored === 1 ? "phrase" : "phrases"}` : "Synced",
+      savedCount: now.length,
       lastAt: Date.now(),
       restored,
     });
   } catch (e) {
-    if (userId !== uid || revision !== version) return;
-    lastHash = null;
-    emit({ status: "error", message: `Sync unavailable: ${(e as Error).message}` });
-  }
-}
-
-async function save(): Promise<boolean> {
-  if (!userId || lastHash === null) return false;
-  const uid = userId;
-  observeClear(uid);
-  if (observed.startsWith("!")) return false;
-  const version = revision;
-  if (saving) {
-    pending = true;
-    return false;
-  }
-  const list = snapshot();
-  const h = hash(list);
-  if (list.length > MAX) {
-    emit({ status: "toolarge", message: `Too many phrases to sync: keep it under ${MAX.toLocaleString("en-GB")}` });
-    return false;
-  }
-  if (h === lastHash) {
-    emit({ status: "synced", message: "Synced" });
-    return true;
-  }
-  saving = true;
-  emit({ status: "saving", message: "Saving…" });
-  try {
-    const write = async () => {
-      if (uid !== userId) return null;
-      observeClear(uid);
-      return revision === version ? savedHistory.sync(list) : null;
-    };
-    const n = navigator.locks ? await navigator.locks.request(clearKey(uid), write) : await write();
-    if (uid !== userId || revision !== version || n === null) return false;
-    lastHash = h;
-    failures = 0;
-    emit({ status: "synced", message: "Saved", savedCount: n, lastAt: Date.now() });
-    return true;
-  } catch (e) {
-    if (userId !== uid || revision !== version) return false;
-    failures += 1;
-    if (failures <= RETRIES.length) {
-      emit({ status: "error", message: `Not saved, retrying: ${(e as Error).message}` });
-      retryTimer = setTimeout(() => void save(), RETRIES[failures - 1]);
-    } else {
-      emit({ status: "paused", message: "Not saved. Sync paused until the next change." });
-    }
-    return false;
+    if (uid !== userId || version !== revision) return;
+    const again = RETRIES[failures++];
+    if (again !== undefined && state.auto) schedule(again);
+    if (!saves) emit({ status: "error", message: `Sync unavailable: ${(e as Error).message}` });
+    else if (again !== undefined) emit({ status: "error", message: `Not saved, retrying: ${(e as Error).message}` });
+    else emit({ status: "paused", message: "Not saved. Sync paused until the next change." });
   } finally {
-    if (userId === uid) {
-      saving = false;
-      if (pending) {
-        pending = false;
-        schedule(QUIET_MS);
-      }
+    if (busy === mine) {
+      busy = 0;
+      if (!timer && state.status === "synced") onPress(); // pressed meanwhile
     }
   }
 }
 
-function schedule(ms: number) {
-  if (timer) clearTimeout(timer);
-  timer = setTimeout(() => {
-    timer = null;
-    void save();
-  }, ms);
-}
-
-function onCalcChange() {
-  if (!state.auto || lastHash === null) return;
-  if (hash(snapshot()) === lastHash) return;
-  failures = Math.min(failures, RETRIES.length); // a new change gets a fresh go after a pause
-  schedule(QUIET_MS);
+/** The net is back: no need to wait for the next try. */
+function onNet() {
+  failures = 0;
+  if (state.auto && state.status !== "synced") void round();
 }
 
 export const historySync = {
@@ -205,31 +219,34 @@ export const historySync = {
     if (userId === uid) return;
     historySync.stop();
     userId = uid;
+    seen = getCalc().history;
     observed = marker(uid);
     window.addEventListener("storage", onClear);
+    window.addEventListener("online", onNet);
     emit({ auto: readAuto() });
     unsubscribe = subscribeCalc(onCalcChange);
-    void load();
+    void round(false);
   },
   stop() {
     revision++;
     window.removeEventListener("storage", onClear);
+    window.removeEventListener("online", onNet);
     userId = null;
-    lastHash = null;
     unsubscribe?.();
     unsubscribe = null;
-    if (timer) clearTimeout(timer);
-    if (retryTimer) clearTimeout(retryTimer);
-    timer = retryTimer = null;
-    saving = pending = false;
+    stopTimer();
+    rows = [];
+    seen = [];
+    pressed = new Map();
+    busy = 0;
     failures = 0;
     emit({ status: "off", message: "", savedCount: null, lastAt: null, restored: 0 });
   },
-  /** Save pending edits before refreshing, whatever the auto setting. */
-  async now() {
-    if (!userId) return;
-    if (lastHash !== null && hash(snapshot()) !== lastHash && !(await save())) return;
-    await load();
+  /** What was pressed is saved and the list read again, whatever the auto setting. */
+  now: () => round(),
+  /** The page is looked at again: the calculator may have been used in another tab since. Kept by hand, it waits to be asked. */
+  back() {
+    if (state.auto) void round();
   },
   setAuto(on: boolean) {
     try {
@@ -238,23 +255,39 @@ export const historySync = {
       // the page still follows the in-memory flag
     }
     emit({ auto: on });
-    if (on) onCalcChange();
+    if (on) void round();
+    else stopTimer();
   },
   async clearSaved() {
-    if (!userId) return;
     const uid = userId;
-    await savedHistory.clear(uid);
-    if (uid !== userId) return;
-    lastHash = hash(snapshot());
-    emit({ savedCount: 0, message: "Saved copy cleared", status: "synced" });
-  },
-  /** The page is going: push a last edit without waiting for the quiet period. */
-  flush() {
-    if (timer) {
-      clearTimeout(timer);
-      timer = null;
-      void save();
+    if (!uid) return;
+    revision++; // a round under way no longer counts
+    const mine = (busy = ++rounds);
+    stopTimer();
+    const before = pressed;
+    pressed = new Map();
+    emit({ status: "saving", message: "Clearing…" });
+    try {
+      await locked(uid, () => savedHistory.clear(uid));
+      if (uid !== userId) return;
+      show([]);
+      emit({ savedCount: 0, restored: 0, message: "Saved copy cleared", status: "synced" });
+    } catch (e) {
+      if (uid !== userId) return;
+      pressed = new Map([...before, ...pressed]);
+      emit({ status: "error", message: `Not cleared: ${(e as Error).message}` });
+    } finally {
+      if (busy === mine) {
+        busy = 0;
+        onPress();
+      }
     }
+  },
+  /** Whether something pressed here is still on its way to the account. */
+  unsaved: () => userId !== null && state.auto && pressed.size > 0,
+  /** The page is going: a last press leaves without waiting. */
+  flush() {
+    if (timer) void round();
   },
 };
 

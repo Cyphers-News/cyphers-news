@@ -189,16 +189,6 @@
     padding: 6px 3px;
     justify-content: center;
   }
-  .head[data-page="saved"] .title {
-    flex: 1 1 190px;
-  }
-  .head[data-page="saved"] .jump {
-    padding: 9px 12px;
-    font-size: 12px;
-  }
-  .head[data-page="saved"] h1 {
-    font-size: clamp(33px, 9vw, 44px);
-  }
 }
 
 /* Give Stories the entire space after the Sync title. */
@@ -222,6 +212,15 @@
   padding-inline: 7px;
   font-size: 13px;
   font-weight: 600;
+}
+
+/* a finger has the whole height of the bar for each of them, though the pill is less high. What it hangs on is
+   placed by a utility (`relative`, TopBar.tsx): over the calculator the rules of this file do not reach the
+   buttons themselves (calc-topbar.css), and an area hung on none of them would cover the bar. */
+.mobileDock :is(a, button)::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
 }
 
 .topBar .rainSwitch {
@@ -271,8 +270,16 @@
     font-size: 12px;
   }
 }
-@media (width < 370px) {
+/* where the dock leaves the logo no room (an admin's bar holds one thing more), the logo gives way: Calc is in the tabs
+   at the foot. On the narrowest an admin's rain goes by its arrow alone, which has every style in it. */
+@media (width < 384px) {
   .topBar[data-calc="false"]:has(> a[href="/moderation"]) > a[href="/"] {
+    display: none;
+  }
+}
+@media (width < 356px) {
+  .topBar[data-calc="false"] > a[href="/"],
+  .topBar[data-calc="false"]:has(> a[href="/moderation"]) .rainSwitch {
     display: none;
   }
 }

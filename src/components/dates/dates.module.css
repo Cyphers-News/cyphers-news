@@ -123,6 +123,16 @@
   color: var(--cyphers-primary);
   cursor: default;
 }
+/* the account is full: said on a line of its own under the buttons */
+.keepFull {
+  order: 9;
+  flex: 1 0 100%;
+  max-width: 34em;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
 .pill {
   display: inline-flex;
   align-items: center;

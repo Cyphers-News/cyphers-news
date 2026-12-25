@@ -8,7 +8,7 @@ import { useMyAvatar } from "@/components/astro/my-avatar";
 import { setViewing, useBirth, useHydrated, usePeople } from "@/components/astro/birth-store";
 import { Confirm, Empty } from "@/components/community/ui";
 import { SearchPill } from "@/components/community/SearchPill";
-import { inputClass } from "@/components/form-styles";
+import { fieldLabel, inputClass, miniBtn } from "@/components/form-styles";
 import { ListSyncNote } from "@/components/ListSyncNote";
 import { reportsSync } from "@/lib/account-lists/lists";
 import { collections, useCollections } from "@/lib/reports/collections";
@@ -19,16 +19,15 @@ import { replayCompat } from "@/lib/reports/compat-board";
 import { CollectionsBar, KeepIn } from "./Collections";
 import { CoverCard } from "./ReportCover";
 import { ReportView, type SavedActions } from "./ReportView";
-import { parseTarot } from "@/lib/tarot/log";
+import { parseTarot, wordsOf } from "@/lib/tarot/log";
 import { TarotReplay } from "@/components/tarot/TarotReplay";
 
 /**
  * A saved reading opened again, looking and moving as it did when it first
  * dropped: a compatibility reading redraws its match board (when both people
- * still give exactly the match that was saved); a tarot reading deals its
- * spread again, card by card where it fell (TarotReplay), with the saved
- * text and its download, picture and remove folded underneath; any other
- * reading deals its sections in as the reading page does.
+ * still give exactly the match that was saved); a tarot reading opens as
+ * its own page, its cards dealt again (TarotReplay), the same one as in Tarot
+ * reports; any other reading deals its sections in as the reading page does.
  */
 function Reopened({ reading, kept }: { reading: Saved; kept: SavedActions }) {
   const me = useBirth();
@@ -38,20 +37,9 @@ function Reopened({ reading, kept }: { reading: Saved; kept: SavedActions }) {
   if (board) return <CompatBoard match={board.match} a={board.ca} b={board.cb} da={board.da} db={board.db} ea={board.ea} eb={board.eb} exprNote={board.exprNote} names={board.names} zodiac={board.zodiac} report={board.report} kept={kept} />;
   if (tarot)
     return (
-      <>
-        <TarotReplay entry={tarot} id={`saved-${reading.id}`} />
-        <details className="surface-card px-4 py-3 group">
-          <summary className="cursor-pointer list-none flex items-center gap-2 text-small text-ink-2 [&::-webkit-details-marker]:hidden">
-            <span aria-hidden="true" className="text-primary transition-transform group-open:rotate-90">
-              ›
-            </span>
-            The reading as saved: text, download, picture, remove
-          </summary>
-          <div className="pt-3">
-            <ReportView report={reportFromSaved(reading)} kept={kept} />
-          </div>
-        </details>
-      </>
+      <TarotReplay entry={tarot} id={`saved-${reading.id}`}>
+        <TarotWords kept={kept} />
+      </TarotReplay>
     );
   return (
     <>
@@ -60,6 +48,34 @@ function Reopened({ reading, kept }: { reading: Saved; kept: SavedActions }) {
       )}
       <ReportView report={reportFromSaved(reading)} kept={kept} />
     </>
+  );
+}
+
+/**
+ * Beside a tarot reading's name and note: its words, to copy or save, and
+ * taking it out. They were a fold under the page that showed the whole
+ * reading a second time.
+ */
+function TarotWords({ kept }: { kept: SavedActions }) {
+  const [copied, setCopied] = useState("");
+  const quiet = `${miniBtn} min-h-[40px] justify-center`;
+  // the red takes the grey's place: side by side in one class the grey won
+  const red = quiet.replace("text-ink-2", "text-danger-text").replace("hover:text-ink-1", "hover:text-danger-text");
+  const copy = () => navigator.clipboard?.writeText(wordsOf(kept.text)).then(() => setCopied("Copied ✓"), () => setCopied("Could not copy"));
+  return (
+    <section className="flex flex-col gap-2" aria-label="This reading">
+      <span className={fieldLabel}>This reading</span>
+      {/* in even columns: two and one under both on a phone, three on a tablet, one under the other beside the note on a computer */}
+      <div className="grid grid-cols-2 min-[560px]:grid-cols-3 desk:grid-cols-1 gap-2">
+        <button type="button" className={quiet} onClick={copy} onBlur={() => setCopied("")}>
+          <span role="status">{copied || "Copy the words"}</span>
+        </button>
+        <button type="button" className={quiet} onClick={kept.onDownload}>
+          Save as text
+        </button>
+        <Confirm label="Delete this reading" confirm="Sure? It can't be undone" danger className={`${red} max-[559px]:col-span-2`} onConfirm={kept.onRemove} />
+      </div>
+    </section>
   );
 }
 
@@ -174,6 +190,8 @@ export function SavedLibrary({ scope }: { scope: Scope }) {
     if (open) {
       last.current = open;
       top.current?.scrollIntoView({ block: "start" });
+      // a tarot reading opens on its title, its rating and the whole of its download: on a small phone the buttons over it make way
+      top.current?.querySelector("[data-download]")?.scrollIntoView({ block: "nearest" });
     } else if (last.current) {
       document.querySelector(`[data-saved="${CSS.escape(last.current)}"]`)?.scrollIntoView({ block: "center" });
       last.current = null;

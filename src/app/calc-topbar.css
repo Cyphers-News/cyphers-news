@@ -185,6 +185,11 @@
     border: 0;
     background: transparent;
   }
+  /* put away, and kept a moment longer for what it still has to save (CalcTopBar.tsx) */
+  #siteTopBar .calcPagePanel[hidden],
+  #siteTopBar .calcPageFrame[hidden] {
+    display: none;
+  }
   /* the pull tab would sit on the page: the page's own word in the bar puts it away */
   #siteTopBar[data-page] .calcTopBarTab {
     display: none;

@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Cyphers",
   "short_name": "Cyphers",
-  "description": "Calculate phrases, explore the Dex and join the conversation in Sync.",
+  "description": "Calculate phrases, look numbers up in the Index and join the conversation in Sync.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

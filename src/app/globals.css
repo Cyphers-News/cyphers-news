@@ -176,7 +176,7 @@ html.tarot-vt::view-transition-new(root) {
   animation: none;
 }
 
-/* A tarot reading being printed (components/tarot/ReadingSheet.tsx): only its
+/* An astrology chart being printed (components/astro/ChartPrint.tsx): only its
    plain copy, kept under <body>, goes on paper; on screen that copy never shows. */
 .print-root {
   display: none;

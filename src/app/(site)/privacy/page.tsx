@@ -26,7 +26,7 @@ const TOPICS: Topic[] = [
     lines: [
       [
         "🗂️",
-        "Without an account, what you keep here stays in this browser’s local storage, and we don’t store it: birth details (yours and anyone you compare with), your calculator history, the planner, your Diary, dates you keep, saved reports and tarot readings you log, your journal, your Akashic notebook, the brand you are reading, films you add to Movies and what you write about them, the cyphers you have on and your page settings.",
+        "Without an account, what you keep here stays in this browser’s local storage, and we don’t store it: birth details (yours and anyone you compare with), your calculator history, the planner, the numbers and sightings in My numbers, dates you keep, saved reports and tarot readings you log, your journal, your Akashic notebook, the brand you are reading, films you add to Movies and what you write about them, the cyphers you have on and your page settings.",
       ],
       ["🧹", "Clear them from the page they belong to, or by clearing the site’s data in your browser."],
       [
@@ -47,11 +47,11 @@ const TOPICS: Topic[] = [
       ["📧", "If you make an account we hold your email address and sign-in method, your username and avatar, and your profile settings."],
       [
         "🧳",
-        "We also keep, so they follow you to any device you log in on: your birth details and planner, your Diary and your journal, the dates you keep and the reports you save (tarot readings you log included), and the calculator’s settings and custom cyphers.",
+        "We also keep, so they follow you to any device you log in on: your birth details and planner, the numbers and sightings in My numbers, your journal, the dates you keep, the colours and brand names you choose for your calendar, the reports you save (tarot readings you log included), and the calculator’s settings and custom cyphers.",
       ],
       [
         "⌨️",
-        "While you are logged in, birth details, the planner’s two notes and Diary notes are saved to your account as you type, and journal entries when you log or save them. Every phrase you enter in the calculator is added to your saved history.",
+        "While you are logged in, birth details, the planner’s two notes and your notes in My numbers are saved to your account as you type, and journal entries when you log or save them. Every phrase you enter in the calculator is added to your saved history.",
       ],
       ["🎚️", "You can switch history saving off with Automatic in Settings, under Your data, and clear the saved table there. If you turn on all-time history in Saved, a separate private copy of your current and future synced phrases stays in your account until you remove it. You can remove individual phrases or turn off and erase the archive in Saved."],
       ["👀", "Only you can read those."],
@@ -171,7 +171,7 @@ const TOPICS: Topic[] = [
       ],
       [
         "🧹",
-        "That removes the profile, history, the calculator’s saved settings, presets and charts, birth details, planner, Diary, journal, kept dates, saved reports, posts, notes on headlines, segments and comments in Movies, friendships, messages, reactions and the phrases you published, and clears the copies kept in the browser you delete it from.",
+        "That removes the profile, history, the calculator’s saved settings, presets and charts, birth details, planner, My numbers, journal, kept dates, calendar colours, saved reports, posts, notes on headlines, segments and comments in Movies, friendships, messages, reactions and the phrases you published, and clears the copies kept in the browser you delete it from.",
       ],
       ["📼", "Films you added to Movies stay on the shelves, with no name on them."],
       ["📚", "Phrases of yours that were added to the calculator’s phrase list stay in it, with no name on them."],

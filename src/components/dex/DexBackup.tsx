@@ -24,7 +24,7 @@ function saveFile(json: string, name: string) {
 }
 
 /**
- * Where the Log and the Dex are kept, in one line when both say the same
+ * Where the sightings and the caught numbers are kept, in one line when both say the same
  * (saved to the account, or this browser only), and each its own line
  * otherwise, so a problem with either still shows.
  */
@@ -33,18 +33,18 @@ function KeptNote() {
   const a = useListSync(logSync);
   const b = useListSync(dexSync);
   if (status === "loading") return null;
-  if (status !== "in") return <ListSyncNote sync={logSync} thing="your Index" />;
+  if (status !== "in") return <ListSyncNote sync={logSync} thing="your numbers" />;
   if (a.status === "synced" && b.status === "synced") return <span>Saved to your account: you’ll find both on any device you log in on.</span>;
   return (
     <>
-      <ListSyncNote sync={logSync} thing="your Log" />
+      <ListSyncNote sync={logSync} thing="your sightings" />
       <ListSyncNote sync={dexSync} thing="your caught numbers" />
     </>
   );
 }
 
 /**
- * The foot of the Dex: every way to keep a copy (the Log out and in, the
+ * The foot of My numbers: every way to keep a copy (the sightings out and in, the
  * caught numbers out) and where each list is kept, on one quiet line. These
  * were two boxes of their own, one in the Log's side column and one under
  * the cards; folded here, nothing gone.
@@ -61,22 +61,22 @@ export function DexBackup() {
   const importLog = async (file: File) => {
     try {
       const { added, skipped } = log.importJson(await file.text());
-      flash(skipped ? `${added} came in, ${skipped} left out: the Log is full (${LOG_MAX.toLocaleString()}).` : added === 1 ? "1 entry came in." : `${added} entries came in.`);
+      flash(skipped ? `${added} came in, ${skipped} left out: your list is full (${LOG_MAX.toLocaleString()}).` : added === 1 ? "1 sighting came in." : `${added} sightings came in.`);
     } catch {
-      flash("That file is not a Log export.");
+      flash("That file does not hold any sightings.");
     }
   };
 
   return (
     <footer className={d.backup} aria-label="Keep a copy">
       <span className="microcap">Keep a copy</span>
-      <button type="button" className={miniBtn} onClick={() => saveFile(log.exportJson(), `cyphers-log-${nowLocal().slice(0, 10)}.json`)} title={`Your Log as a file. It holds up to ${LOG_MAX.toLocaleString()} entries: save a copy now and then.`}>
-        Save my Log
+      <button type="button" className={miniBtn} onClick={() => saveFile(log.exportJson(), `my-sightings-${nowLocal().slice(0, 10)}.json`)} title={`Your sightings as a file. The list holds up to ${LOG_MAX.toLocaleString()}: save a copy now and then.`}>
+        Save my sightings
       </button>
-      <button type="button" className={miniBtn} onClick={() => fileRef.current?.click()} title="Bring in a Log file you saved before">
-        Import a Log
+      <button type="button" className={miniBtn} onClick={() => fileRef.current?.click()} title="Bring in a file of sightings you saved before">
+        Import sightings
       </button>
-      <button type="button" className={miniBtn} onClick={() => saveFile(dex.exportJson(), "my-dex.json")} title="Your caught numbers as a file of your own">
+      <button type="button" className={miniBtn} onClick={() => saveFile(dex.exportJson(), "my-caught-numbers.json")} title="Your caught numbers as a file of your own">
         Save my caught numbers
       </button>
       <input

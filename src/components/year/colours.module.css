@@ -1,0 +1,1034 @@
+/*
+ * The calendar's colours: the invitation, the Colours panel,
+ * the swatches, and the rows of brands and animations in the note box. Every
+ * thing that shows a member's colour has --c (it), --ink (what reads on it)
+ * and --lit (itself as ink on the dark) from paint.ts; --tone and --tone-lit
+ * are the mode's, from the page.
+ */
+
+/* ---- what the cards share: glass in the card's own colour, a gleam across it ---- */
+
+.mode,
+.kit,
+.inviteCard {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--lit, #cfe0d2) 26%, transparent);
+  border-radius: 14px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--c, #fff) 13%, #0c110e), #080b09 70%);
+  color: var(--color-ink-1);
+  font: 600 14px/1.2 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.mode::after,
+.kit::after,
+.inviteCard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.2) 50%, transparent 65%);
+  transform: translateX(-130%);
+  pointer-events: none;
+}
+.mode:hover,
+.kit:hover,
+.inviteCard:hover {
+  border-color: var(--lit, #cfe0d2);
+}
+.mode:hover::after,
+.kit:hover::after,
+.inviteCard:hover::after {
+  transform: translateX(130%);
+  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mode[aria-pressed="true"],
+.kit[aria-pressed="true"] {
+  border-color: var(--lit, var(--tone-lit));
+  box-shadow:
+    inset 0 0 0 1px var(--lit, var(--tone-lit)),
+    0 0 24px -10px var(--lit, var(--tone-lit));
+}
+.cardName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* a scrap of a month: two weeks of little squares, some of them filled */
+.tiny {
+  --d: 8px;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(7, var(--d));
+  grid-auto-rows: var(--d);
+  gap: 2px;
+}
+.tiny i {
+  border-radius: 2.5px;
+  background: rgba(255, 255, 255, 0.11);
+}
+
+/* ---- the invitation: one slim band over the month -------------------------------- */
+
+.invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 26px;
+  padding: 14px 16px 14px 22px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background:
+    radial-gradient(50% 160% at 100% 0%, color-mix(in srgb, var(--tone) 13%, transparent), transparent 70%),
+    linear-gradient(165deg, #0e1512, #060907);
+}
+.inviteWords h2 {
+  margin: 0;
+  font-size: clamp(27px, 2.5vw, 34px);
+}
+.inviteWords p {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--color-ink-2);
+}
+.inviteCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 156px));
+  gap: 10px;
+}
+.inviteCard {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 9px;
+  height: 78px;
+  padding: 0 16px;
+}
+.inviteCard .tiny {
+  --d: 13px;
+  gap: 3px;
+  grid-template-columns: repeat(7, var(--d));
+}
+.inviteCard .tiny i {
+  border-radius: 3.5px;
+}
+/* words that are a button, quietly: a finger's height to press, and the line they stand in stays a line */
+.quiet {
+  margin: -11px -6px;
+  padding: 11px 6px;
+  border: 0;
+  background: none;
+  color: var(--color-ink-2);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.quiet:hover {
+  color: var(--color-ink-1);
+  text-decoration-color: currentColor;
+}
+
+/* ---- the panel ------------------------------------------------------------------------ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 18px 18px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--tone-lit) 34%, transparent);
+  background:
+    radial-gradient(70% 130% at 0% 0%, color-mix(in srgb, var(--tone) 12%, transparent), transparent 65%),
+    linear-gradient(165deg, #0e1512, #060907);
+  box-shadow: 0 26px 60px -34px #000;
+  scroll-margin-top: 62px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+}
+.head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 30px;
+  outline: none;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-ink-1);
+  font: 600 13px var(--font-sans);
+  cursor: pointer;
+}
+.switch:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.switchArt {
+  display: inline-flex;
+  gap: 4px;
+  color: var(--tone-lit);
+}
+.switchArt svg {
+  width: 17px;
+  height: 17px;
+}
+.switch[aria-checked="false"] .switchArt {
+  color: var(--color-ink-4);
+}
+.track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background-color 0.2s ease;
+}
+.track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.switch[aria-checked="true"] .track {
+  background: var(--color-primary);
+}
+.switch[aria-checked="true"] .track::after {
+  background: #06100a;
+  transform: translateX(16px);
+}
+.switchWord {
+  min-width: 1.8em;
+  color: var(--color-ink-2);
+  text-align: left;
+}
+.close,
+.end,
+.tick {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--color-ink-3);
+  cursor: pointer;
+}
+.close svg,
+.end svg {
+  width: 17px;
+  height: 17px;
+}
+.close {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+}
+.close:hover,
+.end:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* the three steps side by side, their headings on one line and their rows as high as each other */
+.steps {
+  display: grid;
+  grid-template-columns: 184px 296px minmax(0, 1fr);
+  gap: 16px 24px;
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.step h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 500 11px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}
+.step h3 b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--tone);
+  color: var(--tone-ink);
+  letter-spacing: 0;
+}
+/* the third heading has its button beside it, and still stands on the others' line */
+.stepHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 20px;
+}
+.cards {
+  display: grid;
+  gap: 8px;
+}
+.mode,
+.kit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 50px;
+  padding: 0 14px 0 12px;
+}
+.kit {
+  justify-content: space-between;
+}
+.kitColours {
+  display: grid;
+  grid-template-columns: repeat(8, 20px);
+  gap: 4px;
+}
+.kitColours i {
+  height: 20px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+/* ---- the brands ------------------------------------------------------------------------ */
+
+.brands {
+  display: grid;
+  grid-auto-flow: dense;
+  gap: 8px;
+  /* four rows and half of the next, so a long list shows that it goes on */
+  max-height: 266px;
+  /* room for the ring of a picked swatch, which the scrolling would cut off */
+  margin: -4px;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+/* up to three stand beside the three modes and the three kits, row by row */
+.brands[data-many] {
+  grid-template-columns: repeat(auto-fill, minmax(min(228px, 100%), 1fr));
+}
+/* the half row fades out while there is more under it, and stands clear at the end (where a browser can't tell, it is just cut) */
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 768px) {
+    .brands {
+      mask-image: linear-gradient(to bottom, #000 calc(100% - var(--more)), transparent);
+      animation: clear-end linear both;
+      animation-timeline: scroll(self);
+    }
+  }
+  @property --more {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+  @keyframes clear-end {
+    from,
+    90% {
+      --more: 34px;
+    }
+    to {
+      --more: 0px;
+    }
+  }
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  min-width: 0;
+  padding: 0 4px 0 8px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--lit) 34%, transparent);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--c) 15%, #0c110e), #080b09 75%);
+  transition: opacity 0.2s ease;
+}
+.brand[data-open] {
+  border-color: var(--lit);
+}
+.brand[data-dim] {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: none;
+}
+.brandColour {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 28%, transparent);
+  cursor: pointer;
+}
+/* a finger's worth of room round the swatch */
+.brandColour::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.brandColour:hover {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 28%, transparent),
+    0 0 0 2px var(--lit);
+}
+.brand[data-dim] .brandColour {
+  opacity: 0.45;
+}
+.brandWords {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  cursor: text;
+}
+/* the name reads as words and types as a box */
+.brandWords input {
+  width: 100%;
+  min-width: 0;
+  padding: 1px 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: transparent;
+  color: var(--color-ink-1);
+  font: 600 14px/1.25 var(--font-sans);
+  text-overflow: ellipsis;
+}
+.brandWords input:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.brandWords input:focus {
+  background: rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 0 1px var(--lit);
+}
+/* these light up on their own: the site's ring would draw a second one */
+.brandWords input:focus-visible,
+.picker .hex:focus-visible,
+.head h2:focus-visible {
+  outline: none;
+}
+.brand[data-dim] .brandWords input {
+  color: var(--color-ink-3);
+}
+.brandWords small {
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--color-ink-3);
+}
+.tick > span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  color: transparent;
+}
+.tick svg {
+  width: 17px;
+  height: 17px;
+}
+.tick:hover > span {
+  border-color: #fff;
+}
+.tick[aria-checked="true"] > span {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #06100a;
+}
+.brandPicker {
+  grid-column: 1 / -1;
+  padding: 2px 0 4px;
+  scroll-margin: 8px;
+}
+.add {
+  position: relative;
+  flex: none;
+  height: 32px;
+  padding: 0 14px 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-ink-1);
+  font: 600 13px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* a finger's worth of room round it */
+.add::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.add:hover {
+  border-color: var(--tone-lit);
+}
+/* no brand yet: the way to add one fills the place where they will stand */
+.none {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  min-height: 84px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--color-ink-1);
+  font: 600 15px/1.3 var(--font-sans);
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+}
+.none small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+.none:hover {
+  border-color: var(--tone-lit);
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+}
+.foot {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+}
+.done {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+}
+.hint {
+  flex: 1;
+  margin: 0;
+  text-wrap: balance;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--color-ink-3);
+}
+.hint[data-bad] {
+  color: var(--color-danger-text);
+}
+
+/* ---- the swatches: a kit's eight, and any other -------------------------------------- */
+
+.picker {
+  --swatch: 36px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, var(--swatch))) repeat(2, minmax(72px, 1fr));
+  gap: 6px;
+}
+.swatch,
+.custom {
+  position: relative;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 28%, transparent);
+  cursor: pointer;
+}
+.swatch {
+  padding: 0;
+  border: 0;
+}
+.swatch:hover,
+.custom:hover {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 28%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--lit) 65%, transparent);
+}
+/* the one worn: a tick in its own ink, and a ring a hair away from it */
+.swatch[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 28%, transparent),
+    0 0 0 2px #0a0f0c,
+    0 0 0 4px var(--lit);
+}
+.swatch[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 7px;
+  height: 13px;
+  border: solid var(--ink);
+  border-width: 0 2.5px 2.5px 0;
+  transform: translate(-50%, -50%) rotate(43deg);
+}
+.custom {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  font: 600 12.5px var(--font-sans);
+}
+.custom:not([data-on]) {
+  background: none;
+  box-shadow: none;
+  border: 1px dashed rgba(255, 255, 255, 0.4);
+  color: var(--color-ink-1);
+}
+.custom:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 70%, transparent);
+  outline-offset: 2px;
+}
+/* the device's own colour box, over the whole cell */
+.custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.hex {
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 11px;
+  border: 1px solid var(--color-line-ctrl);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--color-ink-1);
+  font: 500 13px var(--font-mono);
+  text-align: center;
+  outline: none;
+}
+.hex:focus {
+  border-color: var(--tone-lit);
+}
+.hex[aria-invalid="true"] {
+  border-color: var(--color-danger-text);
+}
+.wrong {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12.5px;
+  text-align: right;
+  color: var(--color-danger-text);
+}
+
+/* ---- the note box: whose it is, and what it plays --------------------------------------- */
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+/* every line filled from edge to edge, whatever the names' lengths: nothing cut off, and nothing to slide */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  max-width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 13px 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--lit, #cfe0d2) 40%, transparent);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-ink-2);
+  font: 600 12.5px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip::before {
+  content: "";
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.chip:hover {
+  border-color: var(--lit, #cfe0d2);
+  color: var(--color-ink-1);
+}
+.chip[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--ink) 30%, var(--c));
+  background: var(--c);
+  color: var(--ink);
+}
+.chip[aria-pressed="true"]::before {
+  background: var(--ink);
+  box-shadow: none;
+}
+/* the rest of the brands */
+.chip[data-more] {
+  padding: 0 13px;
+}
+.chip[data-more]::before {
+  display: none;
+}
+/* any other colour: a dashed one until it has been used */
+.chip[data-custom]:not([aria-pressed="true"]) {
+  border: 1px dashed rgba(255, 255, 255, 0.34);
+}
+.chip[data-custom]:not([aria-pressed="true"])::before {
+  content: "＋";
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+}
+.pickBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12.5px;
+}
+/* in a narrow box: two rows of six, Custom and the code two wide each */
+.pickBox .picker {
+  width: 100%;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.pickBox :is(.custom, .hex) {
+  grid-column: span 2;
+}
+.fxRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.caption {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--color-ink-3);
+}
+.caption b {
+  margin-right: 3px;
+  color: var(--color-ink-1);
+  font-weight: 600;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+.tile {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  padding: 0;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+.tile svg {
+  width: 22px;
+  height: 22px;
+}
+/* a mouse reads its name in the line above */
+.tile > span {
+  display: none;
+}
+.tile:hover {
+  border-color: var(--lit);
+  color: var(--lit);
+}
+.tile[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--ink) 30%, var(--c));
+  background: var(--c);
+  color: var(--ink);
+  box-shadow: 0 0 18px -6px var(--lit);
+}
+
+/* ---- narrower: the modes and the kits in rows of three, the brands under them ------------- */
+
+@media (max-width: 1180px) {
+  /* the invitation too: its words in one line each, the three modes across under them */
+  .invite {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 16px 16px;
+  }
+  .inviteCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kit {
+    height: 62px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+  }
+  .kitColours {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .kitColours i {
+    height: 16px;
+    border-radius: 5px;
+  }
+  .brands {
+    grid-template-columns: repeat(auto-fill, minmax(min(228px, 100%), 1fr));
+  }
+}
+
+/* a tablet: a mode's scrap of a month beside its name, so the band stays slim */
+@media (min-width: 768px) and (max-width: 1180px) {
+  .inviteCard {
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: center;
+    gap: 13px;
+    height: 58px;
+  }
+  .inviteCard .tiny {
+    --d: 10px;
+  }
+}
+
+/* ---- a phone: a sheet from the bottom, with the month in sight over it ----------------------- */
+
+@media (max-width: 767px) {
+  .invite {
+    padding: 14px;
+  }
+  .inviteCards {
+    gap: 8px;
+  }
+  .inviteCard {
+    height: 70px;
+    padding: 0 10px;
+  }
+  .inviteCard .tiny {
+    --d: clamp(8px, 2.6vw, 11px);
+    gap: 2px;
+  }
+  .inviteCard .cardName,
+  .mode .cardName {
+    font-size: 13px;
+  }
+  .panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+    z-index: 45;
+    gap: 12px;
+    max-height: min(56dvh, 520px);
+    padding: 0 12px;
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -22px 50px rgba(0, 0, 0, 0.7);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* what is opened or typed in comes to rest between the two, not under them (the foot is this high with an Undo line in it) */
+    scroll-padding: 64px 0 146px;
+  }
+  /* and its title, the switch and the cross at its head */
+  .head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    gap: 8px;
+    margin: 0 -12px;
+    padding: 10px 12px 8px;
+    background: linear-gradient(to bottom, #0b120f 84%, transparent);
+  }
+  .head h2 {
+    font-size: 26px;
+  }
+  .switch {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .switchArt,
+  .switchWord {
+    display: none;
+  }
+  .steps {
+    gap: 12px;
+  }
+  .step {
+    gap: 7px;
+  }
+  .mode {
+    height: 58px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .tiny {
+    --d: 7px;
+  }
+  .kit {
+    height: 74px;
+    padding: 0 10px;
+  }
+  .kitColours {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .kitColours i {
+    height: 15px;
+  }
+  .brands {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .brandWords input {
+    font-size: 16px; /* no zoom on iOS */
+  }
+  .picker {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .custom,
+  .hex {
+    grid-column: span 2;
+  }
+  /* the bright button, and the last change's Undo, stay at the sheet's foot */
+  .foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 0 -12px;
+    /* the list fades out above the words, not behind their first line */
+    padding: 18px 12px 12px;
+    background: linear-gradient(to top, #070b09 calc(100% - 16px), transparent);
+  }
+}
+/* the narrowest phones: the title, the switch and ✕ still in one line, and the hint in two */
+@media (max-width: 380px) {
+  .head h2 {
+    font-size: 23px;
+    white-space: nowrap;
+  }
+  .switch {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .hint {
+    font-size: 12px;
+  }
+  .done > button {
+    padding-inline: 14px;
+  }
+}
+/* fingers, on a tablet as on a phone: nothing under 40px, and a name under each animation, which a mouse reads by pointing at it */
+@media (pointer: coarse) {
+  .chip,
+  .add {
+    height: 40px;
+  }
+  .add::after {
+    display: none;
+  }
+  /* as high as its button, or that would stand on the first brand */
+  .stepHead {
+    height: 40px;
+  }
+  .picker {
+    --swatch: 42px;
+  }
+  .swatch,
+  .custom,
+  .hex {
+    height: 42px;
+  }
+  .hex,
+  .brandWords input {
+    font-size: 16px; /* no zoom on iOS */
+  }
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tile {
+    height: 54px;
+    align-content: center;
+    gap: 3px;
+  }
+  .tile > span {
+    display: block;
+    font: 600 11px/1.2 var(--font-sans);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel,
+  .invite {
+    animation: open 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes open {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+  @media (max-width: 767px) {
+    .panel {
+      animation-name: up;
+    }
+    @keyframes up {
+      from {
+        transform: translateY(100%);
+      }
+    }
+  }
+}

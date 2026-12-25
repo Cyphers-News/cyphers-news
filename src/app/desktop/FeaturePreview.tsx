@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import s from "./desktop.module.css";
 
-const features = ["Calculator", "Log", "Sync", "Dex"];
+const features = ["Calculator", "Log", "Sync", "Index"];
 const interval = 6000;
 
 const paths = ["/desktop/calculator", "/desktop/tour/log", "/desktop/tour/sync", "/almanac"];

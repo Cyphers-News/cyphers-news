@@ -4,8 +4,9 @@ import type { Report } from "./common";
 /**
  * Reports the member kept, in this browser and, signed in, in their account
  * too (src/lib/account-lists/). `editedAt` is set when the text changes after
- * saving (a note added to a logged tarot reading), so the account copy is
- * brought up to date; `savedAt` stays the moment it was saved.
+ * saving (a note added to a logged tarot reading) and goes again once the
+ * account has the change; `was` is how it read before, for when another
+ * device changed it meanwhile. `savedAt` stays the moment it was saved.
  *
  * Up to SAVED_MAX are kept: saving one more lets the oldest go, here and
  * (as a removal) in the account. The merge the sync arrives at is never cut,
@@ -13,7 +14,7 @@ import type { Report } from "./common";
  * refuses the newest and they stay in the browser, which the library says.
  */
 export const SAVED_MAX = 200;
-export type Saved = { id: string; kind: string; title: string; subtitle: string; savedAt: string; text: string; editedAt?: string };
+export type Saved = { id: string; kind: string; title: string; subtitle: string; savedAt: string; text: string; editedAt?: string; was?: { title: string; text: string } };
 
 const KEY = "cyphers.reports.v1";
 let cached: Saved[] | null = null;
@@ -59,9 +60,16 @@ export function reportText(r: Report): string {
 }
 
 function subscribe(l: () => void) {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== KEY) return;
+    cached = null;
+    l();
+  };
   listeners.add(l);
+  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(l);
+    window.removeEventListener("storage", onStorage);
   };
 }
 
@@ -77,6 +85,11 @@ function keep(s: Saved) {
 
 export const saved = {
   all: load,
+  /** The list as the browser holds it now: another tab may have written it since. */
+  reread() {
+    cached = null;
+    return load();
+  },
   subscribe,
   /** The merge the account sync arrived at, newest first, whole. */
   replace(next: Saved[]) {
@@ -95,7 +108,7 @@ export const saved = {
   /** Changes a kept report's title, subtitle or text in place. */
   edit(id: string, patch: Partial<Pick<Saved, "title" | "subtitle" | "text">>) {
     const now = new Date().toISOString();
-    write(load().map((s) => (s.id === id ? { ...s, ...patch, editedAt: now } : s)));
+    write(load().map((s) => (s.id === id ? { ...s, ...patch, editedAt: now, was: s.editedAt ? s.was : { title: s.title, text: s.text } } : s)));
   },
   remove(id: string) {
     write(load().filter((s) => s.id !== id));

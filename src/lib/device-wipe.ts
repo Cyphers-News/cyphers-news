@@ -1,7 +1,7 @@
 /**
  * The personal things this site keeps in the browser's storage. When a
  * member deletes their account, these copies go too, so the next person on
- * a shared computer does not find their birth details, planner, Dex, kept
+ * a shared computer does not find their birth details, planner, numbers, kept
  * dates, saved readings, journal, Akashic notebook or phrase history. Page choices (theme,
  * rain, sidebar) are not personal and stay.
  *
@@ -18,6 +18,8 @@ export const PERSONAL_DEVICE_KEYS = [
   "cyphers.calc.bridge.v1",
   "cyphers.dex.v1",
   "cyphers.dates.v1",
+  // brand names out of the calendar's notes, ticked in Colours and not kept yet
+  "cyphers.year.ticked.v1",
   "cyphers.reports.v1",
   "cyphers.log.v1",
   "cyphers.saved-phrases.v1",

@@ -1,37 +1,43 @@
 "use client";
 
 import { useId, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { inputClass, miniBtn, primaryBtn } from "@/components/form-styles";
+import { inputClass, primaryBtn, secondaryBtn } from "@/components/form-styles";
 import { MAX_TEXT, MAX_TITLE } from "@/lib/planner/store";
 import { daysFrom, MAX_SPAN_DAYS, spanWords, textRoom } from "@/lib/year/items";
+import type { Mark } from "@/lib/year/label";
 import { addDays, isPlainDay } from "@/lib/year/types";
+import { LookRows } from "./LookRows";
+import type { CalendarLook } from "./look-store";
 import styles from "./year.module.css";
 
 export type DraftKind = "note" | "yearly" | "plan";
 /**
  * What is being written. `end` is the last day of a note over several days
  * ("" for one day); `from` is its first day as the calendar shows it (a
- * yearly note's day this year), when that is not the panel's day.
+ * yearly note's day this year), when that is not the panel's day. `mark` is
+ * the colour or animation picked by hand, when its words don't decide.
  */
-export type Draft = { text: string; time: string; kind: DraftKind; detail: string; end?: string; from?: string; editing?: { id: string } };
+export type Draft = { text: string; time: string; kind: DraftKind; detail: string; end?: string; from?: string; mark?: Mark; editing?: { id: string } };
 
 /**
  * A note for the day (kept with the Dates page's kept dates: 80 characters,
  * an optional time, once or every year) or a plan (on the Planner too: a
  * title, a date and a note). Says what it costs before it is written.
  */
-export function NoteEditor({ day, initial, onSave, onCancel }: { day: string; initial: Draft; onSave: (d: Draft) => string | null; onCancel: () => void }) {
+export function NoteEditor({ day, initial, look, onChange, onSave, onCancel, onBrands }: { day: string; initial: Draft; look: CalendarLook; /** Every change, so the words outlast the panel (./unsaved). */ onChange: (d: Draft) => void; onSave: (d: Draft) => string | null; onCancel: () => void; onBrands: () => void }) {
   const [d, setD] = useState<Draft>(initial);
   const [error, setError] = useState<string | null>(null);
   const id = useId();
   const first = d.from ?? day;
   // a last day only counts once it is a real day after the first (a date box sends half-typed years)
   const end = d.kind !== "plan" && d.end && isPlainDay(d.end) && d.end > first && daysFrom(first, d.end) <= MAX_SPAN_DAYS ? d.end : undefined;
-  const max = d.kind === "plan" ? MAX_TITLE : textRoom(d.time || undefined, end);
+  const max = d.kind === "plan" ? MAX_TITLE : textRoom(d.time || undefined, end, d.mark);
   // a change never cuts the text short: too long for its kind, the counter goes below zero and saving says so
   const set = (patch: Partial<Draft>) => {
     setError(null);
-    setD((x) => ({ ...x, ...patch }));
+    const next = { ...d, ...patch };
+    setD(next);
+    onChange(next);
   };
   // a note being edited keeps its kind: turning it yearly would give it a new id, which the account sync can't follow
   const kinds: { k: DraftKind; label: string }[] = d.editing
@@ -94,15 +100,17 @@ export function NoteEditor({ day, initial, onSave, onCancel }: { day: string; in
       </div>
       {d.kind !== "plan" ? (
         <>
-          <label className="flex items-center gap-3">
-            <span className="microcap">Time (optional)</span>
-            <input type="time" className={`${inputClass} ${styles.field} !w-auto`} value={d.time} onChange={(e) => set({ time: e.target.value })} />
-          </label>
-          <label className="flex flex-wrap items-center gap-3">
-            <span className="microcap">Last day (optional)</span>
-            <input type="date" min={addDays(first, 1)} max={addDays(first, MAX_SPAN_DAYS)} className={`${inputClass} ${styles.field} !w-auto`} value={d.end ?? ""} onChange={(e) => set({ end: e.target.value })} />
-            {end && <span className="text-micro text-ink-3">{spanWords(first, end)}</span>}
-          </label>
+          <div className={styles.when}>
+            <label>
+              <span className="microcap">Time, if any</span>
+              <input type="time" className={`${inputClass} ${styles.field}`} value={d.time} onChange={(e) => set({ time: e.target.value })} />
+            </label>
+            <label>
+              <span className="microcap">Last day, if any</span>
+              <input type="date" min={addDays(first, 1)} max={addDays(first, MAX_SPAN_DAYS)} className={`${inputClass} ${styles.field}`} value={d.end ?? ""} onChange={(e) => set({ end: e.target.value })} />
+            </label>
+            {end && <p className="m-0 text-micro text-ink-3">{spanWords(first, end)}</p>}
+          </div>
         </>
       ) : (
         <label className="flex flex-col gap-1">
@@ -110,6 +118,7 @@ export function NoteEditor({ day, initial, onSave, onCancel }: { day: string; in
           <textarea className={`${inputClass} ${styles.field} min-h-[4.5em]`} value={d.detail} maxLength={MAX_TEXT} onChange={(e) => set({ detail: e.target.value })} />
         </label>
       )}
+      <LookRows text={d.text} mark={d.mark} look={look} onMark={(mark) => set({ mark })} onBrands={onBrands} />
       {error && (
         <p role="alert" className="m-0 text-small text-danger-text">
           {error}
@@ -119,7 +128,7 @@ export function NoteEditor({ day, initial, onSave, onCancel }: { day: string; in
         <button type="submit" className={primaryBtn} disabled={!d.text.trim()}>
           {d.editing ? "Save" : d.kind === "plan" ? "Add the plan" : "Add the note"}
         </button>
-        <button type="button" className={miniBtn} onClick={onCancel}>
+        <button type="button" className={secondaryBtn} onClick={onCancel}>
           Cancel
         </button>
       </div>

@@ -21,15 +21,15 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { number } = await params;
   const entry = await almanacEntry(Number(number));
-  if (!entry) return { title: "Almanac" };
+  if (!entry) return { title: "Index" };
   const topics = [...new Set(entry.keyDecodes.map((k) => k.topic))].length;
   return {
-    title: `${entry.n} · Almanac`,
+    title: `${entry.n} · Index`,
     description: `${entry.words}. ${entry.tagline}. ${entry.topMatches.length} top matches, ${entry.keyDecodes.length} key decodes across ${topics} topics, and phrases that come to ${entry.n}.`,
   };
 }
 
-/** One number of the Almanac: its profile for everyone, its phrases for members. */
+/** One number of the Index (the Almanac, until it had that name too): its profile for everyone, its phrases for members. */
 export default function EntryPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<p className="text-ink-3">Loading…</p>}>
@@ -98,7 +98,7 @@ async function MemberSections({ n, entryPromise }: { n: number; entryPromise: Re
       <KeyDecodes entry={entry} index={index} />
       <CipherPages entry={entry} index={index} />
       <p className="m-0 text-tiny text-ink-4">
-        Entry {n} · the Cyphers News Almanac, edition of {index.builtAt}. Values are the calculator&apos;s, in its default mode.
+        Entry {n} · the Cyphers News Index, edition of {index.builtAt}. Values are the calculator&apos;s, in its default mode.
       </p>
     </>
   );

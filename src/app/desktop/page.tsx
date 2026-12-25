@@ -35,11 +35,11 @@ export default function Desktop() {
           <small>{native ? "Desktop beta · v0.1.7" : "Browser app · Mac & Windows"}</small>
           <h1>Cyphers<br /><em>Desktop</em></h1>
           {native ? <>
-          <p>Keep the calculator open and jump straight to Log, Sync or Dex with a keyboard shortcut.</p>
+          <p>Keep the calculator open and jump straight to the Log, Sync or the Index with a keyboard shortcut.</p>
           <Downloads links={links} preview={preview} />
           <details className={s.browser}><summary>Install the browser version instead</summary><Setup /></details>
           </> : <>
-            <p>Open Cyphers in its own window. Decode phrases, explore the Dex and join other members in Log and Sync.</p>
+            <p>Open Cyphers in its own window. Decode phrases, look numbers up in the Index and join other members in the Log and Sync.</p>
             <div className={s.browser}><Setup /></div>
             <div className={s.spec}>Native Mac and Windows installers are in private testing.</div>
           </>}

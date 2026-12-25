@@ -272,7 +272,7 @@ export function Publish({ userId, fillDraft, preferCalculator = false }: { prefe
         </div>
       )}
       <div className={`${s.publishFields} flex flex-wrap gap-2 items-stretch`}>
-        <input ref={inputRef} value={phrase} onChange={(e) => { setPhrase(e.target.value); if (!e.target.value.trim()) { setExtra([]); setCypher(null); } }} placeholder="Type a phrase to publish…" aria-label="Phrase to publish" className={`${inputClass} flex-1 min-w-[12em]`} maxLength={500} enterKeyHint="send" list={recent.length ? listId : undefined} autoComplete="off" />
+        <input ref={inputRef} value={phrase} onChange={(e) => { setPhrase(e.target.value); if (!e.target.value.trim()) { setExtra([]); setCypher(null); } }} placeholder="Type a phrase…" aria-label="Phrase to publish" className={`${inputClass} flex-1 min-w-[12em]`} maxLength={500} enterKeyHint="send" list={recent.length ? listId : undefined} autoComplete="off" />
         {recent.length > 0 && (
           <datalist id={listId}>
             {recent.map((h) => (

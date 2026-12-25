@@ -1,26 +1,29 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { entrySpread, type TarotEntry } from "@/lib/tarot/log";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { entrySpread, ownName, type TarotEntry } from "@/lib/tarot/log";
+import { buildReading } from "@/lib/tarot/reading";
 import { miniBtn } from "@/components/form-styles";
-import { ReadingSheet } from "./ReadingSheet";
-import { SpreadTable } from "./SpreadTable";
+import { KeptFields } from "./KeptFields";
+import { ReadingSheet, type SheetHandle } from "./ReadingSheet";
+import { SpreadTable, useBeside } from "./SpreadTable";
 import { usePersonal } from "./usePersonal";
 import s from "./holo.module.css";
+import r from "./reading.module.css";
 
 /** When each card turns over: the same timing as "Deal for me" on the Reading tab. */
 const dealDelay = (i: number) => 260 + i * 220;
-/** How long a flip takes (holo.module.css .flipInner). */
-const FLIP_MS = 850;
 
 /**
- * A kept reading, dealt again: the same cards land in the same places on the
- * table, face down, and turn over one by one as they did the first time
- * (the Celtic Cross as a cross), with the written reading under them, notes,
- * clarifiers and the "Just for you" lines included. "Deal it again" runs the
- * deal once more. Nothing is saved, changed or sent.
+ * A kept reading, opened again: the same page as a fresh one (ReadingSheet.tsx),
+ * the download included, with its cards dealt once more under the hero, the
+ * same cards in the same places, face down and turning over one by one (the
+ * Celtic Cross as a cross). "Deal it again" runs the deal once more. The
+ * hero comes first here, where a fresh reading has the table first: it is
+ * the cover that was pressed, opened. Opening it saves, changes and sends
+ * nothing; the name and the note at the foot change only when they are saved.
  *
- * The Tarot log opens its readings with it. Anywhere else a kept reading
+ * Tarot reports opens its readings with it. Anywhere else a kept reading
  * reopens (the saved-reports library), read the saved report and pass it in:
  *
  *   import { parseTarot } from "@/lib/tarot/log";
@@ -28,48 +31,52 @@ const FLIP_MS = 850;
  *   const entry = parseTarot(saved); // a Saved of kind "tarot"; null for anything else
  *   {entry && <TarotReplay entry={entry} id={`saved-${saved.id}`} />}
  *
- * `id` has to be unique on the page: it names the sheet, its printed copy
- * and each card's line, which a tap on a card on the table scrolls to.
+ * `id` has to be unique on the page. `actions` are the quiet buttons at the
+ * reading's foot; `children` stand beside the name and the note (in Tarot
+ * reports the collections, in the library what it can do with any reading).
  */
-export function TarotReplay({ entry, id = `replay-${entry.id}` }: { entry: TarotEntry; id?: string }) {
+export function TarotReplay({ entry, id = `replay-${entry.id}`, actions, children }: { entry: TarotEntry; id?: string; actions?: ReactNode; children?: ReactNode }) {
   const [round, setRound] = useState(0);
+  const sheet = useRef<SheetHandle>(null);
   const spread = useMemo(() => entrySpread(entry), [entry]);
+  const reading = useMemo(() => buildReading(spread, entry.cards, entry.question, entry.intention, entry.clarifiers), [spread, entry]);
   const personal = usePersonal(entry.cards, entry.clarifiers, entry.at, entry.id);
-  const anchor = `${id}-card`;
-  // the written reading rises once most of the cards are face up (sooner for a big spread)
-  const sheetAfter = Math.min(dealDelay(entry.cards.length - 1) + FLIP_MS, 1400);
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className={s.stage} aria-label={`${spread.name}, dealt again`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="eyebrow m-0 flex items-center gap-[0.7em]">
-            <span aria-hidden="true" className="text-primary">
-              ◆
-            </span>
-            As you drew it
-          </p>
-          <button type="button" className={miniBtn} onClick={() => setRound((n) => n + 1)} title="Turn the cards over and deal them again">
-            <span aria-hidden="true">↺</span> Deal it again
-          </button>
+    <ReadingSheet
+      ref={sheet}
+      id={id}
+      reading={reading}
+      at={entry.at}
+      called={ownName(entry)}
+      personal={personal}
+      actions={actions}
+      table={
+        <section className={s.stage} data-beside={useBeside(spread.key)} aria-label={`${spread.name}, dealt again`}>
+          <div className={s.again}>
+            <p className="eyebrow m-0 flex items-center gap-[0.7em]">
+              <span aria-hidden="true" className="text-primary">
+                ◆
+              </span>
+              As you drew it
+            </p>
+            <button type="button" className={`${miniBtn} min-h-[40px]`} onClick={() => setRound((n) => n + 1)} title="Turn the cards over and deal them again">
+              <span aria-hidden="true">↺</span> Deal<i> it</i> again
+            </button>
+          </div>
+          <SpreadTable spread={spread} cards={entry.cards} dealKey={`replay-${round}`} delayOf={dealDelay} onOpen={(i) => sheet.current?.open(i)} />
+        </section>
+      }
+    >
+      <section className={r.panel} aria-labelledby={`${id}-yours`}>
+        <h3 id={`${id}-yours`} className={r.heading}>
+          Make it yours
+        </h3>
+        <div className={r.yours} data-two={children ? "" : undefined}>
+          <KeptFields e={entry} />
+          {children && <div>{children}</div>}
         </div>
-        {entry.question && <p className="m-0 text-small text-ink-2 italic text-center">“{entry.question}”</p>}
-        <SpreadTable spread={spread} cards={entry.cards} dealKey={`replay-${round}`} delayOf={dealDelay} anchor={anchor} />
       </section>
-      <div className={s.rise} style={{ animationDelay: `${sheetAfter}ms` }}>
-        <ReadingSheet
-          spread={spread}
-          cards={entry.cards}
-          question={entry.question}
-          at={entry.at}
-          note={entry.note}
-          id={id}
-          intention={entry.intention}
-          clarifiers={entry.clarifiers}
-          personal={personal}
-          anchor={anchor}
-        />
-      </div>
-    </div>
+    </ReadingSheet>
   );
 }
