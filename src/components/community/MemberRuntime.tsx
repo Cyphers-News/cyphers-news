@@ -38,14 +38,20 @@ export function MemberRuntime() {
       if (document.visibilityState === "visible") {
         beat();
         historySync.back();
-      }
+      } else historySync.leave();
     };
-    const onLeave = () => {
-      historySync.flush();
+    const flushLists = () => {
       for (const list of accountLists) list.flush();
     };
+    const onLeave = () => {
+      historySync.leave();
+      flushLists();
+    };
     window.cyphersUnsaved = (leaving) => {
-      if (leaving) onLeave();
+      if (leaving) {
+        historySync.flush();
+        flushLists();
+      }
       return historySync.unsaved() || accountLists.some((list) => list.unsaved());
     };
     document.addEventListener("visibilitychange", onVisible);

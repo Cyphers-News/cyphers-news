@@ -14,7 +14,9 @@ declare global {
     cyphersTakePhrases?: (phrases: string[]) => void;
     /** The calculator's own (public/calc/calc.js): a phrase out of its table, and what puts it back. */
     historyTakeOut?: (phrase: string) => (() => void) | null;
-    /** The calculator's own (public/auth/history-sync.js): its table saved now, not at the next quiet moment. */
+    /** The calculator's own (public/auth/history-sync.js): what was changed in its table goes to the account at once. */
+    histSyncLeave?: () => void;
+    /** And this makes sure of it, and looks what the account has. */
     histSyncFlush?: () => Promise<unknown>;
   }
 }
@@ -173,7 +175,8 @@ export function CalcTopBar({ className }: { className: string }) {
   // history, never the phrase, workspace or any member data.
   const navigatePanel = (next: Omit<Shown, "n"> | null) => {
     if (next) {
-      // a phrase entered a moment ago is in the account before a page that shows it asks for the list
+      // a phrase entered a moment ago leaves for the account before a page that shows it asks for the list
+      window.histSyncLeave?.();
       void window.histSyncFlush?.();
       window.history.pushState({ calcPanel: next.label }, "", next.href);
     } else if (window.history.state?.calcPanel) {

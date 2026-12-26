@@ -13,7 +13,8 @@ import { carry, type HistoryRow } from "./history-carry";
  * list a page shows can be old at any moment, and is never sent. A page only
  * changes the rows of the phrases pressed on it, and then reads the list
  * again. What was pressed is remembered until the account has it, so a failed
- * request, or one whose answer got lost, is simply made again.
+ * request, or one whose answer got lost, is simply made again. The calculator
+ * does the same with its table.
  */
 export type SyncStatus = "off" | "loading" | "synced" | "saving" | "error" | "paused";
 export type SyncState = {
@@ -39,6 +40,8 @@ let unsubscribe: (() => void) | null = null;
 
 /** The account's rows as last read. */
 let rows: HistoryRow[] = [];
+/** Whose list this page last had. */
+let owner: string | null = null;
 /** The list as this page last had it, to tell what a press changed in it. */
 let seen: readonly string[] = [];
 /** Pressed here, and not known to be in the account yet: false for a phrase taken out, true for one put back. */
@@ -50,6 +53,12 @@ let failures = 0;
 /** The round under way, 0 for none: one at a time. */
 let busy = 0;
 let rounds = 0;
+/** What of the pressed ones that round sees to. */
+let asked = new Map<string, boolean>();
+/** A look at the account has become due since that round began. */
+let owed = false;
+/** What was sent as the page was hidden or left. Should it stay, a round waits for that. */
+let left: Promise<unknown> = Promise.resolve();
 /** Goes up when what is under way no longer counts: the history was cleared, or the member left. */
 let revision = 0;
 
@@ -66,9 +75,19 @@ function marker(uid: string) {
 let observed = "";
 /** Cleared in the calculator, and the account has not heard of it yet. */
 const clearing = () => observed.startsWith("!");
-function onClear(event: StorageEvent) {
-  if (!userId || event.key !== clearKey(userId)) return;
-  observeClear(userId);
+/** Written after each save, here and in the calculator, so that another tab on show looks again: it may have asked the account a moment before. */
+const SAVED_KEY = "cyphers.history.saved.v1";
+function tell() {
+  try {
+    localStorage.setItem(SAVED_KEY, String(Math.random()));
+  } catch {
+    // it looks when it is looked at
+  }
+}
+function onStorage(event: StorageEvent) {
+  if (!userId) return;
+  if (event.key === clearKey(userId)) observeClear(userId);
+  else if (event.key === SAVED_KEY && !document.hidden) historySync.back();
 }
 function observeClear(uid: string) {
   const next = marker(uid);
@@ -115,6 +134,7 @@ function onCalcChange() {
   had.forEach((p) => !has.has(p) && pressed.set(p, false));
   has.forEach((p) => !had.has(p) && pressed.set(p, true));
   seen = now;
+  failures = 0; // each press gets its own tries
   onPress();
 }
 
@@ -141,13 +161,29 @@ async function locked<T>(uid: string, work: () => Promise<T>): Promise<T> {
   return navigator.locks ? await navigator.locks.request(clearKey(uid), work) : work();
 }
 
-/** Does what was pressed to the account's rows, as far as it is not so already. Says whether anything was left to do. */
-async function save(uid: string, from: HistoryRow[], asked: Map<string, boolean>) {
-  const next = carry(from, asked, getCalc().history);
-  const out = from.flatMap((r) => (r.id && asked.get(r.phrase) === false ? [r.id] : []));
-  const back = next.filter((r) => !r.id);
-  if (out.length) await savedHistory.remove(out);
-  if (back.length) await savedHistory.put(uid, back);
+/** These rows go out of the account, and these in. As soon as it has one, whoever changes that from here on has the last word, whatever becomes of the others. */
+function send(uid: string, out: HistoryRow[], back: HistoryRow[]) {
+  const mine = [asked, pressed];
+  const done = (phrase: string, into: boolean) => mine.forEach((what) => what.get(phrase) === into && what.delete(phrase));
+  const takeOut = async () => {
+    const gone = new Set(await savedHistory.remove(out.map((r) => r.id!)));
+    out.forEach((r) => gone.has(r.id!) && done(r.phrase, false));
+    rows = rows.filter((r) => !r.id || !gone.has(r.id));
+  };
+  const putBack = async () => {
+    await savedHistory.put(uid, back);
+    back.forEach((r) => done(r.phrase, true));
+  };
+  return Promise.all([out.length > 0 && takeOut(), back.length > 0 && putBack()]).then(([gone, come]) => {
+    if (gone !== false || come !== false) tell();
+  });
+}
+
+/** Does what the round sees to, as far as it is not so already in these rows of the account. Says whether anything was left to do. */
+async function save(uid: string, from: HistoryRow[]) {
+  const out = from.filter((r) => r.id && asked.get(r.phrase) === false);
+  const back = carry(from, asked, getCalc().history).filter((r) => !r.id);
+  await send(uid, out, back);
   return out.length + back.length > 0;
 }
 
@@ -164,17 +200,26 @@ async function round(write = true) {
     return uid === userId && version === revision;
   };
   const saves = write && pressed.size > 0 && !clearing();
-  let asked = new Map<string, boolean>();
-  const work = async () => {
+  asked = new Map();
+  owed = false;
+  const work = async (): Promise<HistoryRow[] | null> => {
+    const before = left;
+    await before;
     if (!current()) return null;
     if (clearing()) return [];
-    if (!saves) return savedHistory.rows();
-    asked = new Map(pressed);
-    // by the rows as last read, so that the press itself is the first request to leave
-    await save(uid, rows, asked);
-    const now = await savedHistory.rows();
-    // those may have been old: the calculator can have saved the phrase anew
-    return current() && (await save(uid, now, asked)) ? savedHistory.rows() : now;
+    if (saves) {
+      asked = new Map(pressed);
+      // by the rows as last read, so that the press itself is the first request to leave
+      await save(uid, rows);
+    }
+    let now: HistoryRow[] = await savedHistory.rows();
+    if (saves && current()) {
+      rows = now;
+      // the old ones may have been out of date: the calculator can have saved the phrase anew
+      if (await save(uid, now)) now = await savedHistory.rows();
+    }
+    // the page was hidden meanwhile and sent something: this may be the list from before that got there
+    return before === left ? now : work();
   };
   emit(saves ? { status: "saving", message: "Saving…" } : { status: "loading", message: "Loading your saved history…" });
   try {
@@ -203,7 +248,10 @@ async function round(write = true) {
   } finally {
     if (busy === mine) {
       busy = 0;
-      if (!timer && state.status === "synced") onPress(); // pressed meanwhile
+      if (!timer && state.status === "synced") {
+        if (owed) historySync.back();
+        else onPress(); // pressed meanwhile
+      }
     }
   }
 }
@@ -219,9 +267,11 @@ export const historySync = {
     if (userId === uid) return;
     historySync.stop();
     userId = uid;
+    if (owner && owner !== uid) calc.replaceHistory([]); // left open while one member logged out and another logged in
+    owner = uid;
     seen = getCalc().history;
     observed = marker(uid);
-    window.addEventListener("storage", onClear);
+    window.addEventListener("storage", onStorage);
     window.addEventListener("online", onNet);
     emit({ auto: readAuto() });
     unsubscribe = subscribeCalc(onCalcChange);
@@ -229,7 +279,7 @@ export const historySync = {
   },
   stop() {
     revision++;
-    window.removeEventListener("storage", onClear);
+    window.removeEventListener("storage", onStorage);
     window.removeEventListener("online", onNet);
     userId = null;
     unsubscribe?.();
@@ -238,6 +288,7 @@ export const historySync = {
     rows = [];
     seen = [];
     pressed = new Map();
+    asked = new Map();
     busy = 0;
     failures = 0;
     emit({ status: "off", message: "", savedCount: null, lastAt: null, restored: 0 });
@@ -246,6 +297,8 @@ export const historySync = {
   now: () => round(),
   /** The page is looked at again: the calculator may have been used in another tab since. Kept by hand, it waits to be asked. */
   back() {
+    failures = 0;
+    owed = busy > 0;
     if (state.auto) void round();
   },
   setAuto(on: boolean) {
@@ -269,6 +322,7 @@ export const historySync = {
     emit({ status: "saving", message: "Clearing…" });
     try {
       await locked(uid, () => savedHistory.clear(uid));
+      tell();
       if (uid !== userId) return;
       show([]);
       emit({ savedCount: 0, restored: 0, message: "Saved copy cleared", status: "synced" });
@@ -285,9 +339,18 @@ export const historySync = {
   },
   /** Whether something pressed here is still on its way to the account. */
   unsaved: () => userId !== null && state.auto && pressed.size > 0,
-  /** The page is going: a last press leaves without waiting. */
+  /** The page is put away, and kept until all is saved (unsaved above): a last press leaves without waiting. */
   flush() {
     if (timer) void round();
+  },
+  /** The page is hidden or left, and may be gone or asleep in a moment: all that was pressed leaves at once, whatever a round under way has got to. */
+  leave() {
+    if (!userId || !historySync.unsaved() || clearing()) return;
+    const out = rows.filter((r) => r.id && pressed.get(r.phrase) === false);
+    // one put back goes even if it stands in these rows: it may have been taken out since they were read
+    const others = rows.filter((r) => !pressed.get(r.phrase));
+    const back = carry(others, pressed, getCalc().history).filter((r) => !r.id);
+    left = Promise.allSettled([left, send(userId, out, back)]);
   },
 };
 

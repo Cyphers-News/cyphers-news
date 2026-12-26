@@ -2531,7 +2531,10 @@ function enterPhraseAsWords() {
 			k++
 		}
 	}
-	for (i = 0; i < tArr.length; i++) sHistory.push(tArr[i]) // add phrases to history table
+	for (i = 0; i < tArr.length; i++) { // add phrases to history table
+		sHistory.push(tArr[i])
+		if (typeof histSyncEntered === "function") histSyncEntered(tArr[i])
+	}
 	updateHistoryTable() // update table only once after all phrases are added
 }
 
@@ -2577,6 +2580,7 @@ function addPhraseToHistory(phr, upd) { // add new phrase to search history
 			sHistory.splice(phrPos, 1) // first remove it from array
 		}
 		sHistory.push(phr) // insert it in the end
+		if (typeof histSyncEntered === "function") histSyncEntered(phr)
 	}
 	if (upd) updateHistoryTable() // table update condition
 }
@@ -2589,6 +2593,7 @@ function addPhraseToHistoryUnshift(phr, upd) { // add new phrase to the beginnin
 			sHistory.splice(phrPos, 1) // first remove it from array
 		}
 		sHistory.unshift(phr) // insert it in the beginning
+		if (typeof histSyncEntered === "function") histSyncEntered(phr)
 	}
 	if (upd) updateHistoryTable() // table update condition
 }
@@ -2610,6 +2615,13 @@ function historyUniquePhrases(phrases) {
 function historyWithoutPhrases(history, phrases) {
 	var remove = (phrases instanceof Set) ? phrases : new Set(phrases)
 	return history.filter(function (phrase) { return !remove.has(phrase) })
+}
+
+// The whole History Table. While a match filter is on that is in userHistory,
+// and sHistory holds what matches, and what was entered since.
+function historyUnfiltered() {
+	var entered = historyWithoutPhrases(sHistory, userHistory)
+	return optNewPhrasesGoFirst ? entered.concat(userHistory) : userHistory.concat(entered)
 }
 
 function histSelectionReset(redraw) {
@@ -2746,17 +2758,14 @@ function historyRemovePhrases(phrases, flush) {
 		if (area !== null) area.innerHTML = ""
 	}
 	updateTables()
-	if (flush !== false && typeof histSyncFlush === "function") {
-		// empty before the member's phrases ever got here is not their history cleared
-		if (!sHistory.length && (!fullNext || !fullNext.length) && typeof histSyncTableCleared === "function" && histSyncLoaded) histSyncTableCleared()
-		else histSyncFlush()
-	}
+	// the last one of the table is no history cleared: another device may have more
+	if (flush !== false && typeof histSyncFlush === "function") histSyncFlush()
 	return exact.length
 }
 
 // Cyphers platform: a phrase taken out in the site's Saved page while that is
-// open over this one (src/components/CalcTopBar.tsx) leaves this table too, or
-// the next phrase entered here would save it back. Saved tells the account.
+// open over this one (src/components/CalcTopBar.tsx) leaves this table at once
+// as well. Saved tells the account.
 // Gives back what puts it where it was, for the Undo there; null when it was
 // not in the table.
 function historyTakeOut(phrase) {
@@ -2830,7 +2839,7 @@ function histSelectionToolbarHtml() {
 	return '<div class="histBatchBar" role="toolbar" aria-label="History selection">'
 		+'<span id="histSelectedCount" class="histSelectedCount" aria-live="polite">'+escHtml(histSelectionCountLabel())+'</span>'
 		+'<button type="button" class="histBatchBtn" onclick="histSelectionSelectVisible()">Select visible</button>'
-		+'<button type="button" id="histRemoveSelectedBtn" class="histBatchBtn histBatchRemove" onclick="histRemoveSelectedClick(this)" disabled>Remove</button>'
+		+'<button type="button" id="histRemoveSelectedBtn" class="histBatchBtn histBatchRemove" onclick="histRemoveSelectedClick(this)"'+(histSelectedPhrases.size === 0 ? ' disabled' : '')+'>Remove</button>'
 		+'<button type="button" class="histBatchBtn" onclick="histSelectionCancel()">Cancel</button>'
 		+'</div>'
 }

@@ -65,9 +65,22 @@ async function authRecoverReadToken(rejected) {
 	return session.access_token
 }
 
+// A change to the saved history that goes out as the page is closed
+// (histSyncLeave in history-sync.js) is finished by the browser. It takes 64 KB
+// of such requests at a time; what is more than that goes the ordinary way.
+var authKept = 0
+async function authFetchKept(url, options) {
+	var bytes = new Blob([options.body || ""]).size
+	if (authKept + bytes > 60000) return fetch(url, options)
+	authKept += bytes
+	try { return await fetch(url, Object.assign({}, options, { keepalive: true })) }
+	finally { authKept -= bytes }
+}
+
 // The SDK supplies a URL and fetch options. Replay only an explicitly expired
 // database GET, once. Writes, auth endpoints and ordinary failures pass through.
 async function authFetch(url, options) {
+	if (options && options.method !== "GET" && String(url).startsWith(SUPABASE_URL + "/rest/v1/history_entries")) return authFetchKept(url, options)
 	var response = await fetch(url, options)
 	if (response.status !== 401 || !options || options.method !== "GET" ||
 		!String(url).startsWith(SUPABASE_URL + "/rest/v1/")) return response
@@ -455,6 +468,7 @@ function authLinkGoogle() {
 }
 
 function authSignOut() {
+	if (typeof histSyncLeave === "function") histSyncLeave() // a phrase entered a moment ago still goes to the account
 	var client = getAuthClient()
 	if (client === null) return Promise.resolve()
 	return client.auth.signOut().then(function () {

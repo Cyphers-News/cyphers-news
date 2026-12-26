@@ -631,29 +631,28 @@ export const profile = {
 export const savedHistory = {
   /**
    * Every row, in order: of two at the same place, the one put back there later comes first. The API hands out 1,000 at a
-   * time, so it is asked until all are here.
+   * time. They are asked for by id, so that what is put in or taken out elsewhere between two answers moves none of the others.
    */
   async rows(): Promise<{ id: string; phrase: string; position: number }[]> {
-    const rows: { id: string; phrase: string; position: number }[] = [];
+    const rows: { id: string; phrase: string; position: number; created_at: string }[] = [];
     for (;;) {
-      const { data, count, error } = await supabaseBrowser()
-        .from("history_entries")
-        .select("id, phrase, position", { count: "exact" })
-        .order("position", { ascending: true })
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: true })
-        .range(rows.length, rows.length + 999);
+      const ask = supabaseBrowser().from("history_entries").select("id, phrase, position, created_at", { count: "exact" });
+      const { data, count, error } = await (rows.length > 0 ? ask.gt("id", rows[rows.length - 1].id) : ask).order("id", { ascending: true }).limit(1000);
       if (error) throw new Error(friendly(error.message));
       rows.push(...data);
-      if (data.length === 0 || rows.length >= (count ?? 0)) return rows;
+      if (data.length === 0 || data.length >= (count ?? 0)) break;
     }
+    return rows.sort((a, b) => a.position - b.position || Number(a.created_at < b.created_at) - Number(a.created_at > b.created_at) || (a.id < b.id ? -1 : 1));
   },
-  /** Takes out these rows and touches no other. By id, so that no phrase stands in an address. */
-  async remove(ids: string[]) {
+  /** Takes out these rows and touches no other, and says which of them were there. By id, so that no phrase stands in an address. */
+  async remove(ids: string[]): Promise<string[]> {
+    const gone: string[] = [];
     for (let i = 0; i < ids.length; i += 100) {
-      const { error } = await supabaseBrowser().from("history_entries").delete().in("id", ids.slice(i, i + 100));
+      const { data, error } = await supabaseBrowser().from("history_entries").delete().in("id", ids.slice(i, i + 100)).select("id");
       if (error) throw new Error(friendly(error.message));
+      gone.push(...(data as { id: string }[]).map((r) => r.id));
     }
+    return gone;
   },
   /** Puts phrases in at these places. One that is there already stays as it is. */
   async put(userId: string, rows: { phrase: string; position: number }[]) {

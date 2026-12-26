@@ -37,7 +37,12 @@ function accountWith(...phrases) {
       rows = next.map((phrase, position) => (had.has(phrase) ? { ...had.get(phrase), position } : row(phrase, position)));
     },
     rows: inOrder,
-    remove: (ids) => void (rows = rows.filter((r) => !ids.includes(r.id))),
+    /** Says which of them were there. */
+    remove(ids) {
+      const gone = rows.filter((r) => ids.includes(r.id)).map((r) => r.id);
+      rows = rows.filter((r) => !ids.includes(r.id));
+      return gone;
+    },
     put: (more) => more.forEach((r) => rows.some((x) => x.phrase === r.phrase) || rows.push(row(r.phrase, r.position))),
   };
   account.list = phrases;
@@ -49,15 +54,18 @@ function page(account, cached = []) {
   const events = new EventTarget();
   const store = new Map();
   globalThis.window = events;
+  globalThis.document = { hidden: false };
   globalThis.localStorage = events.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
-  /** What the page asked of the account, how long that takes, and what goes wrong with it: "lost" on the way there, or only the "answer" on the way back. */
+  /** What the page asked of the account, how long that takes (to get there: hold, to be answered: wait), and what goes wrong with it: "lost" on the way there, or only the "answer" on the way back. */
   const calls = [];
+  const hold = {};
   const wait = {};
   const fails = {};
   const asked = (kind, run) => async (...args) => {
     calls.push(kind);
     const how = fails[kind];
     if (how === "lost") throw new Error("Failed to fetch");
+    if (hold[kind]) await until(hold[kind]);
     const out = run(...args);
     if (wait[kind]) await until(wait[kind]);
     if (how === "answer") throw new Error("Failed to fetch");
@@ -88,7 +96,7 @@ function page(account, cached = []) {
   const { historySync, useHistorySync } = load("src/components/community/history-sync.ts", (name) => parts[name] ?? real(name));
   /** What Saved does on Undo. */
   const putBack = (p, at) => set([...history.slice(0, at), p, ...history.slice(at)]);
-  return { historySync, useHistorySync, calc, putBack, writes, wait, fails, store, events, shown: () => [...history] };
+  return { historySync, useHistorySync, calc, putBack, writes, hold, wait, fails, store, events, shown: () => [...history] };
 }
 const settle = () => until(90);
 
@@ -252,6 +260,8 @@ test("put back while a clear still waits for the net, it goes once the clear has
   await until(600);
   assert.ok(looks < 5, `${looks} looks`);
   assert.deepEqual(saved.shown(), ["b"]);
+  saved.historySync.leave();
+  assert.deepEqual(saved.writes(), ["remove"], "nor sends it when it is left: the clear would take it out");
   account.list = [];
   marked("one");
   await settle();
@@ -266,6 +276,7 @@ test("the saved copy cleared in Settings does not come back with the next press"
   await settle();
   await p.historySync.clearSaved();
   assert.deepEqual(p.shown(), [], "a page shows what the account has");
+  assert.match(p.store.get("cyphers.history.saved.v1") ?? "", /^0\.\d+/, "and another window on show looks again");
   p.calc.removePhrase("b");
   await settle();
   assert.deepEqual(account.list, []);
@@ -296,6 +307,7 @@ test("a clear that does not get through says so, and what was pressed before it 
   p.calc.removePhrase("a");
   await p.historySync.clearSaved();
   assert.match(p.useHistorySync().message, /^Not cleared/);
+  assert.equal(p.store.get("cyphers.history.saved.v1"), undefined);
   await settle();
   assert.deepEqual(account.list, ["b"]);
   p.historySync.stop();
@@ -309,8 +321,11 @@ test("the press is the first request to leave: the panel may be put away right a
   p.fails.rows = "lost"; // nothing after it comes through
   p.calc.removePhrase("b");
   await settle();
-  p.historySync.stop();
   assert.deepEqual(account.list, ["a", "c"]);
+  p.putBack("b", 1);
+  await settle();
+  p.historySync.stop();
+  assert.deepEqual(account.list, ["a", "b", "c"], "Undo too");
 });
 
 test("entered anew in the calculator since the page was read, it is still taken out", async () => {
@@ -324,6 +339,26 @@ test("entered anew in the calculator since the page was read, it is still taken 
   await settle();
   assert.deepEqual(account.list, ["a", "c", "d"]);
   p.historySync.stop();
+});
+
+test("entered anew in the calculator, its Take out lost on the way, and the page left: it is out all the same", async () => {
+  const account = accountWith("a", "b", "c");
+  const p = page(account);
+  p.historySync.start("me");
+  await settle();
+  account.list = ["a", "c"];
+  account.list = ["a", "c", "b"]; // a new row for the same phrase
+  p.wait.rows = 40;
+  p.calc.removePhrase("b");
+  await until(70); // the old row is not there, and the page is just being told of the new one
+  p.fails.remove = "lost";
+  await until(60);
+  assert.deepEqual(account.list, ["a", "c", "b"]);
+  delete p.fails.remove;
+  p.historySync.leave();
+  p.historySync.stop();
+  await settle();
+  assert.deepEqual(account.list, ["a", "c"]);
 });
 
 test("a look at the page that finds no net loses nothing pressed afterwards", async () => {
@@ -361,6 +396,267 @@ test("pressed without a net, it goes as soon as the net is back", async () => {
   p.historySync.stop();
 });
 
+test("each press, and each look at the page, gets tries of its own, however often it has failed before", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const pass = async (ms) => {
+    t.mock.timers.tick(ms);
+    await new Promise(setImmediate);
+  };
+  const account = accountWith("a", "b");
+  const p = page(account);
+  p.historySync.start("me");
+  await pass(0);
+  p.fails.rows = p.fails.remove = "lost";
+  p.historySync.back();
+  for (const ms of [0, 5000, 30_000, 120_000]) await pass(ms);
+  assert.equal(p.useHistorySync().status, "error");
+  p.calc.removePhrase("b");
+  await pass(60);
+  assert.match(p.useHistorySync().message, /^Not saved, retrying/);
+  for (const ms of [5000, 30_000, 120_000]) await pass(ms);
+  assert.equal(p.useHistorySync().status, "paused");
+  p.historySync.back();
+  await pass(0);
+  delete p.fails.rows;
+  delete p.fails.remove;
+  await pass(5000);
+  assert.deepEqual(account.list, ["a"]);
+  p.historySync.stop();
+});
+
+test("a press that has got there is not made again with what failed after it", async () => {
+  const account = accountWith("a", "b", "c");
+  const p = page(account);
+  p.historySync.start("me");
+  await settle();
+  p.fails.rows = "lost";
+  p.calc.removePhrase("b");
+  await settle();
+  assert.deepEqual(account.list, ["a", "c"]);
+  account.list = ["a", "c", "b"]; // entered in the calculator again
+  delete p.fails.rows;
+  p.events.dispatchEvent(new Event("online"));
+  await settle();
+  assert.deepEqual(account.list, ["a", "c", "b"]);
+  assert.deepEqual(p.shown(), ["a", "c", "b"]);
+  p.calc.removePhrase("c");
+  await settle();
+  p.fails.rows = "lost";
+  p.putBack("c", 1);
+  await settle();
+  assert.deepEqual(account.list, ["a", "c", "b"]);
+  account.list = ["a", "b"]; // and deleted there
+  delete p.fails.rows;
+  p.events.dispatchEvent(new Event("online"));
+  await settle();
+  assert.deepEqual(account.list, ["a", "b"]);
+  p.historySync.stop();
+});
+
+test("entered in the calculator again as soon as it was out, it stays in", async () => {
+  const account = accountWith("a", "b", "c");
+  const p = page(account);
+  p.historySync.start("me");
+  await settle();
+  p.hold.rows = 60;
+  p.calc.removePhrase("b");
+  await until(80);
+  assert.deepEqual(account.list, ["a", "c"]);
+  account.list = ["a", "c", "b"]; // before the page has read the list again
+  await until(250);
+  assert.deepEqual(account.list, ["a", "c", "b"]);
+  assert.deepEqual(p.shown(), ["a", "c", "b"]);
+  p.historySync.stop();
+});
+
+test("a page on show reads the list again when another tab has saved, a hidden one waits until it is looked at", async () => {
+  const account = accountWith("a");
+  const p = page(account);
+  const mark = "cyphers.history.saved.v1";
+  const told = () => p.events.dispatchEvent(Object.assign(new Event("storage"), { key: mark }));
+  p.historySync.start("me");
+  await settle();
+  account.list = ["a", "b"];
+  told();
+  await settle();
+  assert.deepEqual(p.shown(), ["a", "b"]);
+  assert.equal(p.store.get(mark), undefined, "a look is nothing to tell of");
+  document.hidden = true;
+  account.list = ["a", "b", "c"];
+  told();
+  await settle();
+  assert.deepEqual(p.shown(), ["a", "b"]);
+  p.calc.removePhrase("b");
+  await settle();
+  assert.match(p.store.get(mark), /^0\.\d+/, "a press is, but not of what it was");
+  p.historySync.stop();
+});
+
+test("looked at again while the list is being read, the page reads it once more", async () => {
+  const account = accountWith("a");
+  const p = page(account);
+  p.historySync.start("me");
+  await settle();
+  p.wait.rows = 60;
+  p.historySync.back();
+  await until(20);
+  account.list = ["a", "b"]; // that answer is from before this
+  p.historySync.back();
+  await until(250);
+  assert.deepEqual(p.shown(), ["a", "b"]);
+  p.historySync.stop();
+});
+
+// ---- the page is left
+
+test("two Take outs one after the other on a slow line, and the page left at once: both go", async () => {
+  const account = accountWith("a", "b", "c", "d");
+  const p = page(account);
+  p.historySync.start("me");
+  await settle();
+  p.hold.remove = 150; // on its way there
+  p.calc.removePhrase("a");
+  await until(80);
+  p.calc.removePhrase("b");
+  p.historySync.leave();
+  p.historySync.stop(); // nothing of the page runs any more
+  await until(200);
+  assert.deepEqual(account.list, ["c", "d"]);
+});
+
+test("Undo, and the page left at once: the phrase is back, however far the Take out had got", async () => {
+  for (const [remove, rows] of [[0, 0], [0, 100], [60, 0]]) { // all done; the list not read again yet; still on its way there
+    const account = accountWith("a", "b", "c", "d");
+    const p = page(account);
+    p.historySync.start("me");
+    await settle();
+    p.hold.remove = p.hold.put = remove;
+    p.hold.rows = rows;
+    p.calc.removePhrase("b");
+    await until(75);
+    p.putBack("b", 1);
+    p.calc.removePhrase("d");
+    p.historySync.leave();
+    p.historySync.stop();
+    await until(150);
+    assert.deepEqual(account.list, ["a", "b", "c"]);
+  }
+});
+
+test("Undo of one that the calculator had entered anew, and the page left at once: the phrase is back", async () => {
+  const account = accountWith("a", "b", "c");
+  const p = page(account);
+  p.historySync.start("me");
+  await settle();
+  account.list = ["a", "c"];
+  account.list = ["a", "b", "c"]; // in a new row, which the page finds only on its second try
+  p.hold.rows = 100;
+  p.calc.removePhrase("b");
+  await until(200);
+  assert.deepEqual(account.list, ["a", "c"]);
+  p.putBack("b", 1);
+  p.historySync.leave();
+  p.historySync.stop();
+  await until(150);
+  assert.deepEqual(account.list, ["a", "b", "c"]);
+});
+
+test("hidden for a moment while the list is being read: what was sent then is still there on the page", async () => {
+  const account = accountWith("a", "b", "c");
+  const p = page(account);
+  p.historySync.start("me");
+  await settle();
+  p.calc.removePhrase("b");
+  await settle();
+  p.wait.rows = 80;
+  p.historySync.back();
+  await until(20);
+  p.putBack("b", 1);
+  p.historySync.leave();
+  await until(300);
+  assert.deepEqual([account.list, p.shown()], [["a", "b", "c"], ["a", "b", "c"]]);
+  p.historySync.stop();
+});
+
+test("Undo, hidden for a moment on a slow line, and taken out again: it is out", async () => {
+  const account = accountWith("a", "b", "c");
+  const p = page(account);
+  p.historySync.start("me");
+  await settle();
+  p.calc.removePhrase("b");
+  await settle();
+  p.hold.put = 300; // on its way there
+  p.putBack("b", 1);
+  p.historySync.leave();
+  p.hold.put = 0; // and whatever comes after it is faster
+  p.historySync.back();
+  p.calc.removePhrase("b");
+  await until(600);
+  assert.deepEqual([account.list, p.shown()], [["a", "c"], ["a", "c"]]);
+  p.historySync.stop();
+});
+
+test("left with nothing pressed, or kept by hand: nothing is sent", async () => {
+  const p = page(accountWith("a", "b"));
+  p.historySync.start("me");
+  await settle();
+  p.historySync.leave();
+  p.historySync.setAuto(false);
+  p.calc.removePhrase("b");
+  p.historySync.leave();
+  await settle();
+  assert.deepEqual(p.writes(), []);
+  p.historySync.stop();
+});
+
+test("the page is there again after it was left: what was entered anew meanwhile stays", async () => {
+  const account = accountWith("a", "b");
+  const p = page(account);
+  p.historySync.start("me");
+  await settle();
+  p.calc.removePhrase("b");
+  p.historySync.leave();
+  await new Promise(setImmediate); // its answer came just before the browser put the page aside
+  assert.deepEqual(account.list, ["a"]);
+  account.list = ["a", "b"];
+  p.historySync.back();
+  await settle();
+  assert.deepEqual(account.list, ["a", "b"]);
+  assert.deepEqual(p.shown(), ["a", "b"]);
+  p.historySync.stop();
+});
+
+test("left open while one member logs out and another logs in, it does not show the first one's list", async () => {
+  const account = accountWith("a", "b");
+  const p = page(account);
+  p.historySync.start("one");
+  await settle();
+  p.historySync.stop();
+  account.list = ["x"];
+  p.wait.rows = 40;
+  p.historySync.start("two");
+  assert.deepEqual(p.shown(), []);
+  await settle();
+  assert.deepEqual(p.shown(), ["x"]);
+  assert.deepEqual(p.writes(), []);
+  p.historySync.stop();
+});
+
+test("a small change to the history outlives the page, and nothing else does", async (t) => {
+  let options;
+  load("src/lib/supabase/client.ts", (name) => (name === "@supabase/ssr" ? { createBrowserClient: (...all) => (options = all[2]) } : { cookieOptions: {}, env: {}, databaseReady: true, databaseFetch: (...all) => fetch(...all) })).supabaseBrowser();
+  const sent = [];
+  t.mock.method(globalThis, "fetch", async (_, how) => void sent.push(how?.keepalive === true));
+  const history = "https://db.test/rest/v1/history_entries";
+  await options.global.fetch(history + "?id=in.(1)", { method: "DELETE" });
+  await options.global.fetch(history + "?on_conflict=user_id,phrase", { method: "POST", body: "[]" });
+  await options.global.fetch(history + "?on_conflict=user_id,phrase", { method: "POST", body: "x".repeat(20_000) }); // the browser takes 64 KB of them
+  await options.global.fetch(history + "?select=id", { method: "GET" });
+  await options.global.fetch(history + "?select=id");
+  await options.global.fetch("https://db.test/rest/v1/profiles", { method: "PATCH", body: "{}" });
+  assert.deepEqual(sent, [true, true, false, false, false, false]);
+});
+
 test("Undo after a save whose answer got lost puts the phrase back", async () => {
   const account = accountWith("a", "b", "c");
   const p = page(account);
@@ -378,27 +674,59 @@ test("Undo after a save whose answer got lost puts the phrase back", async () =>
   p.historySync.stop();
 });
 
-test("savedHistory reads until every row is here, and names no phrase in an address", async () => {
+test("Take out whose answer got lost, Undo, and closed at once: the phrase is there", async () => {
+  const account = accountWith("a", "b", "c");
+  const p = page(account);
+  p.historySync.start("me");
+  await settle();
+  p.fails.remove = "answer";
+  p.calc.removePhrase("b");
+  await settle();
+  p.hold.rows = 300;
+  p.putBack("b", 1);
+  await settle(); // it asks what the account has
+  p.historySync.leave();
+  p.historySync.stop(); // the page is gone
+  await until(400);
+  assert.deepEqual(account.list, ["a", "b", "c"]);
+});
+
+test("savedHistory reads until every row is here, whatever changes between two answers, and names no phrase in an address", async () => {
   const source = readFileSync("src/lib/community/api.ts", "utf8");
   const from = source.indexOf("export const savedHistory = {");
   const code = ts.transpileModule(source.slice(from, source.indexOf("\n};", from) + 3), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
-  const table = Array.from({ length: 2300 }, (_, i) => ({ id: `id-${i}`, phrase: `phrase ${i}`, position: i }));
+  const all = Array.from({ length: 2300 }, (_, i) => ({ id: String((i * 7919) % 2300).padStart(4, "0"), phrase: `phrase ${i}`, position: i, created_at: "2026-12-01T00:00:00+00:00" }));
+  Object.assign(all[41], { position: 40, created_at: "2026-12-02T00:00:00+00:00" }); // put back later at the place of the one before it
+  Object.assign(all[42], { position: 43, created_at: "2026-12-02T00:00:00+00:00" });
+  let table = all;
+  let answers = 0;
   const inAddress = [];
   const inBody = [];
-  const by = [];
+  const rowsAsked = (after = "", most = 0) => ({
+    gt: (column, value) => (assert.equal(column, "id"), rowsAsked(value, most)),
+    order: (column) => (assert.equal(column, "id"), rowsAsked(after, most)),
+    limit: (n) => rowsAsked(after, n),
+    range: (a, b) => ({ then: (done) => done({ data: [...table].sort((x, y) => x.position - y.position).slice(a, Math.min(b + 1, a + 1000)), count: table.length, error: null }) }),
+    then(done) {
+      const rest = table.filter((r) => r.id > after).sort((a, b) => (a.id < b.id ? -1 : 1));
+      if (++answers === 1) table = table.filter((r) => r.position >= 30); // on a phone, before the next one is asked for
+      done({ data: rest.slice(0, Math.min(most, 1000)), count: rest.length, error: null });
+    },
+  });
   const query = {
-    select: () => query,
-    order: (column, { ascending }) => (by.push((ascending ? "" : "-") + column), query),
-    range: async (a, b) => ({ data: table.slice(a, Math.min(b + 1, a + 1000)), count: table.length, error: null }),
-    delete: () => ({ in: async (column, ids) => (inAddress.push([column, ids.length]), { error: null }) }),
+    select: () => rowsAsked(),
+    delete: () => ({ in: (column, ids) => ({ select: async () => (inAddress.push([column, ids.length]), { data: ids.slice(1).map((id) => ({ id })), error: null }) }) }),
     upsert: async (rows, how) => (inBody.push(rows, how), { error: null }),
   };
   const api = {};
   new Function("exports", "supabaseBrowser", "friendly", "rpc", code)(api, () => ({ from: () => query }), (m) => m, null);
   const rows = await api.savedHistory.rows();
-  assert.deepEqual(rows, table);
-  assert.deepEqual(by.slice(0, 3), ["position", "-created_at", "id"], "a phrase put back at a place taken since comes before the one there");
-  await api.savedHistory.remove(rows.slice(0, 250).map((r) => r.id));
+  const order = all.map((r) => r.phrase);
+  order.splice(40, 2, "phrase 41", "phrase 40");
+  assert.deepEqual(rows.filter((r) => r.position >= 30).map((r) => r.phrase), order.slice(30));
+  assert.equal(answers, 3);
+  const ids = rows.slice(0, 250).map((r) => r.id);
+  assert.deepEqual(await api.savedHistory.remove(ids), ids.filter((_, i) => i % 100 > 0), "the ones that were there");
   assert.deepEqual(inAddress, [["id", 100], ["id", 100], ["id", 50]]);
   await api.savedHistory.put("me", [{ phrase: "back", position: 4 }]);
   assert.deepEqual(inBody, [[{ user_id: "me", phrase: "back", position: 4 }], { onConflict: "user_id,phrase", ignoreDuplicates: true }]);

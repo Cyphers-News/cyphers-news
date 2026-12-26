@@ -194,6 +194,10 @@
   #siteTopBar[data-page] .calcTopBarTab {
     display: none;
   }
+  /* and the calculator's own message would lie on that page's buttons */
+  body:has(#siteTopBar[data-page]) #calcNotification {
+    display: none;
+  }
   @keyframes calcPageDown {
     from {
       transform: translateY(-14px);

@@ -58,7 +58,7 @@ switched off, the site says so, and nothing is sent anywhere for them.
 
 ## Run a full copy of your own
 
-This takes a [Supabase](https://supabase.com) project of your own. On 25 December
+This takes a [Supabase](https://supabase.com) project of your own. On 26 December
 2026 all 104 database files ran without an error, in the order below, on an empty test
 database on one computer. **Nobody has tried it on a real Supabase project yet.** If a
 step stops, please open an issue.
@@ -86,10 +86,11 @@ step stops, please open an issue.
    `supabase/migrations` here for `YOUR-PROJECT-REF` (your Supabase project's short
    name) and `YOUR-SITE.example` (your site's address), and put in your own
    wherever they stand, also inside the version checks.
-   Look through the older half too: it was written for the live site. Above all, one of
-   its files makes one fixed account the first administrator. Search them for that address
-   and put your own there *before* you run it, or whoever signs up with that one runs your
-   copy.
+   Look through the older half too: it was written for the live site. One of its files,
+   `20260806030000_admin.sql`, says `YOUR-ADDRESS` where the first administrator's address
+   goes. You can leave that as it is, step 7 does it later. Take the files as they stand
+   there now: an older download names one fixed account in that place, and whoever signs
+   up with that one would run your copy.
 4. **The newer half.** Then run the 56 files in [`supabase/migrations`](supabase/migrations)
    here, in the order of their names. Some of them check that a function is
    the version they expect, and stop without changing anything if it is not. So

@@ -14,8 +14,8 @@ function removeNotMatchingPhrases() {
 	highlt_num = highlt_num.map(function (x) { return parseInt(x, 10); }) // parse string array as integer array to exclude quotes
 	highlt_num = removeZeroHlt(highlt_num)
 	
-	// create a copy of history, since matching is destructive
-	if (userHistory.length == 0) userHistory = [...sHistory] // don't make new copies until filter is reset
+	// create a copy of history, since matching is destructive (until filter is reset, only what was entered since is added to it)
+	userHistory = historyUnfiltered()
 	
 	var phr_values = []
 	var match = false
@@ -292,7 +292,7 @@ function removeActiveFilter() {
 		cipherList[i].enabled = userOpenCiphers[i];
 	}
 	
-	sHistory = [...userHistory] // restore user history table
+	sHistory = historyUnfiltered() // restore user history table, with what was entered since
 	userHistory = [] // clear snapshot of user history
 	userOpenCiphers = [] // clear snapshot of user ciphers
 	

@@ -474,17 +474,13 @@ function profileUsePhrase(p, keepPanel, cipher) {
 	displayCalcNotification(msg, 2200)
 }
 
-// Deleting the row on its own does not stick. The sync mirrors the local
-// history table up to the server, so a phrase still sitting in sHistory is
-// simply re-uploaded on the next pass and the entry reappears - which is why
-// saved entries could not be deleted at all. Clearing histSyncLastHash made it
-// worse by forcing that pass to run immediately.
+// A saved entry that is deleted leaves the history table as well, or it would
+// stand there until the next sync finds it gone from the account.
 //
 // Find Matches keeps the complete pre-filter list in userHistory while
 // sHistory holds only the visible subset. An explicit delete is not filtering:
-// it must reach both representations or the next sync restores the phrase from
-// the pre-filter copy. So the phrase goes from local history first, and the row
-// follows.
+// it must reach both representations, or the phrase is back in the table when
+// the filter goes off.
 function profileHistoryWithoutPhrase(history, phrase) {
 	var keep = []
 	for (var i = 0; i < history.length; i++) {
